@@ -3,16 +3,13 @@ name: rules-antigravity
 description: |
   กฎการตรวจสอบ UI ผ่านเบราว์เซอร์ (Antigravity Visual Integrity)
   ใช้เมื่อมีการแก้ไข Frontend, UI Components, หรือต้องการทดสอบ Integration
-
-triggers:
-  - แก้ไขไฟล์ใน taxonomy-app/
-  - แก้ไข page.tsx, components/, globals.css
-  - งานที่เกี่ยวกับ UI, layout, หรือ responsive design
-  - ต้องการตรวจสอบการแสดงผลภาษาไทย
-  - รันหลัง workflow-new-feature.md
+  ใช้เมื่อ: แก้ไขไฟล์ใน taxonomy-app/ · แก้ไข page.tsx, components/, globals.css · งานที่เกี่ยวกับ UI, layout, หรือ responsive design · ต้องการตรวจสอบการแสดงผลภาษาไทย · รันหลัง workflow-new-feature.md
+trigger: model_decision
 ---
 
 # 🚀 Antigravity Browser Verification Rules
+
+> บ้านรายละเอียดของ [`AGENTS.md`](../../AGENTS.md) § UI Changes — ถ้าไฟล์นี้ขัดกับ `AGENTS.md` ให้ถือ `AGENTS.md` เป็นหลัก แล้วแก้ไฟล์นี้ให้ตรง
 
 ## Context
 ใช้เมื่อมีการแก้ไข Frontend (Next.js/Tailwind), การพัฒนา UI Components, หรือการทดสอบ Integration ระหว่าง Web และ AI Backend

@@ -3,16 +3,13 @@ name: rules-windows
 description: |
   กฎเฉพาะสำหรับการพัฒนาบน Windows (Win32/PowerShell)
   ครอบคลุม Port Management, Path Handling, LAN Access และ Shell quirks
-
-triggers:
-  - รันคำสั่งใน PowerShell
-  - ตั้งค่า Port สำหรับ Supabase หรือ FastAPI
-  - พบ error ที่เกี่ยวกับ socket, port binding, หรือ CORS
-  - เขียน .env หรือ config ที่มี URL/localhost
-  - ต้องการให้เครื่องอื่นในวงแลนเข้าใช้งานได้
+  ใช้เมื่อ: รันคำสั่งใน PowerShell · ตั้งค่า Port สำหรับ Supabase หรือ FastAPI · พบ error ที่เกี่ยวกับ socket, port binding, หรือ CORS · เขียน .env หรือ config ที่มี URL/localhost · ต้องการให้เครื่องอื่นในวงแลนเข้าใช้งานได้
+trigger: model_decision
 ---
 
 # 🪟 Windows (Win32) Development Rules
+
+> บ้านรายละเอียดของ [`AGENTS.md`](../../AGENTS.md) § Windows / PowerShell และ § LAN Access — ถ้าไฟล์นี้ขัดกับ `AGENTS.md` ให้ถือ `AGENTS.md` เป็นหลัก แล้วแก้ไฟล์นี้ให้ตรง
 
 ## 🔌 Port Management
 - **Supabase API Gateway:** ต้องใช้พอร์ต `54331` เสมอ (เนื่องจาก `54321` มักถูก Windows Reserve ไว้)
@@ -20,10 +17,11 @@ triggers:
 - **Frontend URL:** ใน `.env.local` ต้องใช้ `http://localhost:3000` ห้ามใช้ `127.0.0.1` เพื่อป้องกันปัญหา CORS ในเบราว์เซอร์
 
 ## 🐍 Python / FastAPI
-- ใช้ `127.0.0.1` **แทน** `localhost` เสมอใน Python/FastAPI บน Win32
+- ห้ามใช้ `localhost` ใน Python/FastAPI บน Win32 — ฝั่ง **เชื่อมต่อ** ใช้ `127.0.0.1` เสมอ ฝั่ง **bind** ใช้ `127.0.0.1` หรือ `0.0.0.0` (ให้ LAN เข้าถึง — ตอนนี้ `api_server.py` bind `0.0.0.0` โดยเจ้าของยอมรับแล้ว ดู `AGENTS.md` § Authentication เรื่องความเสี่ยงที่ตามมา)
   ```python
   # ✅ Good
-  uvicorn.run(app, host="127.0.0.1", port=8000)
+  uvicorn.run(app, host="0.0.0.0", port=8000)       # หรือ "127.0.0.1" ถ้าไม่ต้องให้ LAN เข้า
+  requests.get("http://127.0.0.1:8000/api/v1/health")
   # ❌ Bad — อาจหา socket ไม่เจอบน Windows
   uvicorn.run(app, host="localhost", port=8000)
   ```
@@ -51,6 +49,8 @@ triggers:
 ตัวแปร `NEXT_PUBLIC_*` ถูก bundle ลงใน **browser** → เครื่อง LAN อื่นอ่านค่า `127.0.0.1` แล้วพยายามเชื่อมหาตัวเอง ❌
 
 **วิธีแก้มาตรฐาน:** ใช้ Next.js เป็น Reverse Proxy + ตัวแปรเป็น relative path
+
+> ⚠️ rewrite `/api/supabase/*` ข้างล่างคือช่องเดียวกับที่ทำให้ทั้ง DB อ่านได้โดยไม่ต้องปลดล็อก และแอปไม่ได้อยู่แค่ใน LAN แล้ว (มี Cloudflare tunnel) — อ่าน `AGENTS.md` § Known Unresolved Issues ข้อ 5 และ § Authentication ก่อนเพิ่ม rewrite ใหม่ใดๆ
 
 ### Checklist ทุกครั้งที่ต้องการ LAN Access
 

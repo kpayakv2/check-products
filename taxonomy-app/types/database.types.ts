@@ -101,14 +101,14 @@ isOneToOne: false
                   ]
                 },"product_attributes": {
                   Row: {
-                    "attribute_name": string,"attribute_type": string | null,"attribute_value": string,"created_at": string | null,"created_by": string | null,"id": string,"product_id": string | null
+                    "attribute_name": string,"attribute_type": string,"attribute_value": string,"created_at": string | null,"created_by": string | null,"id": string,"product_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attribute_name": string,"attribute_type"?: string | null,"attribute_value": string,"created_at"?: string | null,"created_by"?: string | null,"id"?: string,"product_id"?: string | null
+                    "attribute_name": string,"attribute_type"?: string,"attribute_value": string,"created_at"?: string | null,"created_by"?: string | null,"id"?: string,"product_id": string
                   }
                   Update: {
-                    "attribute_name"?: string,"attribute_type"?: string | null,"attribute_value"?: string,"created_at"?: string | null,"created_by"?: string | null,"id"?: string,"product_id"?: string | null
+                    "attribute_name"?: string,"attribute_type"?: string,"attribute_value"?: string,"created_at"?: string | null,"created_by"?: string | null,"id"?: string,"product_id"?: string
                   }
                   Relationships: [
                     {
@@ -231,14 +231,14 @@ isOneToOne: false
                   ]
                 },"similarity_matches": {
                   Row: {
-                    "algorithm": string | null,"created_at": string | null,"id": string,"is_duplicate": boolean | null,"match_type": string | null,"metadata": Json | null,"product_a_id": string | null,"product_b_id": string | null,"reviewed": boolean | null,"reviewed_at": string | null,"reviewed_by": string | null,"similarity_score": number
+                    "algorithm": string | null,"created_at": string | null,"id": string,"is_duplicate": boolean | null,"match_type": string | null,"metadata": Json | null,"product_a_id": string,"product_b_id": string,"reviewed": boolean | null,"reviewed_at": string | null,"reviewed_by": string | null,"similarity_score": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "algorithm"?: string | null,"created_at"?: string | null,"id"?: string,"is_duplicate"?: boolean | null,"match_type"?: string | null,"metadata"?: Json | null,"product_a_id"?: string | null,"product_b_id"?: string | null,"reviewed"?: boolean | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"similarity_score": number
+                    "algorithm"?: string | null,"created_at"?: string | null,"id"?: string,"is_duplicate"?: boolean | null,"match_type"?: string | null,"metadata"?: Json | null,"product_a_id": string,"product_b_id": string,"reviewed"?: boolean | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"similarity_score": number
                   }
                   Update: {
-                    "algorithm"?: string | null,"created_at"?: string | null,"id"?: string,"is_duplicate"?: boolean | null,"match_type"?: string | null,"metadata"?: Json | null,"product_a_id"?: string | null,"product_b_id"?: string | null,"reviewed"?: boolean | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"similarity_score"?: number
+                    "algorithm"?: string | null,"created_at"?: string | null,"id"?: string,"is_duplicate"?: boolean | null,"match_type"?: string | null,"metadata"?: Json | null,"product_a_id"?: string,"product_b_id"?: string,"reviewed"?: boolean | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"similarity_score"?: number
                   }
                   Relationships: [
                     {

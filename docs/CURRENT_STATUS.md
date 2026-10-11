@@ -714,3 +714,42 @@ migration ที่ apply ลง local DB แล้วและ commit แล้
 - ลบ `docs/api/quick-reference.md` และย้าย `API_CORRECTION.md`, `analyze-capabilities.md` เข้า `docs/archive_docs/`
 - อัปเดต `taxonomy-app/app/README.md` และ `taxonomy-app/README.md` แสดง 14 active routes (19 handlers) ครบถ้วน
 
+
+---
+
+## 📏 Measurements moved from AGENTS.md (2026-10-11)
+
+ย้ายมาจาก `AGENTS.md` เพราะเป็น **Status** (ตัวเลขที่วัด ณ วันหนึ่ง) ไม่ใช่ **Rule** ตามนิยามใน `CONTEXT.md` — และเพราะ Antigravity ตัดไฟล์กฎที่เกิน 24,000 ไบต์ทิ้งเงียบๆ เนื้อหาคงไว้ตามเดิมทุกคำ
+
+**RLS — 42 จาก 56 policy ไม่มีวันผ่าน** (นับจาก `pg_policies` 2026-08-30):
+
+| What the policy requires | Count | Can it ever pass? |
+|---|---|---|
+| `auth.role()` is `taxonomy_editor`/`taxonomy_admin` (INSERT/UPDATE/DELETE ×12 each) | 36 | **No** — Supabase only ever issues `anon`/`authenticated` |
+| same, on SELECT (`audit_logs`, `imports`, `product_attributes`, `system_settings`) | 4 | **No** — these four tables read back empty with the anon key |
+| `auth.uid() = reviewer_id` | 2 | **No** — there is no user id to match |
+| literal `false` (`ml_training_history` INSERT/DELETE) | 2 | No, deliberately |
+| open SELECT (`true`, or `auth.role() IS NOT NULL` which `anon` satisfies) | 11 | Yes |
+| open INSERT (`true`) | 1 | Yes |
+
+(migration `20261011000000_create_uploads_storage_bucket.sql` เพิ่ม policy บน `storage.objects` หลังวันที่นับ — ตัวเลขข้างบนยังไม่ได้นับใหม่)
+
+**ผลเทสต์ที่วัดเมื่อ 2026-08-30** (branch `fix/status-mismatch-and-page-cleanup` merged into `main`):
+- pytest **163 passed / 7 skipped / 0 failed** — but only with FastAPI live on `:8000`; without it 6 integration tests fail
+- jest **195 passed / 0 failed**, plus **4 suite-level failures** (`__tests__/integration/*` and `__tests__/setup/database-setup.ts`) that throw at import because jest doesn't load `.env.local`
+- `tsc` **2 errors** (was 9 until the dead e2e specs were deleted on 2026-08-30), both in `__tests__/integration/synonym.integration.test.ts`
+- **Playwright is half-recovered**: `npx playwright test` in `taxonomy-app/` runs **24 tests in 6 files, 9 pass / 15 fail** (~19 min, chromium only, `workers: 1`). Green and trustworthy: `synonym-management.spec.ts` (6) and `recheck-legacy.spec.ts` (3). Still rotted: `taxonomy-management.spec.ts` and the three `import-*.spec.ts`, which assert testids the app no longer has and navigate to `/import/wizard` and `/synonyms`, both deleted routes
+- Three specs were removed on 2026-08-30 rather than repaired — `antigravity-specialist` (no `expect()` at all, so it always passed), `real-user-workflows` (failed to collect), `product-review` (drove approve/reject on a `/products` page that is now read-only). That dropped `tsc --noEmit` from 9 errors to 2
+
+**ผลเทสต์ที่วัดเมื่อ 2026-10-11** (ก่อนเพิ่ม `__tests__/rules/`): jest **294 passed**, 4 suite-level failures ชุดเดิม · `tsc` **2 errors** ชุดเดิม
+
+## 🎯 Completed Session (11 ต.ค. 2569) — เชื่อมกฎให้ทั้ง Claude Code และ Antigravity อ่านตรงกัน + เทสต์บังคับกฎ
+
+- **ข้อเท็จจริงที่ยืนยัน:** Antigravity โหลด `AGENTS.md` ทุกครั้ง (เอกสารใน `~/.gemini/antigravity/builtin/skills/agy-customizations/`) แต่ตัดไฟล์กฎที่เกิน 24,000 ไบต์ และไฟล์ใน `.agents/rules/` ต้องใช้ฟิลด์ `trigger:` ไม่ใช่ `triggers:` แบบที่เคยเขียน
+- **เทสต์ใหม่ `taxonomy-app/__tests__/rules/`:** type ตารางห้ามอยู่นอก `types/` · route GET ที่ใช้ admin client ต้องโดน 401 เมื่อไม่ได้ปลดล็อก · `AGENTS.md` ≤ 22,000 ไบต์ · type drift ระหว่าง domain type กับ `*Row` (ตรวจด้วย `tsc`)
+- **`.agents/rules/` ทั้ง 6 ไฟล์:** เปลี่ยนเป็น `trigger:` (`rules-ai-agent` = `always_on`) + บรรทัดชี้กลับ `AGENTS.md` + แก้ตัวอย่างที่ขัดกฎข้อ 7–8 · เพิ่ม `rules-legacy-data.md`
+- **ย้าย Status ออกจาก `AGENTS.md`** มาไว้หัวข้อด้านบน
+- **type drift ที่เทสต์ใหม่จับได้ทันที 4 ตัว → แก้แล้ว** (เจ้าของเลือกให้ DB กัน ไม่ใช่ไล่เช็ก null ในโค้ด): migration `20261011000001_not_null_pair_and_suggestion_refs.sql` ใส่ `NOT NULL` ให้ `similarity_matches.product_a_id/product_b_id`, `product_attributes.product_id/attribute_type` (ไม่มีแถว null อยู่เลยก่อนลง) + `npm run gen:types` ใหม่ + เพิ่ม `embedding` ใน `TaxonomyNode` → `tsc` กลับเหลือ 2 errors ชุดเดิม · **`product_category_suggestions.suggested_category_id` ตั้งใจปล่อยให้เป็น null ได้** (ลง `NOT NULL` ไปแล้วแต่ถอยกลับ): `scripts/recheck_legacy_categories.py` บันทึกแถวที่ไม่มีหมวดเมื่อ AI ไม่มีคำตอบ ฝั่ง type จึงแก้ `ProductCategorySuggestion.suggested_category_id` เป็น `string | null` แทน
+- **pytest ยังไม่ได้รันรอบนี้** — ถูกหยุดเพราะเครื่องหน่วยความจำไม่พอ ตรวจด้วยการอ่านโค้ดแทนว่าไม่มีโค้ด Python เขียน null ลงคอลัมน์ที่ใส่ `NOT NULL` (ผู้เขียน `similarity_matches` ทุกจุดส่ง product id ครบ, `product_attributes` ไม่มีโค้ดเขียน) — ควรรัน pytest เต็มชุดเมื่อเครื่องว่าง
+- **ลง migration ด้วย psycopg2 ตรง ไม่ใช่ `supabase migration up --include-all`** เพราะ `20261011000000_create_uploads_storage_bucket.sql` ของรอบก่อน**ยังไม่อยู่ในประวัติ migration** (bucket มีอยู่ใน DB แล้ว แต่ลงนอกระบบ migration) ถ้าใช้ `--include-all` มันจะถูกรันซ้ำไปด้วย — ต้องตรวจ policy `anon` บน `storage.objects` ของมันก่อน · migration ใหม่ของรอบนี้ก็ยังไม่อยู่ในประวัติเช่นกัน แต่รันซ้ำได้ปลอดภัย
+- **ยังเปิด:** F-001 (อ่านทั้ง DB ผ่าน `/api/supabase/*` โดยไม่ปลดล็อก) และ tunnel ยังรันอยู่ ณ เย็น 11 ต.ค.

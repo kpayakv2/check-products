@@ -25,6 +25,8 @@ AI-powered Thai product taxonomy management + similarity/dedup matching.
 5. **Test before changing code or DB** — run pytest/jest first, never skip
 6. **Never regress the measured accuracy baseline** — run `tests/integration/test_classification_accuracy.py` before and after any algorithm change. The old "≥72% F1" rule cited `tests/benchmark_similarity.py`, which printed a hardcoded "72%" without classifying anything; it was deleted 2026-08-26 and replaced by that real test. Raise the baselines in the test when an improvement is proven
 7. **Connect via `127.0.0.1`, never `localhost`, in Python/FastAPI on Win32** — server binding accepts `127.0.0.1` or `0.0.0.0` (for LAN access); client/internal connections must always use `127.0.0.1` (never `localhost`). See Windows rules below
+8. **Payload types come from the generated pillars** — table and API-payload types live only in `taxonomy-app/types/`. Domain types there (`Product`, `TaxonomyNode`, …) may add relations to the generated `*Row` types but must cover every column with a compatible type — `__tests__/rules/type-drift.test.ts` fails `tsc` when they drift. After changing a migration or a Pydantic model, run `npm run gen:types` in `taxonomy-app/` (needs the DB and FastAPI up) and commit the output in the same change. Why: [ADR 0004](docs/adr/0004-two-pillar-single-source-of-truth-types.md)
+9. **Every API route obeys the API Contract below** — validated input, no silent success, gated service-role reads, consistent envelopes, a caller, a test, and its docs updated in the same change
 
 ## Known Unresolved Issues (re-verified 2026-08-26)
 Original audit: `docs/reports/REPO_AUDIT_2026-08-19.md`. Current status:
@@ -32,15 +34,10 @@ Original audit: `docs/reports/REPO_AUDIT_2026-08-19.md`. Current status:
 2. ~~No `middleware.ts`~~ — **fixed**: `taxonomy-app/middleware.ts` gates every non-GET `/api/*` behind a session cookie
 3. ~~`taxonomy-app/jest.config.js` key misspelled `moduleNameMapping`~~ — **fixed**: line 39 now reads `moduleNameMapper`, `@/...` aliases resolve in tests
 4. ~~`requirements.txt` lists `sqlite3`~~ — **fixed**
+5. **Whole database readable from the internet without unlocking** — open, deferred by the owner 2026-10-11 ([F-001](.scratch/api-payload-docs-review/findings.md)). `middleware.ts` lets every `GET /api/*` through except `GATED_READ_PATHS`, and `next.config.js` rewrites `/api/supabase/*` straight to the Supabase gateway, so with no cookie and no key `GET /api/supabase/rest/v1/products` returns every row; with the Supabase CLI's **public default** service-role key (which `.env.local` still uses) it reads RLS-locked tables too. Reachable from the internet whenever the Cloudflare tunnel runs — see Authentication below. Re-verified live 2026-10-11, after the API fix commit `c46dcc9f`
 
-## Legacy Data Workflow (added 2026-08-26)
-The 3,103 human-categorised products in `input/รายการสินค้าพร้อมหมวดหมู่_AI.txt` are the system's ground truth. Load them via `src/utils/legacy_dataset.py` — it handles the double encoding (UTF-16 wrapping cp874) and the stratified train/test split. Never mine keywords from the test split.
-
-Pipeline, in order:
-1. `scripts/mine_keywords_from_legacy.py` — builds `keyword_rules` (`match_type='mined_legacy'`). `--source all` for production, `--source train` to make accuracy measurable. The accuracy test auto-skips when rules were mined from all data, so re-mine with `--source train` before trusting a number.
-2. `scripts/import_legacy_products.py` — loads the 3,103 products with their human categories.
-3. `scripts/recheck_legacy_categories.py` — AI re-classifies them, writing `product_category_suggestions` (`suggestion_method='recheck_legacy'`) with `product_id` set. ~20% disagree with the human label.
-4. Review the disagreements at **/data-quality → ตรวจซ้ำของเก่า (Recheck)**. Confirming updates `products.category_id` in place, writes `review_history`, and calls `/api/v1/learn/verify` so the system keeps learning.
+## Legacy Data
+The 3,103 human-categorised products in `input/รายการสินค้าพร้อมหมวดหมู่_AI.txt` are ground truth: load them only via `src/utils/legacy_dataset.py`, and never mine keywords from its test split. The 4-script pipeline and the Recheck review flow live in `.agents/rules/rules-legacy-data.md`.
 
 **Two gotchas that cost real debugging time:**
 - FastAPI caches `keyword_rules` at startup. Adding rules to the DB changes nothing until the server reloads (it runs with `reload=True`, so touching a file under `src/` is enough).
@@ -78,18 +75,11 @@ There is no login system in this project. Not "not finished" — never built. Ve
 - treat the cookie value as the password itself. This is why `taxonomy-app/e2e/.auth/` is gitignored
 - no `secure` flag (plain HTTP on the office LAN) — the token crosses the wire in clear text
 
-**Consequence for RLS: 42 of the 56 policies can never be satisfied.** Breakdown measured from `pg_policies`:
+**It is not office-LAN-only** (verified 2026-10-11). `START_TUNNEL.bat` runs a Cloudflare tunnel (`~/.cloudflared/config.yml`) that publishes `check.smilesboo.com` and `ckeck.smilesboo.com` → `localhost:3000`. Whenever it runs, treat the Next.js app as internet-facing: the shared `/unlock` password is the only thing between the internet and every gated route, and anything ungated (Known Unresolved Issue 5) is public. FastAPI `:8000` is *not* tunnelled, but it binds `0.0.0.0` with no gate, so any machine on the same network can call its write endpoints (`/api/v1/learn/verify`, `/learn/retrain`) directly — the owner accepted that LAN access as intentional on 2026-10-11 ([F-002](.scratch/api-payload-docs-review/findings.md)).
 
-| What the policy requires | Count | Can it ever pass? |
-|---|---|---|
-| `auth.role()` is `taxonomy_editor`/`taxonomy_admin` (INSERT/UPDATE/DELETE ×12 each) | 36 | **No** — Supabase only ever issues `anon`/`authenticated` |
-| same, on SELECT (`audit_logs`, `imports`, `product_attributes`, `system_settings`) | 4 | **No** — these four tables read back empty with the anon key |
-| `auth.uid() = reviewer_id` | 2 | **No** — there is no user id to match |
-| literal `false` (`ml_training_history` INSERT/DELETE) | 2 | No, deliberately |
-| open SELECT (`true`, or `auth.role() IS NOT NULL` which `anon` satisfies) | 11 | Yes |
-| open INSERT (`true`) | 1 | Yes |
+**Consequence for RLS: any policy that requires `auth.role()` to be `taxonomy_editor`/`taxonomy_admin`, or `auth.uid()` to match a column, can never be satisfied** — Supabase only ever issues `anon`/`authenticated`, and there is no user id. That was 42 of 56 policies when counted from `pg_policies` on 2026-08-30 (breakdown in `docs/CURRENT_STATUS.md` § Measurements moved from AGENTS.md); the four tables whose SELECT is locked that way (`audit_logs`, `imports`, `product_attributes`, `system_settings`) read back empty with the anon key.
 
-So the security model is **one layer, not two**: `middleware.ts` gates every non-GET `/api/*` plus the two service-role reads, and everything that writes goes through `supabaseAdmin`, which bypasses RLS entirely. The `auth.*` policies are aspirational — written for a login system that does not exist. Do not treat them as a second line of defence, and do not "fix" a write path by adding a policy: nothing will satisfy it.
+So the security model is **one layer, not two**: `middleware.ts` gates every non-GET `/api/*` plus the service-role reads listed in `GATED_READ_PATHS`, and everything that writes goes through `supabaseAdmin`, which bypasses RLS entirely. The `auth.*` policies are aspirational — written for a login system that does not exist. Do not treat them as a second line of defence, and do not "fix" a write path by adding a policy: nothing will satisfy it.
 
 This also explains the whole class of silent failures chased through 2026-08-28…30: with the anon key an `UPDATE` returns HTTP 200 with `[]` and a `DELETE` returns 204 having deleted nothing. No error is raised, so the UI takes the success path and shows a false success toast.
 
@@ -100,6 +90,17 @@ Adding real auth (Supabase Auth + per-user identity) would make those 42 policie
 - RLS must be enabled on every table with an explicit policy — but read the Authentication section above first: a policy that references `auth.role()` or `auth.uid()` is unsatisfiable in this project, so it locks the table rather than protecting it. New writes belong in a service-role route behind `middleware.ts`, not behind a new policy
 - Vector similarity: cosine distance (`<=>`)
 - See `.agents/rules/rules-supabase.md` for query examples
+
+## API Contract
+The rules every endpoint must meet — FastAPI (`src/api/routers/`) and Next.js (`taxonomy-app/app/api/`). Derived from the 2026-10-11 review ([map](.scratch/api-payload-docs-review/map.md), criteria in its `matrix.md`); the route-by-route reference is `docs/api/api-reference.md`.
+- **Validate input before use** — Pydantic in FastAPI, zod (or a manual check covering every case) in Next.js. Bad input returns 4xx, never falls through to 500. An unchecked `await request.json()` or a free-form `dict` body is a violation
+- **No silent success** — PostgREST answers `200 []` / `204` when an UPDATE or DELETE touched nothing (RLS, wrong id). Every write chains `.select('id')` and returns 404 when no row came back. A deliberate no-op (`status: "skipped"`) must be in the declared response type. Callers check `res.ok` / `success` before showing a success toast
+- **Errors** — status codes: 400/422 bad input, 404 not found, 409 conflict, 5xx only for system faults. Shape is consistent within a layer: FastAPI `{detail}`, Next.js `{success: false, error}`. A 500 never carries `str(e)` — `logger.exception(...)` server-side and return a generic message
+- **Envelope and casing** — Next.js returns `{success, data?, error?}` with any other key inside `data`; FastAPI returns its model unwrapped. Keys that cross a boundary are `snake_case`
+- **Access** — every non-GET is gated by `middleware.ts` automatically. A GET that reads through `supabaseAdmin` bypasses RLS, so add its path to `GATED_READ_PATHS` in the same change. FastAPI has no gate of its own (see Authentication)
+- **No dead routes** — every endpoint has at least one caller in the app, or a doc line saying it exists for scripts. Otherwise delete it
+- **Tested** — at least one automated test hitting the endpoint directly, covering success and one failure (a mocked DB counts for writes)
+- **Docs in the same change** — adding, removing or changing a route updates `docs/api/api-reference.md` (and `API_ARCHITECTURE.md` if the shape of the system changes) in the same commit
 
 ## Thai Text / Product Data
 - Normalize all Thai product text through `ThaiTextProcessor` (`fresh_implementations.py`) before comparing — never compare raw strings
@@ -120,12 +121,9 @@ This repo already has Playwright configured (`taxonomy-app/e2e/*.spec.ts`). Afte
 ## Testing
 - Python: `.venv/Scripts/python.exe -m pytest` (repo's venv only — system Python lacks pytest). Full suite ~2 min.
 - Frontend: `npx jest --ci` in `taxonomy-app/` (~90s); typecheck with `npx tsc --noEmit`
-- Measured on 2026-08-30 (branch `fix/status-mismatch-and-page-cleanup` merged into `main`):
-  - pytest **163 passed / 7 skipped / 0 failed** — but only with FastAPI live on `:8000`; without it 6 integration tests fail
-  - jest **195 passed / 0 failed**, plus **4 suite-level failures** (`__tests__/integration/*` and `__tests__/setup/database-setup.ts`) that throw at import because jest doesn't load `.env.local`
-  - `tsc` **2 errors** (was 9 until the dead e2e specs were deleted on 2026-08-30), both in `__tests__/integration/synonym.integration.test.ts`
-- **Playwright is half-recovered** (measured 2026-08-30): `npx playwright test` in `taxonomy-app/` runs **24 tests in 6 files, 9 pass / 15 fail** (~19 min, chromium only, `workers: 1`). Green and trustworthy: `synonym-management.spec.ts` (6) and `recheck-legacy.spec.ts` (3) — use either as the template. Still rotted: `taxonomy-management.spec.ts` and the three `import-*.spec.ts`, which assert testids the app no longer has and navigate to `/import/wizard` and `/synonyms`, both deleted routes
-- Three specs were removed on 2026-08-30 rather than repaired — `antigravity-specialist` (no `expect()` at all, so it always passed), `real-user-workflows` (failed to collect), `product-review` (drove approve/reject on a `/products` page that is now read-only). That dropped `tsc --noEmit` from 9 errors to 2
+- pytest needs FastAPI live on `:8000`, or its integration tests fail. jest's `__tests__/integration/*` and `__tests__/setup/database-setup.ts` fail at import because jest doesn't load `.env.local` — known, not caused by your change. Current pass/fail counts are Status: `docs/CURRENT_STATUS.md` § Measurements moved from AGENTS.md
+- **`taxonomy-app/__tests__/rules/` is the mechanical half of this file** — it fails when a table type is declared outside `types/` (rule 8), when a domain type drifts from its generated `*Row` (rule 8, caught by `tsc`), when an admin-client GET escapes `GATED_READ_PATHS` (API Contract), or when this file outgrows 22,000 bytes (Antigravity silently truncates rule files past 24,000). Fix the code or the rule — never loosen these tests to get a change through
+- Playwright: `npx playwright test` in `taxonomy-app/` (chromium, `workers: 1`). Only `synonym-management.spec.ts` and `recheck-legacy.spec.ts` are trustworthy — use either as the template; the other specs assert testids and routes that no longer exist
 - **e2e writes to the real database.** `playwright.setup.ts` unlocks a session once (without it `middleware.ts` 401s every non-GET), and any spec that saves or deletes must create its own rows and clean them up — never mutate whatever row happens to be first
 - The suite runs serially on purpose: it shares one database, and the dev server compiles pages on first request, so a click can land before React hydrates and vanish with no error
 
@@ -143,7 +141,7 @@ This repo already has Playwright configured (`taxonomy-app/e2e/*.spec.ts`). Afte
 | `.agents` | `rules/` and `skills/` read live by Antigravity IDE; `workflows/` is reference-only (GEMINI CLI predecessor, deprecated by Antigravity itself in favor of skills) |
 
 ## Reference: Original Agent Config
-- `.agents/rules/` — rules-ai-agent, rules-supabase, rules-thai-product, rules-git-hygiene, rules-windows, rules-antigravity
+- `.agents/rules/` — rules-ai-agent (`always_on`), rules-supabase, rules-thai-product, rules-git-hygiene, rules-windows, rules-antigravity, rules-legacy-data (all `model_decision`). Antigravity loads them by the `trigger:` frontmatter field; Claude Code only reads them through links from this file. Each opens by naming the section of this file it details — this file wins any conflict
 - `.agents/skills/` — 15 skills, read live by Antigravity IDE, and the only copy committed to git for 11 of them. Those 11 are marketplace skills installed via `npx skills add` (tracked in `skills-lock.json`), symlinked from `.claude/skills/` for Claude Code — `.agents/skills/` is the real files. The symlinks aren't committed (`.gitignore`'d): this checkout has `core.symlinks=false`, so `git add` would store a dereferenced copy instead of a symlink, silently reintroducing the duplication this section used to have — run `npx skills update` after cloning to (re)materialize them. The other 4 skills are project-specific and hand-written: `thai-taxonomy-expert`, `data-cleaner`, `pgvector-semantic-search`, `vercel-react-best-practices` — plain-copied (not symlinked, both copies committed) into `.claude/skills/` too so Claude Code can use them; edit both copies if you change one (see [ticket 06](.scratch/rules-workflows-memory-conflicts/issues/06-duplicate-skills.md))
 - `.agents/workflows/` — smart_impact_workflow, workflow-new-feature, workflow-analyze-db, workflow-antigravity-verification
 - `.agents/memory/` — logged bugs/lessons (bug_numpy_feature_names, dedup_refactor_lessons)

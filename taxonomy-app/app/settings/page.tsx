@@ -26,53 +26,11 @@ import {
 } from 'lucide-react'
 import { DatabaseService } from '@/utils/supabase'
 import { FOCUS_RING } from '@/components/ui/Modal'
-import type { KeywordRule } from '@/types'
-
-interface RegexRule {
-  id: string
-  name: string
-  description: string
-  pattern: string
-  flags: string
-  category_id: string
-  priority: number
-  is_active: boolean
-  test_cases: string[]
-}
-
-
-interface SystemSettings {
-  search: {
-    vectorSearchEnabled: boolean
-    textSearchEnabled: boolean
-    hybridSearchEnabled: boolean
-    defaultSearchType: 'vector' | 'text' | 'hybrid'
-    maxResults: number
-    confidenceThreshold: number
-  }
-  processing: {
-    batchSize: number
-    maxConcurrentJobs: number
-    retryAttempts: number
-    timeoutSeconds: number
-  }
-  ai: {
-    embeddingModel: string
-    apiProvider: 'openai' | 'huggingface' | 'local'
-    maxTokens: number
-    temperature: number
-  }
-  ui: {
-    theme: 'light' | 'dark' | 'auto'
-    language: 'th' | 'en' | 'auto'
-    itemsPerPage: number
-    enableAnimations: boolean
-  }
-}
+import type { KeywordRule, RegexRuleRow, SystemSettings } from '@/types'
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<'regex' | 'keywords' | 'system' | 'import'>('regex')
-  const [regexRules, setRegexRules] = useState<RegexRule[]>([])
+  const [regexRules, setRegexRules] = useState<RegexRuleRow[]>([])
   const [keywordRules, setKeywordRules] = useState<KeywordRule[]>([])
   const [systemSettings, setSystemSettings] = useState<SystemSettings>({
     search: {
@@ -103,7 +61,7 @@ export default function SettingsPage() {
     }
   })
 
-  const [selectedRule, setSelectedRule] = useState<RegexRule | KeywordRule | null>(null)
+  const [selectedRule, setSelectedRule] = useState<RegexRuleRow | KeywordRule | null>(null)
   const [showRuleEditor, setShowRuleEditor] = useState(false)
   const [showJsonEditor, setShowJsonEditor] = useState(false)
   const [jsonEditorContent, setJsonEditorContent] = useState('')
@@ -181,9 +139,9 @@ export default function SettingsPage() {
     }
   }
 
-  const testRegexRule = (rule: RegexRule, input: string) => {
+  const testRegexRule = (rule: RegexRuleRow, input: string) => {
     try {
-      const regex = new RegExp(rule.pattern, rule.flags)
+      const regex = new RegExp(rule.pattern, rule.flags ?? undefined)
       const matches = input.match(regex)
       return {
         matches: matches || [],

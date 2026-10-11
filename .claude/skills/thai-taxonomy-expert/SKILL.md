@@ -23,8 +23,8 @@ description: |
 - **Embedding 40%** — Cosine Distance (`<=>`) กับ `taxonomy_nodes.embedding` (384 dims)
 - **Endpoint:** `POST /api/v1/classify/category` บน FastAPI
 - **Accuracy baseline:** ห้าม regress จากค่าที่วัดได้จริงล่าสุด — ตัวเลขและเกณฑ์อยู่ที่ AGENTS.md กฎเหล็กข้อ 6 และ `tests/integration/test_classification_accuracy.py` (อย่าจำเลข "72%" — ตัวเลขนั้นเป็น hardcode ปลอมที่ถูกถอดไปแล้ว)
-- **Type SSOT (ADR 0004):** ใน frontend ให้นำเข้าประเภทข้อมูลจาก `@/types` เท่านั้น (`TaxonomyNode`, `TaxonomyNodeLite`, `Product`, `KeywordRule`, `ApiResponse`) หาก schema มีการเปลี่ยนแปลง ให้รัน `npm run gen:types` ใน `taxonomy-app/`
-- **API Boundary & Mutations:** การสร้าง แก้ไข หรือลบหมวดหมู่/คีย์เวิร์ดจาก UI ต้องผ่าน Next.js Server Route Handlers (`POST /api/taxonomy`, `POST /api/taxonomy/keywords`, `DELETE /api/keyword-rules/[id]`) ที่อยู่หลัง `middleware.ts` เสมอ ห้ามเขียนตรงผ่าน PostgREST anon client เพราะจะติด RLS หรือล้มเหลวแบบเงียบ
+- **Type ของ `TaxonomyNode`, `Product`, `KeywordRule` ฯลฯ:** มาจาก `@/types` เท่านั้น — กฎเต็มอยู่ที่ `AGENTS.md` กฎเหล็กข้อ 8
+- **การเขียนหมวดหมู่/คีย์เวิร์ดจาก UI:** ผ่าน route ที่มีอยู่จริงเท่านั้น — `POST /api/taxonomy`, `PUT`/`DELETE /api/taxonomy/[id]`, `DELETE /api/keyword-rules/[id]` — กฎที่ route ต้องทำตามอยู่ที่ `AGENTS.md` § API Contract
 
 ---
 

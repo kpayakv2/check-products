@@ -1,5 +1,7 @@
-# 🧠 Memory MCP: บทเรียนสถาปัตยกรรม API 5 ชั้น, สัญญาประเภท Two-Pillar SSOT และการชำระล้างระบบ
-*บันทึกข้อมูล ณ วันที่: 2026-10-11*
+# บทเรียน: สถาปัตยกรรม API 5 ชั้น, Type Two-Pillar SSOT และการชำระล้างระบบ
+*บันทึกข้อมูล ณ วันที่: 2026-10-11 · Team Memory (ดูนิยามใน `CONTEXT.md`) — ไม่ใช่แหล่งกฎ*
+
+> ข้อ 1 และข้อ 5 กลายเป็นกฎแล้ว — ของจริงอยู่ที่ `AGENTS.md` กฎเหล็กข้อ 8 และ § API Contract ถ้าไฟล์นี้ขัดกับ `AGENTS.md` ให้เชื่อ `AGENTS.md` ส่วนข้อ 2–4 เป็นบทเรียนล้วน
 
 ## 1. Two-Pillar Single Source of Truth for Types (ADR 0004)
 * **ปัญหาดั้งเดิม**: มีการประกาศ `interface` ซ้ำซ้อนกระจัดกระจาย 11 แห่งใน 25 ไฟล์ของ frontend (`RecheckTab`, `VerifyTab`, `AutoLearnTab`, `StorageImport`, `pos-export` ฯลฯ) ทำให้เมื่อ schema ฐานข้อมูลหรือ API payload เปลี่ยนแปลง โค้ดแต่ละจุดไม่ซิงค์กันและเกิด silent runtime type mismatch

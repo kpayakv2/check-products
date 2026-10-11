@@ -50,6 +50,7 @@ export interface TaxonomyNode {
   path?: string | null
   short_code?: string | null
   keywords?: string[] | null
+  embedding?: string | null
   metadata?: any
   is_active: boolean | null
   created_by?: string | null
@@ -166,7 +167,7 @@ export interface SynonymCategoryMap {
 export interface ProductCategorySuggestion {
   id: string
   product_id?: string | null
-  suggested_category_id: string
+  suggested_category_id: string | null
   confidence_score?: number | null
   suggestion_method?: 'keyword_rule' | 'ml_model' | 'similarity' | 'manual' | 'recheck_legacy' | string | null
   rule_id?: string | null
@@ -247,6 +248,36 @@ export interface ReviewHistory {
   product?: Product | null
   old_category?: TaxonomyNode | null
   new_category?: TaxonomyNode | null
+}
+
+// Shape of the four jsonb columns of system_settings, as /api/settings returns them
+export interface SystemSettings {
+  search: {
+    vectorSearchEnabled: boolean
+    textSearchEnabled: boolean
+    hybridSearchEnabled: boolean
+    defaultSearchType: 'vector' | 'text' | 'hybrid'
+    maxResults: number
+    confidenceThreshold: number
+  }
+  processing: {
+    batchSize: number
+    maxConcurrentJobs: number
+    retryAttempts: number
+    timeoutSeconds: number
+  }
+  ai: {
+    embeddingModel: string
+    apiProvider: 'openai' | 'huggingface' | 'local'
+    maxTokens: number
+    temperature: number
+  }
+  ui: {
+    theme: 'light' | 'dark' | 'auto'
+    language: 'th' | 'en' | 'auto'
+    itemsPerPage: number
+    enableAnimations: boolean
+  }
 }
 
 export interface DashboardStats {
