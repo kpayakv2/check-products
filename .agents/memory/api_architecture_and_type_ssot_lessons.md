@@ -40,7 +40,7 @@
 * **ปัญหาดั้งเดิม**: หน้าเว็บ `StorageImport` และ `ImportHistory` เรียกใช้ bucket `uploads` แต่ในเครื่องไม่มี bucket ดังกล่าว ทำให้ PostgREST คืน 404/error เมื่อพยายามอัปโหลดหรือดาวน์โหลดไฟล์
 * **บทเรียนการแก้ไข**:
   - สร้าง SQL migration [20261011000000_create_uploads_storage_bucket.sql](file:///d:/product_checker/check-products/taxonomy-app/supabase/migrations/20261011000000_create_uploads_storage_bucket.sql) เพื่อ insert แถวลงใน `storage.buckets`
-  - กำหนด RLS policies บนตาราง `storage.objects` ให้ครอบคลุมทั้งการ SELECT/INSERT/DELETE ของ `anon` และ `service_role`
+  - migration นั้นเพิ่ม policy ให้ role `public` (รวม anon) **SELECT และ INSERT** บน `storage.objects` ของ bucket นี้ (ไม่มี DELETE — ข้อความเดิมตรงนี้เขียนผิด) · INSERT ถูกลบทิ้งใน `20261011000002_drop_public_upload_policy.sql` เพราะไม่มีใครอนุมัติและแอปไม่ได้ใช้ · SELECT ยังอยู่เพราะ UI ดาวน์โหลดผ่าน anon (การเปิดผ่าน tunnel นับรวมกับ F-001)
 
 ---
 

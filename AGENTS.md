@@ -89,6 +89,8 @@ Adding real auth (Supabase Auth + per-user identity) would make those 42 policie
 - Use the Supabase client with TypeScript generics — no raw SQL in application code, no untyped queries
 - RLS must be enabled on every table with an explicit policy — but read the Authentication section above first: a policy that references `auth.role()` or `auth.uid()` is unsatisfiable in this project, so it locks the table rather than protecting it. New writes belong in a service-role route behind `middleware.ts`, not behind a new policy
 - Vector similarity: cosine distance (`<=>`)
+- **Apply migrations only with `npx supabase migration up --local`** — never psycopg2, Studio or pasted SQL, which change the DB but leave `schema_migrations` blank. If one was applied another way, record it with `npx supabase migration repair --status applied <version> --local` in the same change. `tests/integration/test_migration_history.py` fails while any file is unrecorded
+- **Before adding `NOT NULL`, grep every writer of that column** — a null can be a deliberate value (see "ไม่มีคำตอบ" in `CONTEXT.md`), and zero null rows today proves nothing about the next run
 - See `.agents/rules/rules-supabase.md` for query examples
 
 ## API Contract

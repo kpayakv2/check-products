@@ -167,6 +167,7 @@ export interface SynonymCategoryMap {
 export interface ProductCategorySuggestion {
   id: string
   product_id?: string | null
+  // null = the classifier had no answer for this product (CONTEXT.md "ไม่มีคำตอบ") — not missing data
   suggested_category_id: string | null
   confidence_score?: number | null
   suggestion_method?: 'keyword_rule' | 'ml_model' | 'similarity' | 'manual' | 'recheck_legacy' | string | null
