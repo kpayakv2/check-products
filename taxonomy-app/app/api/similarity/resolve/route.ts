@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/utils/supabase-admin'
 import { rateLimit } from '@/utils/rate-limit'
 import { withErrorHandling } from '@/utils/error-handler'
 import { validateRequest } from '@/utils/validation'
+import type { SimilarityResolveInput } from '@/types'
 
 const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
 
@@ -13,7 +14,9 @@ const ResolveDuplicateSchema = z.object({
   id_a: z.string().regex(UUID_REGEX, 'id_a ต้องเป็น UUID ที่ถูกต้อง'),
   id_b: z.string().regex(UUID_REGEX, 'id_b ต้องเป็น UUID ที่ถูกต้อง'),
   keep_id: z.string().regex(UUID_REGEX, 'keep_id ต้องเป็น UUID ที่ถูกต้อง').optional(),
-  similarity: z.coerce.number().min(0).max(1).default(1.0)
+  similarity: z.coerce.number().min(0).max(1).default(1.0),
+  ml_prediction: z.string().optional(),
+  confidence: z.coerce.number().min(0).max(1).optional()
 })
 
 const limiter = rateLimit({
@@ -24,6 +27,7 @@ const limiter = rateLimit({
 /**
  * POST /api/similarity/resolve
  * จัดการสะสางสินค้าที่ซ้ำซ้อนภายในคลังสินค้า (Merge/Keep Both)
+ * ตาม ADR 0003: คู่สินค้าไม่มีลำดับ ค้นหาแถวแบบสมมาตร อัปเดตแถวเดิมโดยไม่ทับ algorithm/match_type/similarity_score
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   return withErrorHandling(async () => {
@@ -43,12 +47,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json(body, { status: 400 })
     }
 
-    const { action, id_a, id_b, keep_id, similarity } = body
+    const { action, id_a, id_b, keep_id, similarity, ml_prediction, confidence } = body as SimilarityResolveInput & { similarity: number }
 
     console.info('Resolving duplicate pair', { action, id_a, id_b, keep_id })
 
-    // Sort IDs to ensure consistent unique constraint in similarity_matches (product_a_id < product_b_id)
-    const [prod_a_id, prod_b_id] = [id_a, id_b].sort()
+    let remove_id: string | undefined
 
     if (action === 'merge') {
       if (!keep_id) {
@@ -58,7 +61,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         )
       }
 
-      const remove_id = keep_id === id_a ? id_b : id_a
+      remove_id = keep_id === id_a ? id_b : id_a
 
       // Soft delete: Update the duplicate product status to 'duplicate'
       const { data: updatedRows, error: updateError } = await supabaseAdmin
@@ -81,77 +84,144 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           { status: 404 }
         )
       }
+    }
 
-      // Record match decision in similarity_matches table
-      const { error: matchError } = await supabaseAdmin
+    // 1. ค้นหาแถวเดิมแบบสมมาตร (ทั้ง (A,B) และ (B,A)) ตาม ADR 0003
+    const { data: existingRows, error: searchError } = await supabaseAdmin
+      .from('similarity_matches')
+      .select('*')
+      .or(`and(product_a_id.eq.${id_a},product_b_id.eq.${id_b}),and(product_a_id.eq.${id_b},product_b_id.eq.${id_a})`)
+      .limit(1)
+
+    if (searchError) {
+      console.error('Failed to query existing similarity match', searchError)
+      return NextResponse.json(
+        { success: false, error: 'Failed to query existing similarity match: ' + searchError.message },
+        { status: 500 }
+      )
+    }
+
+    const existing = existingRows && existingRows.length > 0 ? existingRows[0] : null
+    const nowIso = new Date().toISOString()
+
+    if (existing) {
+      // 2. พบแถวเดิม -> อัปเดตแถวนั้น (ไม่สร้างแถวใหม่ และไม่ทับ match_type/algorithm/similarity_score เดิม)
+      const existingMeta = (existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata))
+        ? { ...existing.metadata }
+        : {}
+
+      // จัดการประวัติการตัดสินซ้ำ (Q9)
+      const existingHistory = Array.isArray(existingMeta.history)
+        ? [...existingMeta.history]
+        : []
+
+      if (existing.reviewed || existingMeta.resolved_action) {
+        existingHistory.push({
+          action: existingMeta.resolved_action || (existing.is_duplicate ? 'merge' : 'keep_both'),
+          is_duplicate: existing.is_duplicate,
+          reviewed_at: existing.reviewed_at || existingMeta.resolved_at || nowIso,
+          keep_product_id: existingMeta.keep_product_id,
+          removed_product_id: existingMeta.removed_product_id
+        })
+      }
+
+      const updatedMetadata: Record<string, any> = {
+        ...existingMeta,
+        resolved_action: action,
+        resolved_at: nowIso,
+        live_similarity_score: similarity
+      }
+
+      if (action === 'merge') {
+        updatedMetadata.keep_product_id = keep_id
+        updatedMetadata.removed_product_id = remove_id
+      } else {
+        delete updatedMetadata.keep_product_id
+        delete updatedMetadata.removed_product_id
+      }
+
+      if (existingHistory.length > 0) {
+        updatedMetadata.history = existingHistory
+      }
+
+      // บันทึกคำเดาของเครื่อง ณ ตอนตัดสิน (Q8)
+      if (ml_prediction !== undefined) {
+        updatedMetadata.ml_prediction = ml_prediction
+      }
+      if (confidence !== undefined) {
+        updatedMetadata.ml_confidence = confidence
+      }
+
+      const { error: updateMatchError } = await supabaseAdmin
         .from('similarity_matches')
-        .upsert({
+        .update({
+          is_duplicate: action === 'merge',
+          reviewed: true,
+          reviewed_at: nowIso,
+          metadata: updatedMetadata
+        })
+        .eq('id', existing.id)
+
+      if (updateMatchError) {
+        console.error('Failed to update similarity match record', updateMatchError)
+        return NextResponse.json(
+          { success: false, error: 'Failed to update similarity match: ' + updateMatchError.message },
+          { status: 500 }
+        )
+      }
+    } else {
+      // 3. ไม่มีแถวเดิม -> insert แถวใหม่โดยเรียง ID (product_a_id < product_b_id)
+      const [prod_a_id, prod_b_id] = [id_a, id_b].sort()
+      const newMetadata: Record<string, any> = {
+        resolved_action: action,
+        resolved_at: nowIso
+      }
+
+      if (action === 'merge') {
+        newMetadata.keep_product_id = keep_id
+        newMetadata.removed_product_id = remove_id
+      }
+
+      if (ml_prediction !== undefined) {
+        newMetadata.ml_prediction = ml_prediction
+      }
+      if (confidence !== undefined) {
+        newMetadata.ml_confidence = confidence
+      }
+
+      const { error: insertMatchError } = await supabaseAdmin
+        .from('similarity_matches')
+        .insert({
           product_a_id: prod_a_id,
           product_b_id: prod_b_id,
           similarity_score: similarity,
           match_type: 'semantic',
           algorithm: 'cosine',
-          is_duplicate: true,
+          is_duplicate: action === 'merge',
           reviewed: true,
-          reviewed_at: new Date().toISOString(),
-          metadata: {
-            resolved_action: 'merge',
-            keep_product_id: keep_id,
-            removed_product_id: remove_id,
-            resolved_at: new Date().toISOString()
-          }
-        }, { onConflict: 'product_a_id, product_b_id' })
+          reviewed_at: nowIso,
+          metadata: newMetadata
+        })
 
-      if (matchError) {
-        console.error('Failed to insert similarity match record', matchError)
+      if (insertMatchError) {
+        console.error('Failed to insert similarity match record', insertMatchError)
         return NextResponse.json(
-          { success: false, error: 'Failed to record match decision: ' + matchError.message },
+          { success: false, error: 'Failed to record match decision: ' + insertMatchError.message },
           { status: 500 }
         )
       }
+    }
 
+    if (action === 'merge') {
       return NextResponse.json({
         success: true,
         message: 'Products successfully merged. Duplicate product set to duplicate status.'
       })
-
-    } else if (action === 'keep_both') {
-      // Keep both products as approved.
-      // Record match decision in similarity_matches as NOT duplicates
-      const { error: matchError } = await supabaseAdmin
-        .from('similarity_matches')
-        .upsert({
-          product_a_id: prod_a_id,
-          product_b_id: prod_b_id,
-          similarity_score: similarity,
-          match_type: 'semantic',
-          algorithm: 'cosine',
-          is_duplicate: false,
-          reviewed: true,
-          reviewed_at: new Date().toISOString(),
-          metadata: {
-            resolved_action: 'keep_both',
-            resolved_at: new Date().toISOString()
-          }
-        }, { onConflict: 'product_a_id, product_b_id' })
-
-      if (matchError) {
-        console.error('Failed to insert similarity match record', matchError)
-        return NextResponse.json(
-          { success: false, error: 'Failed to record match decision: ' + matchError.message },
-          { status: 500 }
-        )
-      }
-
+    } else {
       return NextResponse.json({
         success: true,
         message: 'Decided to keep both products. Recorded exception in similarity matches.'
       })
     }
-
-    return NextResponse.json(
-      { success: false, error: 'Invalid action' },
-      { status: 400 }
-    )
   }, 'POST /api/similarity/resolve')
 }

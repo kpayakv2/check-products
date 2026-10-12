@@ -1,6 +1,6 @@
 # 🔌 API Reference (Single Source of Truth)
 
-**อัปเดตล่าสุด:** 2026-10-11
+**อัปเดตล่าสุด:** 2026-10-12
 **Project Constitution:** อ้างอิงตาม [AGENTS.md](../../AGENTS.md) และ [ADR 0004](../adr/0004-two-pillar-single-source-of-truth-types.md)
 
 ระบบ API ของโปรเจกต์แบ่งออกเป็น 2 เสาหลัก:
@@ -256,3 +256,55 @@
 | `/api/verify` | POST | ยืนยันการจัดหมวดหมู่สินค้าและส่งต่อการเรียนรู้ไปยัง FastAPI `/learn/verify` |
 | `/api/pos-export` | POST | Export ข้อมูลสินค้าที่อนุมัติแล้วในรูปแบบ POS พร้อมบันทึกประวัติ |
 | `/api/settings` | GET, POST | อ่านและบันทึกการตั้งค่าระบบลงในตาราง `system_settings` |
+
+---
+
+### รายละเอียด Route สำคัญ
+
+#### `POST /api/similarity/resolve`
+จัดการสะสางคู่สินค้าที่ซ้ำซ้อนภายในคลังสินค้า (Merge หรือ Keep Both) ตาม [ADR 0003](../adr/0003-unordered-product-pairs.md)
+
+- **พฤติกรรมและการทำงาน:**
+  - ค้นหาคู่สินค้าแบบสมมาตร (Symmetric lookup): ค้นหาทั้ง `(id_a, id_b)` และ `(id_b, id_a)` ใน `similarity_matches`
+  - ไม่เขียนทับ `algorithm`, `match_type`, หรือ `similarity_score` เดิมของเครื่อง (Preserve machine guesses)
+  - กรณีตัดสินซ้ำ: บันทึกการตัดสินเดิมเก็บไว้ใน `metadata.history` อัตโนมัติ
+  - หาก `action === 'merge'`: ปรับสถานะสินค้าที่ไม่ได้ถูกเลือกเป็น `status = 'duplicate'`
+  - รับข้อมูลการคาดเดาของโมเดล `ml_prediction` และ `confidence` จากหน้า UI เพื่อบันทึกคงไว้ใน metadata
+
+- **Request Body (`SimilarityResolveInput`):**
+```json
+{
+  "action": "merge",
+  "id_a": "e6745138-1a52-4e4b-975d-31bb363a0cfb",
+  "id_b": "f8a7e089-f5ba-411a-a038-f8604314c107",
+  "keep_id": "e6745138-1a52-4e4b-975d-31bb363a0cfb",
+  "similarity": 0.985,
+  "ml_prediction": "similar",
+  "confidence": 0.985
+}
+```
+
+| ฟิลด์ | ชนิดข้อมูล | จำเป็น | รายละเอียด |
+|---|---|---|---|
+| `action` | `"merge" \| "keep_both"` | ใช่ | การตัดสินใจของมนุษย์ |
+| `id_a` | `string` (UUID) | ใช่ | รหัสสินค้า A |
+| `id_b` | `string` (UUID) | ใช่ | รหัสสินค้า B |
+| `keep_id` | `string` (UUID) | ใช่เมื่อ action='merge' | รหัสสินค้าหลักที่ต้องการคงไว้ในระบบ |
+| `similarity` | `number` (0..1) | ไม่ (default 1.0) | ค่าความคล้ายคลึง |
+| `ml_prediction` | `string` | ไม่ | คำทำนายเดิมของโมเดล ML (เช่น "similar", "different") |
+| `confidence` | `number` (0..1) | ไม่ | ค่าความเชื่อมั่นเดิมของ ML |
+
+- **Response (200 OK):**
+```json
+{
+  "success": true,
+  "message": "Products successfully merged. Duplicate product set to duplicate status."
+}
+```
+*(กรณี keep_both: message จะเป็น `"Decided to keep both products. Recorded exception in similarity matches."`)*
+
+- **Error Responses:**
+  - `400 Bad Request`: Validation error (UUID ไม่ถูกต้อง หรือไม่มี `keep_id` ในกรณี `merge`)
+  - `429 Too Many Requests`: เรียกเกินขีดจำกัด Rate Limit (20 ครั้งต่อนาทีต่อ IP)
+  - `500 Internal Server Error`: ข้อผิดพลาดฝั่งเซิร์ฟเวอร์หรือฐานข้อมูล
+

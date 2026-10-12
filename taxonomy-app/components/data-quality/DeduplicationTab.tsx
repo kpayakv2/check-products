@@ -17,6 +17,7 @@ import {
 import { motion } from 'framer-motion'
 import { toast } from 'react-hot-toast'
 import { FOCUS_RING } from '@/components/ui/Modal'
+import type { SimilarityResolveInput } from '@/types'
 
 interface WorkflowStep {
   id: number
@@ -229,16 +230,19 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
     setLoading(true)
     try {
       const keepId = action === 'merge' ? (keepSide === 'a' ? pair.id_a : pair.id_b) : undefined
+      const payload: SimilarityResolveInput = {
+        action,
+        id_a: pair.id_a,
+        id_b: pair.id_b,
+        keep_id: keepId,
+        similarity: pair.similarity,
+        ml_prediction: pair.ml_prediction,
+        confidence: pair.confidence
+      }
       const response = await fetch('/api/similarity/resolve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action,
-          id_a: pair.id_a,
-          id_b: pair.id_b,
-          keep_id: keepId,
-          similarity: pair.similarity
-        })
+        body: JSON.stringify(payload)
       })
 
       if (!response.ok) {

@@ -1,0 +1,1324 @@
+[
+  {
+    "pair": [
+      "3aec7b4e-bdcd-44c1-8428-aeec5cef2846",
+      "f0188a64-1839-4aff-8a0d-e6ca6eac57a1"
+    ],
+    "scan_row_original": {
+      "id": "6dc8e294-0d9f-45b6-8440-937307eece5b",
+      "product_a_id": "f0188a64-1839-4aff-8a0d-e6ca6eac57a1",
+      "product_b_id": "3aec7b4e-bdcd-44c1-8428-aeec5cef2846",
+      "similarity_score": 0.947945117950439,
+      "match_type": "rule_numeric_mismatch",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": false,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "pending_human",
+        "product_a_name": "\"เหล็กฉาก - วางชั้น 68\"\" (12) #0302 (1*12)\"",
+        "product_b_name": "\"เหล็กฉาก - วางชั้น 810\"\" (12) #0301 (1*12)\""
+      },
+      "created_at": "2026-08-26T13:46:31.675177+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "13559919-1f4c-458b-8b7c-7f95ee329167",
+      "product_a_id": "3aec7b4e-bdcd-44c1-8428-aeec5cef2846",
+      "product_b_id": "f0188a64-1839-4aff-8a0d-e6ca6eac57a1",
+      "similarity_score": 0.971,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": false,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-09-22T11:25:05.844+00:00",
+      "metadata": {
+        "resolved_at": "2026-09-22T11:25:05.844Z",
+        "resolved_action": "keep_both"
+      },
+      "created_at": "2026-09-22T11:25:05.883785+00:00"
+    }
+  },
+  {
+    "pair": [
+      "9127d474-26d7-4a32-bb95-b86ac50d8256",
+      "99d8da1e-6932-4c9b-864c-9b7e31669c8a"
+    ],
+    "scan_row_original": {
+      "id": "343e52c0-35e3-4d09-a871-a6537c0484d2",
+      "product_a_id": "99d8da1e-6932-4c9b-864c-9b7e31669c8a",
+      "product_b_id": "9127d474-26d7-4a32-bb95-b86ac50d8256",
+      "similarity_score": 0.943475008010864,
+      "match_type": "rule_numeric_mismatch",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": false,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "pending_human",
+        "product_a_name": "ลูกเหม็น-จัมโบ้ 1*3 (10บ) ATM",
+        "product_b_name": "ลูกเหม็น-จัมโบ้ 1*6 (20บ) ATM"
+      },
+      "created_at": "2026-08-26T13:46:31.721376+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "9f6dcbb5-ef9a-4201-b3dd-9d8fb6b2bd84",
+      "product_a_id": "9127d474-26d7-4a32-bb95-b86ac50d8256",
+      "product_b_id": "99d8da1e-6932-4c9b-864c-9b7e31669c8a",
+      "similarity_score": 0.9803,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": false,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-09-22T11:24:41.084+00:00",
+      "metadata": {
+        "resolved_at": "2026-09-22T11:24:41.084Z",
+        "resolved_action": "keep_both"
+      },
+      "created_at": "2026-09-22T11:24:41.122907+00:00"
+    }
+  },
+  {
+    "pair": [
+      "23da7411-bea7-4ef6-abd3-c02f339c6e8d",
+      "9e865c93-a597-4136-acfd-043fa3c74866"
+    ],
+    "scan_row_original": {
+      "id": "205b0b9d-4b46-4ddb-b264-ba66853e5a3a",
+      "product_a_id": "9e865c93-a597-4136-acfd-043fa3c74866",
+      "product_b_id": "23da7411-bea7-4ef6-abd3-c02f339c6e8d",
+      "similarity_score": 0.959862053394318,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "\"กระบวยด้ามดำ 4\"\" TP-031 (ต้นสน) TK\"",
+        "product_b_name": "\"กระบวยด้ามตัว 4\"\" TP-031 (ต้นสน) TK\""
+      },
+      "created_at": "2026-08-26T13:46:31.278316+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "105c8517-3314-44ac-a9a7-accffc14cf18",
+      "product_a_id": "23da7411-bea7-4ef6-abd3-c02f339c6e8d",
+      "product_b_id": "9e865c93-a597-4136-acfd-043fa3c74866",
+      "similarity_score": 0.9605,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:28:13.404+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:28:13.404Z",
+        "keep_product_id": "9e865c93-a597-4136-acfd-043fa3c74866",
+        "resolved_action": "merge",
+        "removed_product_id": "23da7411-bea7-4ef6-abd3-c02f339c6e8d"
+      },
+      "created_at": "2026-10-11T04:28:13.412278+00:00"
+    }
+  },
+  {
+    "pair": [
+      "6f9dc31a-0c13-436c-91c8-dbfa0652d14b",
+      "d5ad98dd-7d65-4238-8b21-34440d8d189d"
+    ],
+    "scan_row_original": {
+      "id": "0dc91fd9-b54f-4db9-a3a2-06b636b85b28",
+      "product_a_id": "d5ad98dd-7d65-4238-8b21-34440d8d189d",
+      "product_b_id": "6f9dc31a-0c13-436c-91c8-dbfa0652d14b",
+      "similarity_score": 0.932629108428955,
+      "match_type": "rule_numeric_mismatch",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": false,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "pending_human",
+        "product_a_name": "ขันน้ำลายไทย 8 CM สีเงิน",
+        "product_b_name": "ขันน้ำลายไทย 18 CM สีเงิน"
+      },
+      "created_at": "2026-08-26T13:46:31.802574+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "01140356-9e2f-4d88-ab00-3fef42798f81",
+      "product_a_id": "6f9dc31a-0c13-436c-91c8-dbfa0652d14b",
+      "product_b_id": "d5ad98dd-7d65-4238-8b21-34440d8d189d",
+      "similarity_score": 0.9748,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": false,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-09-22T11:24:49.058+00:00",
+      "metadata": {
+        "resolved_at": "2026-09-22T11:24:49.058Z",
+        "corrected_from": "merge",
+        "resolved_action": "keep_both"
+      },
+      "created_at": "2026-09-22T11:24:49.089116+00:00"
+    }
+  },
+  {
+    "pair": [
+      "2e0aea01-dc21-41e2-9f71-bda76d7d53fc",
+      "9c46a35c-fe95-4545-94d3-b6ee044bffea"
+    ],
+    "scan_row_original": {
+      "id": "64fbc830-570a-410a-80a0-d1c751812710",
+      "product_a_id": "9c46a35c-fe95-4545-94d3-b6ee044bffea",
+      "product_b_id": "2e0aea01-dc21-41e2-9f71-bda76d7d53fc",
+      "similarity_score": 0.949461698532104,
+      "match_type": "rule_numeric_mismatch",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": false,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "pending_human",
+        "product_a_name": "ขันน้ำลายไทย 14 CM สีเงิน",
+        "product_b_name": "ขันน้ำลายไทย 6 CM สีเงิน"
+      },
+      "created_at": "2026-08-26T13:46:31.675177+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "9b18584e-3c7a-45ca-a495-b487d84a4bba",
+      "product_a_id": "2e0aea01-dc21-41e2-9f71-bda76d7d53fc",
+      "product_b_id": "9c46a35c-fe95-4545-94d3-b6ee044bffea",
+      "similarity_score": 0.9826,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": false,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-09-22T11:24:38.307+00:00",
+      "metadata": {
+        "resolved_at": "2026-09-22T11:24:38.307Z",
+        "resolved_action": "keep_both"
+      },
+      "created_at": "2026-09-22T11:24:38.369623+00:00"
+    }
+  },
+  {
+    "pair": [
+      "07f60ba4-54b5-48c0-bc94-7f4d7d5a6b38",
+      "0fdac891-df74-49d4-8c29-80b62bac6617"
+    ],
+    "scan_row_original": {
+      "id": "9f447714-0efa-461a-a39c-8627174a69fe",
+      "product_a_id": "0fdac891-df74-49d4-8c29-80b62bac6617",
+      "product_b_id": "07f60ba4-54b5-48c0-bc94-7f4d7d5a6b38",
+      "similarity_score": 1.00000023841858,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "แป้งเภสัชชมพู",
+        "product_b_name": "แป้งเภสัชชมพู"
+      },
+      "created_at": "2026-08-26T13:46:31.367524+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "9f0fe013-170b-473b-8a52-35c7aaa0e9ba",
+      "product_a_id": "07f60ba4-54b5-48c0-bc94-7f4d7d5a6b38",
+      "product_b_id": "0fdac891-df74-49d4-8c29-80b62bac6617",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:23:16.241+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:23:16.241Z",
+        "keep_product_id": "0fdac891-df74-49d4-8c29-80b62bac6617",
+        "resolved_action": "merge",
+        "removed_product_id": "07f60ba4-54b5-48c0-bc94-7f4d7d5a6b38"
+      },
+      "created_at": "2026-10-11T04:23:16.249528+00:00"
+    }
+  },
+  {
+    "pair": [
+      "0dcbdbfd-0ec2-4bff-880c-11a8ec26df34",
+      "0e3c1647-b185-45d4-9ab2-96cbb526959c"
+    ],
+    "scan_row_original": {
+      "id": "560a2078-184d-473a-8a56-6edddcc7a8dd",
+      "product_a_id": "0e3c1647-b185-45d4-9ab2-96cbb526959c",
+      "product_b_id": "0dcbdbfd-0ec2-4bff-880c-11a8ec26df34",
+      "similarity_score": 1.00000011920929,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "แป้งแคร์สีเขียว",
+        "product_b_name": "แป้งแคร์สีเขียว"
+      },
+      "created_at": "2026-08-26T13:46:31.367524+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "9997eeb6-7114-410f-90f8-b6faee22a61b",
+      "product_a_id": "0dcbdbfd-0ec2-4bff-880c-11a8ec26df34",
+      "product_b_id": "0e3c1647-b185-45d4-9ab2-96cbb526959c",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:23:30.117+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:23:30.117Z",
+        "keep_product_id": "0e3c1647-b185-45d4-9ab2-96cbb526959c",
+        "resolved_action": "merge",
+        "removed_product_id": "0dcbdbfd-0ec2-4bff-880c-11a8ec26df34"
+      },
+      "created_at": "2026-10-11T04:23:30.126825+00:00"
+    }
+  },
+  {
+    "pair": [
+      "1d45f544-1555-4420-ad26-94a7e23f14d8",
+      "6179da0f-b1fe-48aa-a9c1-cd8f5a76ca19"
+    ],
+    "scan_row_original": {
+      "id": "85999440-2328-4a93-b3e1-ffaa67419d60",
+      "product_a_id": "6179da0f-b1fe-48aa-a9c1-cd8f5a76ca19",
+      "product_b_id": "1d45f544-1555-4420-ad26-94a7e23f14d8",
+      "similarity_score": 0.999999821186066,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "ชิลด์ท้อกช์กำจัดยุง",
+        "product_b_name": "ชิลด์ท้อกช์กำจัดยุง"
+      },
+      "created_at": "2026-08-26T13:46:31.367524+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "aeb2f3de-c3e5-48c1-8237-3d5f0f4c7d38",
+      "product_a_id": "1d45f544-1555-4420-ad26-94a7e23f14d8",
+      "product_b_id": "6179da0f-b1fe-48aa-a9c1-cd8f5a76ca19",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:23:42.145+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:23:42.145Z",
+        "keep_product_id": "6179da0f-b1fe-48aa-a9c1-cd8f5a76ca19",
+        "resolved_action": "merge",
+        "removed_product_id": "1d45f544-1555-4420-ad26-94a7e23f14d8"
+      },
+      "created_at": "2026-10-11T04:23:42.152767+00:00"
+    }
+  },
+  {
+    "pair": [
+      "56a01704-a041-444b-8b75-bf9c9cad4538",
+      "93dddb93-c163-41fb-961a-1990a4a5d19d"
+    ],
+    "scan_row_original": {
+      "id": "7f451b48-5941-4b76-a2dd-e801f5f26336",
+      "product_a_id": "93dddb93-c163-41fb-961a-1990a4a5d19d",
+      "product_b_id": "56a01704-a041-444b-8b75-bf9c9cad4538",
+      "similarity_score": 1,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "น้ำยาล้างจานปินโตซอง",
+        "product_b_name": "น้ำยาล้างจานปินโตซอง"
+      },
+      "created_at": "2026-08-26T13:46:31.367524+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "e25e6bde-40fc-46e8-83b8-062884f27a6c",
+      "product_a_id": "56a01704-a041-444b-8b75-bf9c9cad4538",
+      "product_b_id": "93dddb93-c163-41fb-961a-1990a4a5d19d",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:24:31.044+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:24:31.044Z",
+        "keep_product_id": "93dddb93-c163-41fb-961a-1990a4a5d19d",
+        "resolved_action": "merge",
+        "removed_product_id": "56a01704-a041-444b-8b75-bf9c9cad4538"
+      },
+      "created_at": "2026-10-11T04:24:31.051015+00:00"
+    }
+  },
+  {
+    "pair": [
+      "71bee31d-02b8-46e7-97a8-8fef55e843e3",
+      "b863cd76-d494-4973-957f-13e1d36babf1"
+    ],
+    "scan_row_original": {
+      "id": "6ce944e3-87b9-4ef0-9cd0-87d18c897d5f",
+      "product_a_id": "b863cd76-d494-4973-957f-13e1d36babf1",
+      "product_b_id": "71bee31d-02b8-46e7-97a8-8fef55e843e3",
+      "similarity_score": 1.00000023841858,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "ยาทาเล็บเจลซาซ่า",
+        "product_b_name": "ยาทาเล็บเจลซาซ่า"
+      },
+      "created_at": "2026-08-26T13:46:31.429015+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "dfeced34-43b0-49ac-8d7d-fcc973c894de",
+      "product_a_id": "71bee31d-02b8-46e7-97a8-8fef55e843e3",
+      "product_b_id": "b863cd76-d494-4973-957f-13e1d36babf1",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:24:55.303+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:24:55.303Z",
+        "keep_product_id": "b863cd76-d494-4973-957f-13e1d36babf1",
+        "resolved_action": "merge",
+        "removed_product_id": "71bee31d-02b8-46e7-97a8-8fef55e843e3"
+      },
+      "created_at": "2026-10-11T04:24:55.308868+00:00"
+    }
+  },
+  {
+    "pair": [
+      "93742891-b12c-461a-888f-e2ab81926f91",
+      "ca1d3d40-8744-41dc-89cb-8392283406f8"
+    ],
+    "scan_row_original": {
+      "id": "f75ca61b-1768-4cee-a869-8e57504fc91c",
+      "product_a_id": "ca1d3d40-8744-41dc-89cb-8392283406f8",
+      "product_b_id": "93742891-b12c-461a-888f-e2ab81926f91",
+      "similarity_score": 0.967060208320618,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "แปรงเตารีด-ทองเหลือง SB-106 พระอาทิตย์",
+        "product_b_name": "แปรงเตารีด - ทองเหลือง SBI-106 พระอาทิตย์"
+      },
+      "created_at": "2026-08-26T13:46:31.278316+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "d82ae01d-3a41-4d96-91fb-1c899df72058",
+      "product_a_id": "93742891-b12c-461a-888f-e2ab81926f91",
+      "product_b_id": "ca1d3d40-8744-41dc-89cb-8392283406f8",
+      "similarity_score": 0.9951,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:25:36.26+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:25:36.260Z",
+        "keep_product_id": "ca1d3d40-8744-41dc-89cb-8392283406f8",
+        "resolved_action": "merge",
+        "removed_product_id": "93742891-b12c-461a-888f-e2ab81926f91"
+      },
+      "created_at": "2026-10-11T04:25:36.268996+00:00"
+    }
+  },
+  {
+    "pair": [
+      "211f3a7c-39c6-472a-baa7-bced86580efc",
+      "f1e1117c-3517-4524-997d-68e2c42b3479"
+    ],
+    "scan_row_original": {
+      "id": "971ffcbb-cab0-4cb8-8680-6ec54fe450ce",
+      "product_a_id": "f1e1117c-3517-4524-997d-68e2c42b3479",
+      "product_b_id": "211f3a7c-39c6-472a-baa7-bced86580efc",
+      "similarity_score": 1,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "แป้งเภสัชเขียว",
+        "product_b_name": "แป้งเภสัชเขียว"
+      },
+      "created_at": "2026-08-26T13:46:31.367524+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "143d6639-2f5c-4868-a9fc-a12a0302936d",
+      "product_a_id": "211f3a7c-39c6-472a-baa7-bced86580efc",
+      "product_b_id": "f1e1117c-3517-4524-997d-68e2c42b3479",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:23:56.339+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:23:56.339Z",
+        "keep_product_id": "f1e1117c-3517-4524-997d-68e2c42b3479",
+        "resolved_action": "merge",
+        "removed_product_id": "211f3a7c-39c6-472a-baa7-bced86580efc"
+      },
+      "created_at": "2026-10-11T04:23:56.345068+00:00"
+    }
+  },
+  {
+    "pair": [
+      "67e09571-f0f8-4652-b4d8-22a6e0141d53",
+      "7aa5f65e-ba5a-42cf-a626-9de7a797c3d1"
+    ],
+    "scan_row_original": {
+      "id": "2408c881-f98f-4ebd-9944-f2deea7135d4",
+      "product_a_id": "7aa5f65e-ba5a-42cf-a626-9de7a797c3d1",
+      "product_b_id": "67e09571-f0f8-4652-b4d8-22a6e0141d53",
+      "similarity_score": 0.999999821186066,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "แปรงสีฟันคอลเกต",
+        "product_b_name": "แปรงสีฟันคอลเกต"
+      },
+      "created_at": "2026-08-26T13:46:31.367524+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "a037da9e-608b-41f8-92d2-8a4e035faaa8",
+      "product_a_id": "67e09571-f0f8-4652-b4d8-22a6e0141d53",
+      "product_b_id": "7aa5f65e-ba5a-42cf-a626-9de7a797c3d1",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:24:44.121+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:24:44.121Z",
+        "keep_product_id": "7aa5f65e-ba5a-42cf-a626-9de7a797c3d1",
+        "resolved_action": "merge",
+        "removed_product_id": "67e09571-f0f8-4652-b4d8-22a6e0141d53"
+      },
+      "created_at": "2026-10-11T04:24:44.130231+00:00"
+    }
+  },
+  {
+    "pair": [
+      "9b18a44b-d873-4abc-af96-4ac5c54b0671",
+      "bfe55fac-64de-45f6-b1b4-8b4c5db5522d"
+    ],
+    "scan_row_original": {
+      "id": "140bf31a-1891-4020-a2da-3462fd412533",
+      "product_a_id": "bfe55fac-64de-45f6-b1b4-8b4c5db5522d",
+      "product_b_id": "9b18a44b-d873-4abc-af96-4ac5c54b0671",
+      "similarity_score": 1,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "หัวพ่นไฟคุณภาพตราแรด",
+        "product_b_name": "หัวพ่นไฟคุณภาพตราแรด"
+      },
+      "created_at": "2026-08-26T13:46:31.488737+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "6cfc7407-587a-408a-b625-991a403e3281",
+      "product_a_id": "9b18a44b-d873-4abc-af96-4ac5c54b0671",
+      "product_b_id": "bfe55fac-64de-45f6-b1b4-8b4c5db5522d",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:25:03.115+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:25:03.115Z",
+        "keep_product_id": "bfe55fac-64de-45f6-b1b4-8b4c5db5522d",
+        "resolved_action": "merge",
+        "removed_product_id": "9b18a44b-d873-4abc-af96-4ac5c54b0671"
+      },
+      "created_at": "2026-10-11T04:25:03.123536+00:00"
+    }
+  },
+  {
+    "pair": [
+      "60fde9db-4fe8-4ade-b30e-340bc282e85d",
+      "954edba0-42bb-46c9-b394-3a0981f7400b"
+    ],
+    "scan_row_original": {
+      "id": "c3e4f251-2db0-4496-aff2-46dddb492f77",
+      "product_a_id": "954edba0-42bb-46c9-b394-3a0981f7400b",
+      "product_b_id": "60fde9db-4fe8-4ade-b30e-340bc282e85d",
+      "similarity_score": 0.997454285621643,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "เก๊ะลิ้นชัก 4 ชั้น (หูหิ้ว) CK-124 KEY",
+        "product_b_name": "เก๊ะลิ้นชัก 4 ชั้น (หูห้อย) CK-124 KEY"
+      },
+      "created_at": "2026-08-26T13:46:31.278316+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "8b775707-d2ae-4f3e-84e1-1a7aa11ab6e6",
+      "product_a_id": "60fde9db-4fe8-4ade-b30e-340bc282e85d",
+      "product_b_id": "954edba0-42bb-46c9-b394-3a0981f7400b",
+      "similarity_score": 0.9911,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:25:42.731+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:25:42.731Z",
+        "keep_product_id": "954edba0-42bb-46c9-b394-3a0981f7400b",
+        "resolved_action": "merge",
+        "removed_product_id": "60fde9db-4fe8-4ade-b30e-340bc282e85d"
+      },
+      "created_at": "2026-10-11T04:25:42.739963+00:00"
+    }
+  },
+  {
+    "pair": [
+      "5bd5f42f-b3d1-47ba-aa7d-433d54c64d1f",
+      "921da8d8-5d7c-45b1-a795-cc27b55ba1d3"
+    ],
+    "scan_row_original": {
+      "id": "892d24f8-f596-419e-b263-0da4dbbe06d8",
+      "product_a_id": "921da8d8-5d7c-45b1-a795-cc27b55ba1d3",
+      "product_b_id": "5bd5f42f-b3d1-47ba-aa7d-433d54c64d1f",
+      "similarity_score": 0.964295268058777,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "ตระกร้าวงรี-สีหวาน",
+        "product_b_name": "ตระกร้า-สีหวาน"
+      },
+      "created_at": "2026-08-26T13:46:31.488737+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "f456e7a4-74e2-4d96-840f-d5fd3cf8031d",
+      "product_a_id": "5bd5f42f-b3d1-47ba-aa7d-433d54c64d1f",
+      "product_b_id": "921da8d8-5d7c-45b1-a795-cc27b55ba1d3",
+      "similarity_score": 0.9431,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": false,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:29:03.375+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:29:03.375Z",
+        "resolved_action": "keep_both"
+      },
+      "created_at": "2026-10-11T04:29:03.404277+00:00"
+    }
+  },
+  {
+    "pair": [
+      "312e50be-3020-4007-bd15-027e9636bb0b",
+      "7c86ae07-1a56-433c-b825-daf6b1dc2476"
+    ],
+    "scan_row_original": {
+      "id": "f32742e5-1293-4fe1-a997-a63163e500b9",
+      "product_a_id": "7c86ae07-1a56-433c-b825-daf6b1dc2476",
+      "product_b_id": "312e50be-3020-4007-bd15-027e9636bb0b",
+      "similarity_score": 1.00000023841858,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "สายฟักบัว",
+        "product_b_name": "สายฟักบัว"
+      },
+      "created_at": "2026-08-26T13:46:31.429015+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "867f880a-30cf-4bed-8dd6-0b0007e13159",
+      "product_a_id": "312e50be-3020-4007-bd15-027e9636bb0b",
+      "product_b_id": "7c86ae07-1a56-433c-b825-daf6b1dc2476",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:24:01.888+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:24:01.888Z",
+        "keep_product_id": "7c86ae07-1a56-433c-b825-daf6b1dc2476",
+        "resolved_action": "merge",
+        "removed_product_id": "312e50be-3020-4007-bd15-027e9636bb0b"
+      },
+      "created_at": "2026-10-11T04:24:01.894829+00:00"
+    }
+  },
+  {
+    "pair": [
+      "71bee31d-02b8-46e7-97a8-8fef55e843e3",
+      "b560a30f-e1d9-479e-b31b-c25163479ec3"
+    ],
+    "scan_row_original": {
+      "id": "0dcf8836-2ca6-43e5-a857-f97fe05ad7f8",
+      "product_a_id": "b560a30f-e1d9-479e-b31b-c25163479ec3",
+      "product_b_id": "71bee31d-02b8-46e7-97a8-8fef55e843e3",
+      "similarity_score": 1.00000023841858,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "ยาทาเล็บเจลซาซ่า",
+        "product_b_name": "ยาทาเล็บเจลซาซ่า"
+      },
+      "created_at": "2026-08-26T13:46:31.429015+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "05ecdf3a-7346-4c6a-bdfb-2ec3ad1736db",
+      "product_a_id": "71bee31d-02b8-46e7-97a8-8fef55e843e3",
+      "product_b_id": "b560a30f-e1d9-479e-b31b-c25163479ec3",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:24:52.238+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:24:52.239Z",
+        "keep_product_id": "b560a30f-e1d9-479e-b31b-c25163479ec3",
+        "resolved_action": "merge",
+        "removed_product_id": "71bee31d-02b8-46e7-97a8-8fef55e843e3"
+      },
+      "created_at": "2026-10-11T04:24:52.245765+00:00"
+    }
+  },
+  {
+    "pair": [
+      "74654f5f-dff5-476c-ba32-d8a9dc48b80c",
+      "ccb4ea9a-ea11-42ae-90be-731217663572"
+    ],
+    "scan_row_original": {
+      "id": "8d9d920a-fa2b-4ae4-87e9-3c8735bdd4cb",
+      "product_a_id": "ccb4ea9a-ea11-42ae-90be-731217663572",
+      "product_b_id": "74654f5f-dff5-476c-ba32-d8a9dc48b80c",
+      "similarity_score": 0.987036108970642,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "แปรงซักเสื้อขนใส-อีสแมน S-09 BB",
+        "product_b_name": "แปรงซักเสื้อขนโส - อีสแมน S-09 BB"
+      },
+      "created_at": "2026-08-26T13:46:31.278316+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "b33e75ad-88fc-450d-8b87-2471fcc3ab8b",
+      "product_a_id": "74654f5f-dff5-476c-ba32-d8a9dc48b80c",
+      "product_b_id": "ccb4ea9a-ea11-42ae-90be-731217663572",
+      "similarity_score": 0.9876,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:25:53.739+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:25:53.739Z",
+        "keep_product_id": "ccb4ea9a-ea11-42ae-90be-731217663572",
+        "resolved_action": "merge",
+        "removed_product_id": "74654f5f-dff5-476c-ba32-d8a9dc48b80c"
+      },
+      "created_at": "2026-10-11T04:25:53.748466+00:00"
+    }
+  },
+  {
+    "pair": [
+      "35223802-18f5-4623-9999-83e60e3402f0",
+      "660af400-780f-4403-8ddd-b8357188de6e"
+    ],
+    "scan_row_original": {
+      "id": "6df64fae-9b63-43c4-9c70-290543fdef96",
+      "product_a_id": "660af400-780f-4403-8ddd-b8357188de6e",
+      "product_b_id": "35223802-18f5-4623-9999-83e60e3402f0",
+      "similarity_score": 0.965354979038239,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "ช้อนส้อมด้ามมน no.2 #PS-444-9 PL",
+        "product_b_name": "ช้อนส้อมด้ามมน กก.2 #PS-444-9 PL"
+      },
+      "created_at": "2026-08-26T13:46:31.278316+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "094ec3cb-a68f-4cec-88f7-529dbb50d675",
+      "product_a_id": "35223802-18f5-4623-9999-83e60e3402f0",
+      "product_b_id": "660af400-780f-4403-8ddd-b8357188de6e",
+      "similarity_score": 0.9428,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:29:15.797+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:29:15.797Z",
+        "keep_product_id": "660af400-780f-4403-8ddd-b8357188de6e",
+        "resolved_action": "merge",
+        "removed_product_id": "35223802-18f5-4623-9999-83e60e3402f0"
+      },
+      "created_at": "2026-10-11T04:29:15.823843+00:00"
+    }
+  },
+  {
+    "pair": [
+      "497f0512-5a2f-4015-8c6a-a7c1a0dd3343",
+      "a079a10e-2cd5-46f3-a454-fe72f7c8c342"
+    ],
+    "scan_row_original": {
+      "id": "54d10162-bea3-4c14-a0c1-913df36d6df2",
+      "product_a_id": "a079a10e-2cd5-46f3-a454-fe72f7c8c342",
+      "product_b_id": "497f0512-5a2f-4015-8c6a-a7c1a0dd3343",
+      "similarity_score": 0.989250779151917,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "ปากกาเคมี - ตราม้า - สีน้ำเงิน",
+        "product_b_name": "ปากกาเคมี ตราม้า - สีน้ำเงิน"
+      },
+      "created_at": "2026-08-26T13:46:31.278316+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "bec04db1-d656-461e-857a-3a967699b5d4",
+      "product_a_id": "497f0512-5a2f-4015-8c6a-a7c1a0dd3343",
+      "product_b_id": "a079a10e-2cd5-46f3-a454-fe72f7c8c342",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:24:24.004+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:24:24.004Z",
+        "keep_product_id": "a079a10e-2cd5-46f3-a454-fe72f7c8c342",
+        "resolved_action": "merge",
+        "removed_product_id": "497f0512-5a2f-4015-8c6a-a7c1a0dd3343"
+      },
+      "created_at": "2026-10-11T04:24:24.012266+00:00"
+    }
+  },
+  {
+    "pair": [
+      "69463666-8551-4645-8be9-a99b24e11f7f",
+      "7aa5f65e-ba5a-42cf-a626-9de7a797c3d1"
+    ],
+    "scan_row_original": {
+      "id": "ff89eebf-93db-42cb-affe-c0eda4110653",
+      "product_a_id": "7aa5f65e-ba5a-42cf-a626-9de7a797c3d1",
+      "product_b_id": "69463666-8551-4645-8be9-a99b24e11f7f",
+      "similarity_score": 0.999999821186066,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "แปรงสีฟันคอลเกต",
+        "product_b_name": "แปรงสีฟันคอลเกต"
+      },
+      "created_at": "2026-08-26T13:46:31.367524+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "09c02a62-500d-4f98-8a87-5652ff1eaf2b",
+      "product_a_id": "69463666-8551-4645-8be9-a99b24e11f7f",
+      "product_b_id": "7aa5f65e-ba5a-42cf-a626-9de7a797c3d1",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:24:47.449+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:24:47.449Z",
+        "keep_product_id": "7aa5f65e-ba5a-42cf-a626-9de7a797c3d1",
+        "resolved_action": "merge",
+        "removed_product_id": "69463666-8551-4645-8be9-a99b24e11f7f"
+      },
+      "created_at": "2026-10-11T04:24:47.452114+00:00"
+    }
+  },
+  {
+    "pair": [
+      "9c55e130-e18f-4146-b142-3ba4e7746889",
+      "bfe55fac-64de-45f6-b1b4-8b4c5db5522d"
+    ],
+    "scan_row_original": {
+      "id": "73b27ffb-b1a7-4384-9115-ba5485e72b2d",
+      "product_a_id": "bfe55fac-64de-45f6-b1b4-8b4c5db5522d",
+      "product_b_id": "9c55e130-e18f-4146-b142-3ba4e7746889",
+      "similarity_score": 1,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "หัวพ่นไฟคุณภาพตราแรด",
+        "product_b_name": "หัวพ่นไฟคุณภาพตราแรด"
+      },
+      "created_at": "2026-08-26T13:46:31.488737+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "c3a3b4c3-88f3-4df7-b75b-785f85968434",
+      "product_a_id": "9c55e130-e18f-4146-b142-3ba4e7746889",
+      "product_b_id": "bfe55fac-64de-45f6-b1b4-8b4c5db5522d",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:25:05.692+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:25:05.692Z",
+        "keep_product_id": "bfe55fac-64de-45f6-b1b4-8b4c5db5522d",
+        "resolved_action": "merge",
+        "removed_product_id": "9c55e130-e18f-4146-b142-3ba4e7746889"
+      },
+      "created_at": "2026-10-11T04:25:05.697261+00:00"
+    }
+  },
+  {
+    "pair": [
+      "67e09571-f0f8-4652-b4d8-22a6e0141d53",
+      "69463666-8551-4645-8be9-a99b24e11f7f"
+    ],
+    "scan_row_original": {
+      "id": "08842252-0304-44ea-846b-c211d7be00db",
+      "product_a_id": "69463666-8551-4645-8be9-a99b24e11f7f",
+      "product_b_id": "67e09571-f0f8-4652-b4d8-22a6e0141d53",
+      "similarity_score": 0.999999821186066,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "แปรงสีฟันคอลเกต",
+        "product_b_name": "แปรงสีฟันคอลเกต"
+      },
+      "created_at": "2026-08-26T13:46:31.367524+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "d8417824-63c6-47e0-bfe9-f208b759f616",
+      "product_a_id": "67e09571-f0f8-4652-b4d8-22a6e0141d53",
+      "product_b_id": "69463666-8551-4645-8be9-a99b24e11f7f",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:24:40.737+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:24:40.737Z",
+        "keep_product_id": "69463666-8551-4645-8be9-a99b24e11f7f",
+        "resolved_action": "merge",
+        "removed_product_id": "67e09571-f0f8-4652-b4d8-22a6e0141d53"
+      },
+      "created_at": "2026-10-11T04:24:40.746268+00:00"
+    }
+  },
+  {
+    "pair": [
+      "9b18a44b-d873-4abc-af96-4ac5c54b0671",
+      "9c55e130-e18f-4146-b142-3ba4e7746889"
+    ],
+    "scan_row_original": {
+      "id": "cd627e5b-ad60-44dc-9347-93a5ca53ee55",
+      "product_a_id": "9c55e130-e18f-4146-b142-3ba4e7746889",
+      "product_b_id": "9b18a44b-d873-4abc-af96-4ac5c54b0671",
+      "similarity_score": 0.99999988079071,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "หัวพ่นไฟคุณภาพตราแรด",
+        "product_b_name": "หัวพ่นไฟคุณภาพตราแรด"
+      },
+      "created_at": "2026-08-26T13:46:31.488737+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "91db3ccb-896b-4196-b832-13abaff7b94c",
+      "product_a_id": "9b18a44b-d873-4abc-af96-4ac5c54b0671",
+      "product_b_id": "9c55e130-e18f-4146-b142-3ba4e7746889",
+      "similarity_score": 1,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:24:59.077+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:24:59.077Z",
+        "keep_product_id": "9c55e130-e18f-4146-b142-3ba4e7746889",
+        "resolved_action": "merge",
+        "removed_product_id": "9b18a44b-d873-4abc-af96-4ac5c54b0671"
+      },
+      "created_at": "2026-10-11T04:24:59.083058+00:00"
+    }
+  },
+  {
+    "pair": [
+      "66c3b7af-1679-46b4-92e8-664317249c42",
+      "aa69f79c-c3ae-4539-89b8-1fd7774ff40e"
+    ],
+    "scan_row_original": {
+      "id": "05cef348-a378-483f-816a-1b8f4a5e1046",
+      "product_a_id": "aa69f79c-c3ae-4539-89b8-1fd7774ff40e",
+      "product_b_id": "66c3b7af-1679-46b4-92e8-664317249c42",
+      "similarity_score": 0.961115956306458,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "ปืนยิงกาว-เล็ก(แผงเหลืองนํ้าเงิน)",
+        "product_b_name": "ปืนยิงกาว-เล็กแผงเหลืองนํ้าเงิน"
+      },
+      "created_at": "2026-08-26T13:46:31.488737+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "48e63c78-ddb7-4113-8b2f-aa57603fbfb5",
+      "product_a_id": "66c3b7af-1679-46b4-92e8-664317249c42",
+      "product_b_id": "aa69f79c-c3ae-4539-89b8-1fd7774ff40e",
+      "similarity_score": 0.9867,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:26:03.545+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:26:03.546Z",
+        "keep_product_id": "aa69f79c-c3ae-4539-89b8-1fd7774ff40e",
+        "resolved_action": "merge",
+        "removed_product_id": "66c3b7af-1679-46b4-92e8-664317249c42"
+      },
+      "created_at": "2026-10-11T04:26:03.558784+00:00"
+    }
+  },
+  {
+    "pair": [
+      "e904ea50-357a-4637-ab68-6f92a5ce6925",
+      "f3f357fa-7897-4711-8af5-d6785f08188b"
+    ],
+    "scan_row_original": {
+      "id": "6b3b1cce-6f24-40c8-a6b1-9c5e2aa149f0",
+      "product_a_id": "f3f357fa-7897-4711-8af5-d6785f08188b",
+      "product_b_id": "e904ea50-357a-4637-ab68-6f92a5ce6925",
+      "similarity_score": 0.987738847732544,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "แปรงลวดด้าม ทด 1*2 #10669 IMM",
+        "product_b_name": "แปรงลวดด้าม พต1*2 #10669 IMM"
+      },
+      "created_at": "2026-08-26T13:46:31.278316+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "f3c17b53-3228-4b58-8255-b798acb14bdf",
+      "product_a_id": "e904ea50-357a-4637-ab68-6f92a5ce6925",
+      "product_b_id": "f3f357fa-7897-4711-8af5-d6785f08188b",
+      "similarity_score": 0.981,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:26:19.651+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:26:19.651Z",
+        "keep_product_id": "f3f357fa-7897-4711-8af5-d6785f08188b",
+        "resolved_action": "merge",
+        "removed_product_id": "e904ea50-357a-4637-ab68-6f92a5ce6925"
+      },
+      "created_at": "2026-10-11T04:26:19.676123+00:00"
+    }
+  },
+  {
+    "pair": [
+      "35d07c1f-b1c1-43ff-b291-4c0c7f338277",
+      "82a8430c-3e4a-4ad9-af96-51c205f59de1"
+    ],
+    "scan_row_original": {
+      "id": "f0ad66f7-7c26-4abf-8432-beb07c8b2d30",
+      "product_a_id": "82a8430c-3e4a-4ad9-af96-51c205f59de1",
+      "product_b_id": "35d07c1f-b1c1-43ff-b291-4c0c7f338277",
+      "similarity_score": 0.955950558185577,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "กระจกเมจิ - ใหญ่ 19 บ FSM1-31 FT",
+        "product_b_name": "กระจกเมจิ - ใหญ่ 19 นิ้ว FSM1-31 FT"
+      },
+      "created_at": "2026-08-26T13:46:31.278316+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "53ebef46-6dcb-489a-9b4a-b13208dc4c80",
+      "product_a_id": "35d07c1f-b1c1-43ff-b291-4c0c7f338277",
+      "product_b_id": "82a8430c-3e4a-4ad9-af96-51c205f59de1",
+      "similarity_score": 0.9802,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:26:47.71+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:26:47.710Z",
+        "keep_product_id": "35d07c1f-b1c1-43ff-b291-4c0c7f338277",
+        "resolved_action": "merge",
+        "removed_product_id": "82a8430c-3e4a-4ad9-af96-51c205f59de1"
+      },
+      "created_at": "2026-10-11T04:26:47.734818+00:00"
+    }
+  },
+  {
+    "pair": [
+      "80541101-cd46-465c-9c41-5162cfec7240",
+      "c265776c-c054-49ef-838b-df22e80f8cc8"
+    ],
+    "scan_row_original": {
+      "id": "3ba2255e-794c-4ae5-a1b9-67aa7b7bccb1",
+      "product_a_id": "c265776c-c054-49ef-838b-df22e80f8cc8",
+      "product_b_id": "80541101-cd46-465c-9c41-5162cfec7240",
+      "similarity_score": 0.935769081115723,
+      "match_type": "needs_review",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": null,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "pending_human",
+        "product_a_name": "ปรับผ้านุ่มไฮยีน 540 ml ชมพูเด็ก",
+        "product_b_name": "ปรับผ้านุ่มไฮยีน540ml ชมพู"
+      },
+      "created_at": "2026-08-26T13:46:31.721376+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "b4f83ba0-000f-4462-ba1b-1209edb95b41",
+      "product_a_id": "80541101-cd46-465c-9c41-5162cfec7240",
+      "product_b_id": "c265776c-c054-49ef-838b-df22e80f8cc8",
+      "similarity_score": 0.9358,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": false,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:29:50.464+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:29:50.464Z",
+        "resolved_action": "keep_both"
+      },
+      "created_at": "2026-10-11T04:29:50.493003+00:00"
+    }
+  },
+  {
+    "pair": [
+      "0df284df-05eb-4044-bfe6-6b5109da2efe",
+      "fdd2805e-46ba-4835-90a3-a6e25726fba4"
+    ],
+    "scan_row_original": {
+      "id": "b9bc0c3c-27b9-481e-a5fb-a58f2f285dfd",
+      "product_a_id": "fdd2805e-46ba-4835-90a3-a6e25726fba4",
+      "product_b_id": "0df284df-05eb-4044-bfe6-6b5109da2efe",
+      "similarity_score": 0.975378394126892,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "สบู่นกแก้วแพ็ค1*4 ชมพู75g",
+        "product_b_name": "สบู่นกแก้วแพ็ค1*4 สีชมพู  75g"
+      },
+      "created_at": "2026-08-26T13:46:31.367524+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "259e5197-8e04-44a3-9ddc-b96be0a2e3c1",
+      "product_a_id": "0df284df-05eb-4044-bfe6-6b5109da2efe",
+      "product_b_id": "fdd2805e-46ba-4835-90a3-a6e25726fba4",
+      "similarity_score": 0.9659,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:27:48.997+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:27:48.997Z",
+        "keep_product_id": "fdd2805e-46ba-4835-90a3-a6e25726fba4",
+        "resolved_action": "merge",
+        "removed_product_id": "0df284df-05eb-4044-bfe6-6b5109da2efe"
+      },
+      "created_at": "2026-10-11T04:27:49.02537+00:00"
+    }
+  },
+  {
+    "pair": [
+      "2807542d-13ad-4442-bd02-974711c1fe7b",
+      "a5d5c9c7-a97d-47a3-837f-34fdf16cc5f1"
+    ],
+    "scan_row_original": {
+      "id": "b5ae7d48-7fd2-4913-b65e-c616a06b1e35",
+      "product_a_id": "a5d5c9c7-a97d-47a3-837f-34fdf16cc5f1",
+      "product_b_id": "2807542d-13ad-4442-bd02-974711c1fe7b",
+      "similarity_score": 0.962621092796326,
+      "match_type": "auto_duplicate",
+      "algorithm": "legacy_embedding_scan",
+      "is_duplicate": true,
+      "reviewed": false,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "metadata": {
+        "labelled_by": "threshold",
+        "product_a_name": "แปรงสลัด - ชนสี (อีสแมน) #100303 แปรง",
+        "product_b_name": "แปรงสลัด - ขนสี (อีสแมน) #100303 แปรงไทย"
+      },
+      "created_at": "2026-08-26T13:46:31.278316+00:00"
+    },
+    "cosine_row_deleted": {
+      "id": "a89e5808-bb91-48ab-86b1-152603f31c70",
+      "product_a_id": "2807542d-13ad-4442-bd02-974711c1fe7b",
+      "product_b_id": "a5d5c9c7-a97d-47a3-837f-34fdf16cc5f1",
+      "similarity_score": 0.9612,
+      "match_type": "semantic",
+      "algorithm": "cosine",
+      "is_duplicate": true,
+      "reviewed": true,
+      "reviewed_by": null,
+      "reviewed_at": "2026-10-11T04:28:00.633+00:00",
+      "metadata": {
+        "resolved_at": "2026-10-11T04:28:00.633Z",
+        "keep_product_id": "2807542d-13ad-4442-bd02-974711c1fe7b",
+        "resolved_action": "merge",
+        "removed_product_id": "a5d5c9c7-a97d-47a3-837f-34fdf16cc5f1"
+      },
+      "created_at": "2026-10-11T04:28:00.638981+00:00"
+    }
+  }
+]

@@ -68,6 +68,32 @@
 
 ---
 
+## ✅ Session 12 ต.ค. 2569 — ปิดตั๋ว 03: แก้ปัญหาคู่สินค้าและแถวซ้อน (Unordered Product Pairs)
+
+- **ปิดตั๋ว 03 สำเร็จครบทั้ง 6 ขั้นตอนตาม [ADR 0003](adr/0003-unordered-product-pairs.md) และกติกาใหม่ (Rule 5 TDD, Rule 8 Type SSOT, Rule 9 API Contract):**
+  1. **Type SSOT & Resolve Route:**
+     - เพิ่ม `SimilarityResolveInput` ใน `taxonomy-app/types/index.ts`
+     - ขยาย Jest tests ใน `taxonomy-app/__tests__/api/similarity-resolve.test.ts` (9 passed) ทดสอบ Symmetric search, ไม่เขียนทับ algorithm/match_type/คะแนนเดิม, บันทึก `metadata.history` เมื่อตัดสินซ้ำ, และรับ `ml_prediction` + `confidence` จากหน้าจอ
+     - ปรับปรุง `taxonomy-app/app/api/similarity/resolve/route.ts` ตามสเปก พร้อม Zod validation
+     - ปรับปรุง `taxonomy-app/components/data-quality/DeduplicationTab.tsx` ให้ส่งคำทำนาย ML และความมั่นใจ ณ ตอนตัดสิน
+  2. **เคลียร์ 31 คู่ซ้อนเดิม:**
+     - เขียน `scripts/resolve_duplicate_pairs.py` (พร้อม unit test `tests/unit/test_resolve_duplicate_pairs.py` ผ่าน 3/3)
+     - ย้ายคำตัดสินของคนจากแถว `cosine` ลงในแถวสแกน `legacy_embedding_scan`, บันทึก `live_similarity_score`, ลบแถว cosine ซ้อน และสำรองข้อมูลไว้ที่ `.scratch/consolidated_pairs_backup.json` (ย้อนได้ด้วย `--revert`)
+     - ผลการรัน `--apply`: แถวใน `similarity_matches` ลดจาก 1,909 เหลือ 1,878 แถว, SQL ตรวจสอบคู่ซ้อน `LEAST/GREATEST ... HAVING count(*) > 1` ได้ **0 คู่**
+  3. **Migration Unique Index:**
+     - สร้างและ apply migration `20261012000000_add_unordered_unique_similarity_matches.sql` สร้าง `UNIQUE INDEX idx_similarity_matches_unordered_pair ON similarity_matches (LEAST(product_a_id, product_b_id), GREATEST(product_a_id, product_b_id))`
+     - รัน `npm run gen:types` ซิงก์ Type ทั้งสองเสาหลัก ผ่านการตรวจสอบ mechanical rule tests 9/9
+  4. **ปรับปรุงสคริปต์ข้างเคียง:**
+     - `scripts/build_similarity_training_data.py`: ปรับเป็นเพิ่มอย่างเดียว (ไม่ลบคำตัดสินของคน 391 แถวอีกต่อไป), ข้ามคู่ที่มีอยู่แล้วแบบสมมาตร, เรียง ID เสม่ำเสมอ (พร้อม unit test `tests/unit/test_build_similarity_training_data.py` ผ่าน 2/2)
+     - `scripts/undo_wrong_merge.py`: เปลี่ยนมากรองด้วย `metadata->>resolved_action='merge'`
+  5. **เอกสารและการตรวจสอบ (Rule 9):**
+     - อัปเดต `docs/api/api-reference.md` บันทึกรายละเอียด payload และพฤติกรรมของ `POST /api/similarity/resolve`
+     - Pytest: 206 passed, 7 skipped
+     - Jest: 307 passed, 0 failed
+     - TypeScript: 2 baseline errors เดิมใน `synonym.integration.test.ts` (0 new errors)
+
+---
+
 ## ✅ Session 10-11 ต.ค. 2569 — จับคู่สินค้าซ้ำ + ปิดงาน accessibility
 
 ### 1) การสแกนหาสินค้าซ้ำในสตอกจับผิดเป็นส่วนใหญ่ (แก้แล้ว บางส่วน)

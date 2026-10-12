@@ -1,0 +1,1748 @@
+[
+ {
+  "new": "ลูกเหม็น 800 จัมโบ้ 20802 atm",
+  "stock": "ลูกเหม็นลูกเล็ก800g.",
+  "score": 0.8356,
+  "ml_conf": 0.67,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กะละมัง 004 58 สี sp",
+  "stock": "กะละมัง 004/53 สี SP",
+  "score": 0.9665,
+  "ml_conf": 0.78,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กะละมัง 058 สี os",
+  "stock": "กะละมัง 004/53 สี SP",
+  "score": 0.9009,
+  "ml_conf": 0.71,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่อง k 1500",
+  "stock": "แผ่นแปะผมกล่อง 01661 KKA",
+  "score": 0.7635,
+  "ml_conf": 0.71,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "มีด478 kw",
+  "stock": "มีด 474 KW",
+  "score": 0.8111,
+  "ml_conf": 0.652,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กระชอนเลสตาข่าย ด้ามไม้ ก้นตัด 4168",
+  "stock": "กระชอนเลสตาข่าย - ด้ามไม้ (ก้นตัด) #4170 (",
+  "score": 0.9073,
+  "ml_conf": 0.7,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "หม้ออวยหม้อหูหิ้ว26ซม ร่มไม่รับเปลี่ยน",
+  "stock": "หม้อด้ามร่ม #16 (ไม่รับเปลี่ยน) UM",
+  "score": 0.7634,
+  "ml_conf": 0.85,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "แปรงซิลิโคน ด้ามใสหุ้ม 10797",
+  "stock": "พายซิลิโคน + แปรง (ด้ามใส) #5051 IMM",
+  "score": 0.8872,
+  "ml_conf": 0.72,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เก้าอี้เตี้ย 366 สีหวาน bl",
+  "stock": "เก้าอี้เตี้ย 555 สีหวาน MM",
+  "score": 0.9573,
+  "ml_conf": 0.96,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยม ตัวใส ฝาใส mg9005 a",
+  "stock": "กล่องเหลี่ยมใส - ฝาสี 599-1 MME",
+  "score": 0.7937,
+  "ml_conf": 0.77,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "แปรงล้างห้อง15924 หัวกลมด้าม พอปลาย",
+  "stock": "แปรงล้างห้องน้ำหัวกลม 10032 ด้ามเลส IMM",
+  "score": 0.8265,
+  "ml_conf": 0.78,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เก้าอี้ซักผ้ากลม 9025 สีหวาน ab v nice",
+  "stock": "เก้าอี้ซักผ้าเหลี่ยม - หลามตัด 9026 สีหวาน AE",
+  "score": 0.928,
+  "ml_conf": 0.83,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เก้าอี้ หน้ากลม 250 b สีเข้ม ปักกิ่ง sh",
+  "stock": "เก้าอี้ไต้หวัน 230 สีเข้ม B - หน้าเหลี่ยม SH",
+  "score": 0.8887,
+  "ml_conf": 0.85,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ถังหิ้ว10 สี os",
+  "stock": "ผงซักฟอกอีซี่10ฟ้า",
+  "score": 0.8434,
+  "ml_conf": 0.88,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ทัพพีพลาสติก 1 2 jp ตราสมอ",
+  "stock": "กระชอนพลาสติก #12 PYP",
+  "score": 0.8707,
+  "ml_conf": 0.845,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "คั้นส้มขาตั้งกลมใหญ่ มีเนียม kpt",
+  "stock": "คั้นส้มขาตั้ง - กลมเล็ก (มิเนียม) KPT",
+  "score": 0.9316,
+  "ml_conf": 0.915,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตะหลิวด้ามดำใหญ่ 40ซม 205 pl",
+  "stock": "กระบวยด้ามดำ - ใหญ่ 40 ซม #205A PL",
+  "score": 0.867,
+  "ml_conf": 0.774,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กระบวยโฟกัส 4\" 500 ดำ แดง แบล็คไลท์",
+  "stock": "กระบวยโฟกัส #500 (ดำ/แดง) แบล็คไลท์",
+  "score": 0.8868,
+  "ml_conf": 0.643,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ช้อนส้อมหนา 1คู่ no 2 ps 444 14 ด้าม",
+  "stock": "ช้อนส้อม - หนา 1 คู่ #PS-333-1 ลายแดง PL",
+  "score": 0.8762,
+  "ml_conf": 0.66,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ลูกเหม็น 100g 200 ซองเหลือง 20091",
+  "stock": "ลูกเหม็น100gซองเหลือง",
+  "score": 0.8911,
+  "ml_conf": 0.65,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยมใหญ่74 72 db",
+  "stock": "กล่องเหลี่ยมใหญ่ 14-72 DB",
+  "score": 0.9079,
+  "ml_conf": 0.72,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ลูกเหม็น 800 เม็ดเล็ก 20801 atm",
+  "stock": "ลูกเหม็นลูกเล็ก800g.",
+  "score": 0.8924,
+  "ml_conf": 0.66,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ลูกเหม็น 50g 100 ซองฟ้า 20090 atm",
+  "stock": "ลูกเหม็น 100g (20บ) ซองเหลือง ATM",
+  "score": 0.7771,
+  "ml_conf": 0.68,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "คัทตัลบัท กระปุกกลม 300 ก้านฉลากสี",
+  "stock": "คัทตัลบัทกระปุกกลม250ก้านสีชมพู",
+  "score": 0.8049,
+  "ml_conf": 0.93,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตะเกียบไม้ 1x16คู่ 84524 yw",
+  "stock": "BE178 กรรไกร #850 (240)",
+  "score": 0.8046,
+  "ml_conf": 0.73,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ขูดมะละกอ แผ่นเลสแบน w217 รูเล็ก",
+  "stock": "กะละมังเลส - เจาะรู (ใหญ่) 42 ซม #BP042 5",
+  "score": 0.8334,
+  "ml_conf": 0.83,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กะละมังเหลี่ยมสีเข้ม 7007 wcp",
+  "stock": "บรีสแดง700g",
+  "score": 0.8278,
+  "ml_conf": 0.78,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กะละมังเหลี่ยม สีเข้ม 7007 wcp",
+  "stock": "ตะแกรงเหลี่ยมใหญ่ สีเข้ม #9073 WCP",
+  "score": 0.8339,
+  "ml_conf": 0.81,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "โต๊ะรีดผ้า จัมโบ้ 1 4 ต 050 lw",
+  "stock": "โต๊ะรีดผ้า 6 ระดับ (16) LW",
+  "score": 0.8083,
+  "ml_conf": 0.75,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตะแกรงกรองน้ำมัน 25.5cm sk255 ด้ามเล็ก",
+  "stock": "ตะแกรงกรองน้ำมัน - ด้ามแดง SJ320 (20 ซม)",
+  "score": 0.8501,
+  "ml_conf": 0.77,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กรวย พด ใส 12cm 15764 imm",
+  "stock": "กรวย พต.ใส 10cm #15763 IMM",
+  "score": 0.8904,
+  "ml_conf": 0.67,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กระชอนพลาสติก 18 pyp",
+  "stock": "กระชอนพลาสติก #12 PYP",
+  "score": 0.9159,
+  "ml_conf": 0.79,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ขันปั้มลายไทย กระเช้า no 22 m",
+  "stock": "ขันปั๊มลายไทย NO.26 TM",
+  "score": 0.8387,
+  "ml_conf": 0.81,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "วันปั้มลายไทย no 16 tm",
+  "stock": "ขันปั๊มลายไทย NO.14 TM",
+  "score": 0.807,
+  "ml_conf": 0.69,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "คีบสลัดใหญ่15\" บาง fw 143 แพคโหล",
+  "stock": "\"คีบสลัด - ใหญ่ 15\"\" (หนา) FW-086 แพ็คครึ่ง\"",
+  "score": 0.8334,
+  "ml_conf": 0.71,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กระชอนร่อนแป้ง 26061 ขอบเลส tll",
+  "stock": "15504 กระชอนร่อนแป้ง 25CM TLL",
+  "score": 0.8136,
+  "ml_conf": 0.76,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กรวย พด ใส12cm 15764 imm",
+  "stock": "กรวย พต.ใส 10cm #15763 IMM",
+  "score": 0.8967,
+  "ml_conf": 0.7,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กะละมังเลส เกาหลี ก้นตัด เคลือบสีลาย",
+  "stock": "กะละมังเลส เกาหลี (กันตัด)",
+  "score": 0.7902,
+  "ml_conf": 0.85,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "review",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "แม็กซ์ ต หัวโตเดี่ยว 21002 tll",
+  "stock": "แม็กซ์เดี่ยว - พต.หัวโต #6278 TLL",
+  "score": 0.7959,
+  "ml_conf": 0.77,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "สายรัดไนล่อนสีดำpp dd 10ม ขนาด",
+  "stock": "กระบวยด้ามดำ - กลาง 30 ซม. #204A PL",
+  "score": 0.8748,
+  "ml_conf": 0.83,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ถุงเพาะชำ26 0.15มม rp",
+  "stock": "ถุงซิป 2335 ซม. 4 ใบ: ถุง (112) 20 บ. RPI",
+  "score": 0.8842,
+  "ml_conf": 0.67,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ขวดโหลกลมฝาสีหวาน ช้อน311 1 ay",
+  "stock": "ขวดซอสใหญ่ (สีหวาน) 7026 BG",
+  "score": 0.8745,
+  "ml_conf": 0.89,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยม589 ขาวใส smt",
+  "stock": "กล่องเหลี่ยม #5000 (ตัวสี-ฝาขาวขุ่น) 58",
+  "score": 0.8688,
+  "ml_conf": 0.68,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องแช่เหลี่ยม4424 srt",
+  "stock": "กล่องแช่เหลี่ยม 4423 SRT",
+  "score": 0.9201,
+  "ml_conf": 0.72,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ถาดเหลี่ยม720 สีหวาน ลาย ck",
+  "stock": "ตะแกรงเหลี่ยม 900 สีหวาน RTH",
+  "score": 0.858,
+  "ml_conf": 0.89,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ฟิวเจอร์บอร์ดผืนผ้า ใหญ่ สีขาวล้วน8165",
+  "stock": "ฟิวเจอร์บอร์ดเล็ก - ผืนผ้า สีขาวล้วน 49*65 ซม",
+  "score": 0.8647,
+  "ml_conf": 0.92,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "มีดด้ามพลาสติก211p kw",
+  "stock": "มีดด้ามพลาสติก 830P KW",
+  "score": 0.8819,
+  "ml_conf": 0.724,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "มีด193 kw",
+  "stock": "มีด 194 KW",
+  "score": 0.8619,
+  "ml_conf": 0.642,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "มีด171 kw",
+  "stock": "มีด 194 KW",
+  "score": 0.8193,
+  "ml_conf": 0.65,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ถาดกลมเลส28cm lh 4411 tlh",
+  "stock": "ถาดกลมเลส 34 cm LH4414 TLH",
+  "score": 0.9428,
+  "ml_conf": 0.71,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ยางยึด1นิ้ว2เมตร 3ส 20บ บาร์45601",
+  "stock": "ยางพาราจีน3.5ฟุต",
+  "score": 0.8603,
+  "ml_conf": 0.88,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กระจกด้าม10329 13029 เหลี่ยม imm",
+  "stock": "กระจกพับเหลี่ยม - หวี A01272/1272 IM",
+  "score": 0.9054,
+  "ml_conf": 0.76,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เข่ง no 2 สี n",
+  "stock": "น.ส. 2 สี SP",
+  "score": 0.8084,
+  "ml_conf": 0.632,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ถัง ฝา 4.5 srt",
+  "stock": "ถัง + (ฝา) 1 แกนลอน 554 SMT",
+  "score": 0.8225,
+  "ml_conf": 0.66,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ถังน้ำฝาใส ใหญ่ 728 po smt",
+  "stock": "ถังน้ำพร้อมฝา 94 ลิตร NO.26 #6124 สีดำ",
+  "score": 0.8458,
+  "ml_conf": 0.74,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตะแกรง 409 สีใส lk",
+  "stock": "สีสเปรย์สีเคลืบเงาno.190 231",
+  "score": 0.8282,
+  "ml_conf": 0.74,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตะกร้าฝาปิด จัมโบ้ 321 4 สีใส หวาน v",
+  "stock": "ตะกร้าหิ้ว 4041 สีใส/หวาน SRT",
+  "score": 0.7918,
+  "ml_conf": 0.85,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ไม้จิ้มฟัน ly 88731 ห่อพลาสติกใส ly",
+  "stock": "ตะไบด้ามพลาสติก #200-8 (หยาบละเอียด)",
+  "score": 0.818,
+  "ml_conf": 0.88,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กระชอน ชั้น 16cm sk16 pl",
+  "stock": "กระชอนสองชั้น - ด้ามเลส 21 ซม. #1421 FC",
+  "score": 0.775,
+  "ml_conf": 0.69,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กระชอนบดข้าวเลส 12 sko12 9 19",
+  "stock": "มีดKIWI197",
+  "score": 0.8229,
+  "ml_conf": 0.73,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตะหลิวไม้ยาว4\" บาร์11133 ตราสมอ pll",
+  "stock": "กระชอนเลสตาข่าย - ด้ามไม้ (ก้นตัด) #4170 (",
+  "score": 0.7667,
+  "ml_conf": 0.87,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ทัพพีเมลามีนคละสี ขาว ชมพู ฟ้า",
+  "stock": "ทิชชู่เปียกคูริโนะชมพู",
+  "score": 0.7705,
+  "ml_conf": 0.97,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "จานรองแก้ว การ์ตูน 1x12 บาร์00079",
+  "stock": "จานรองแก้ว - ไม้สัก (1*2 ชิ้น) บาร์-00083 JT",
+  "score": 0.7688,
+  "ml_conf": 0.75,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ไหมขัดฟัน 10880 ซอง100pc ขาวฟ้า imm",
+  "stock": "น้ำยาบ้วนปากคอลเกตเปเปอร์มิ้น100ml",
+  "score": 0.7784,
+  "ml_conf": 0.9,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เทปปะหม้อม้วนเล็ก 5บ",
+  "stock": "สก๊อตเทปใส - ม้วนเล็ก (1*4) (บาร์ 15244) หัวเ",
+  "score": 0.7882,
+  "ml_conf": 0.81,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ลูกเหม็น จัมโบ้ 13 100 20066 atm",
+  "stock": "โหลคิ๊กส้ สตก #036 กลมสูBG",
+  "score": 0.7763,
+  "ml_conf": 0.82,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ลูกเหม็น จัมโบ้ 16 201 20068 atm",
+  "stock": "โหลคิ๊กส้ สตก #036 กลมสูBG",
+  "score": 0.8132,
+  "ml_conf": 0.82,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "15531 ตะแกรงปิดห่อ14 tll",
+  "stock": "บล็อคตัวที (10-12-14mm) #13475 TLL",
+  "score": 0.7748,
+  "ml_conf": 0.66,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "พายพลาสติกสีขาว ใหญ่ 1 บาร์16770",
+  "stock": "ตะไบด้ามพลาสติก #200-8 (หยาบละเอียด)",
+  "score": 0.8083,
+  "ml_conf": 0.93,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "คีบบาร์บีคิว ยาว15\" fw 090 mifl",
+  "stock": "\"คีบสลัด - ใหญ่ 15\"\" (หนา) FW-086 แพ็คครึ่ง\"",
+  "score": 0.8161,
+  "ml_conf": 0.71,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "จุกกรองน้ำ15824 หัวฝักบัวสีเงิน imm",
+  "stock": "หัวฉีดติดขวดน้ำ 15736 สีเหลือง IMM",
+  "score": 0.7913,
+  "ml_conf": 0.88,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เปิดขวด หัวแหลม229 ด้ามฟอง",
+  "stock": "ขวดโหล ฝาคลิบล็อคสี",
+  "score": 0.8309,
+  "ml_conf": 0.97,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เปิดไวน์ 5291 แผงแดง จับราคา imm",
+  "stock": "เปิดขวด + เปิดไวน์ (ด้ามแบนสี) D5-9833 #0",
+  "score": 0.7982,
+  "ml_conf": 0.75,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กรรไกรแกะปู16208 tll",
+  "stock": "กระชอนเลสตาข่าย - ด้ามไม้ (ก้นตัด) #4170 (",
+  "score": 0.8006,
+  "ml_conf": 0.82,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "หม้ออวยหม้อหูหิ้ว24ซม ร่มไม่รับเปลี่ยน",
+  "stock": "หม้อด้ามร่ม #16 (ไม่รับเปลี่ยน) UM",
+  "score": 0.7798,
+  "ml_conf": 0.85,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ใส่ขวดน้ำติดรถยนต์ พลาสติก 7100",
+  "stock": "ขวดน้ำยักS0003ทรงกลม",
+  "score": 0.7932,
+  "ml_conf": 0.88,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "พายซิลิโคนด้ามใส 10798 1x12 1x24",
+  "stock": "พายซิลิโคน + แปรง (ด้ามใส) #5051 IMM",
+  "score": 0.8006,
+  "ml_conf": 0.73,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "พายซิลิโคน ด้ามใสหุ้ม 10796 1x12 1x24",
+  "stock": "พายซิลิโคน + แปรง (ด้ามใส) #5051 IMM",
+  "score": 0.7748,
+  "ml_conf": 0.76,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "พายซิลิโคน10801 1x12 1x24 imm",
+  "stock": "เทปอลูมิเนียม48mm×10y",
+  "score": 0.7636,
+  "ml_conf": 0.71,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "สายวัด01385 pn8977 kka",
+  "stock": "โบว์เน็ต 01269 (116) KKA",
+  "score": 0.8138,
+  "ml_conf": 0.71,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เข็มเย็บกระสอบ5\"10ชิ้น 4278 112",
+  "stock": "กระชอนเลสตาข่าย - ด้ามไม้ (ก้นตัด) #4170 (",
+  "score": 0.7875,
+  "ml_conf": 0.79,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ป้ายราคา115 ถุงแดง 112 16708 bks",
+  "stock": "กระเป๋ากุ๊นใหญ่ # 98881 KSN",
+  "score": 0.8192,
+  "ml_conf": 0.74,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ป้ายเชสราคาขึ้น10884a b 91.3 5 imm",
+  "stock": "แม็กซ์ใหญ่ 10239 / DL0306 (จับราคา) IMM",
+  "score": 0.764,
+  "ml_conf": 0.73,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ขันน้ำลายพม่า30ซม9 30 sb",
+  "stock": "\"ผงซักฟอกบรส1,300g\"",
+  "score": 0.7602,
+  "ml_conf": 0.85,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "แม็กซ์ใหญ่ ลูก 6207 4362",
+  "stock": "คัตเตอร์เลสใหญ่ 10234 IMM",
+  "score": 0.8443,
+  "ml_conf": 0.79,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "แม็กซ์ ลูก ตัวแกะ 10229 dl6579 3",
+  "stock": "หวีด้าม ชี34 0343310 GI",
+  "score": 0.78,
+  "ml_conf": 0.74,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ปากกาเมจิไพลอท ตราม้า กล่อง h 110 สีดำ p10",
+  "stock": "ตะกร้าสีดำ P.1001D PJR",
+  "score": 0.7581,
+  "ml_conf": 0.77,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ยางอุดหัวฉีดที่ชำระฝักบัวและอื่น10ชิ้น",
+  "stock": "สายยางฟ้าอย่างดี 10 ม. (1*5 ชิ้น/12 ชิ้น)",
+  "score": 0.7609,
+  "ml_conf": 0.85,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กิ๊บหนีบผม10722 เหลี่ยมช่อง p20",
+  "stock": "กระจาด102",
+  "score": 0.7579,
+  "ml_conf": 0.74,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "หูฟังสมอลทอร์ค tk 09 คละแบบโชว์",
+  "stock": "หูฟัง-สมอลทอด",
+  "score": 0.8241,
+  "ml_conf": 0.88,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ออมสิน ยาดมโป๊ยเซียน185 gm",
+  "stock": "รีจอยส์มะละกอ140มล",
+  "score": 0.7941,
+  "ml_conf": 0.95,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "สูบลมมือ สีพาสเทล29cm 2107 sbr",
+  "stock": "กระปุกฝาเกลียว215/5 11ลิตร",
+  "score": 0.7595,
+  "ml_conf": 0.757,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ผ้ารองรีดฟอง18 38สะท้อนความร้อนสี",
+  "stock": "ผ้ารองรีดฟองน้ำ 18*44 บุโฟมกันความร้อน",
+  "score": 0.829,
+  "ml_conf": 0.87,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ลูกแก้วถุงตาข่ายใหญ่25ชิ้น 1142 imm",
+  "stock": "โหลแก้ว - ฝาเลส 700ml #8700 (ทรงกระบอก)",
+  "score": 0.8177,
+  "ml_conf": 0.82,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "หมวกอาบน้ำการ์ตูน เล็ก",
+  "stock": "หมวกอาบน้ำการ์ตูน - จัมโบ้",
+  "score": 0.9314,
+  "ml_conf": 1.0,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตุ๊กตาชาย หญิง แพคคู่ บาร์00978 tcj",
+  "stock": "ตุ๊กตา + ชุด #512-4A MTC",
+  "score": 0.7567,
+  "ml_conf": 0.71,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เชือกผ้าถักแบบลาย ม 22มล บาร์44565",
+  "stock": "กระชอนเลสตาข่าย - ด้ามไม้ (ก้นตัด) #4170 (",
+  "score": 0.823,
+  "ml_conf": 0.86,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ท่อย่นน้ำทิ้ง1m 10030 imm",
+  "stock": "นํ้ามันอเนกประสงค์191ml",
+  "score": 0.7573,
+  "ml_conf": 0.85,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "หูฟัง small talk ซองซิป hf603",
+  "stock": "หูฟังSmall Talk(ซองชิป)",
+  "score": 0.8884,
+  "ml_conf": 0.74,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "โซ่จักรยานหุ้มสลิง10694 12 800mm",
+  "stock": "โซ่จักรยาน - หุ้มยางสีสด #496A/0496A (ไม่มีก",
+  "score": 0.7549,
+  "ml_conf": 0.69,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยม8028 ผืนผ้าฝาลายจุดในตัว สี",
+  "stock": "กล่องฝาปิด-สีใส",
+  "score": 0.8076,
+  "ml_conf": 0.89,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "พวงพริก กล่องหิ้ว สีหวานnew 1301n",
+  "stock": "พวงพริก - สีใส #4003 GW",
+  "score": 0.7859,
+  "ml_conf": 0.68,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องผืนผ้าขอบสี911 1 bg",
+  "stock": "กล่องเหลี่ยมใส - ฝาสี 599-1 MME",
+  "score": 0.8351,
+  "ml_conf": 0.77,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยม1155 ฝาใส สีใส v nice",
+  "stock": "กล่องฝาปิด-สีใส",
+  "score": 0.7997,
+  "ml_conf": 0.65,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยมผืนผ้า สีโมเดิร์น 2 9004",
+  "stock": "กล่องเหลี่ยมใส - ฝาสี 599-1 MME",
+  "score": 0.808,
+  "ml_conf": 0.77,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องล็อค b 448 ตัวใสฝาใส ผืนผ้า",
+  "stock": "ไม้แขวนเสื้อลวดหุ้ม 189 (1*12 ห่อ) SM (โครเมี่ยม)",
+  "score": 0.81,
+  "ml_conf": 0.82,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยม001 1 ตัวใส ฝาสี ay",
+  "stock": "กล่องกลมซูชิ #2559 (ตัวใส - ฝาสี/ฝาใส) AY",
+  "score": 0.8182,
+  "ml_conf": 0.68,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เขียงพลาสติก เล็ก no 1693",
+  "stock": "ตะไบด้ามพลาสติก #200-8 (หยาบละเอียด)",
+  "score": 0.8077,
+  "ml_conf": 0.86,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เช็ดกระจก ฟองน้ำ ด้ามสั้น ok",
+  "stock": "Whiz เช็ดกระจก พิงค์ 360 ml",
+  "score": 0.8229,
+  "ml_conf": 0.84,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยม กดล็อค เล็ก 112 ฝาขาว",
+  "stock": "กล่องล็อค10000เกรดA",
+  "score": 0.7994,
+  "ml_conf": 0.85,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยมใหญ่585 m 200 ผืนผ้า smt",
+  "stock": "ลวกเส้น - เลสตาข่าย 12 ซม. ด้ามยาวเลสแบน",
+  "score": 0.7629,
+  "ml_conf": 0.9,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "โหลฝายิ้ม958 jot",
+  "stock": "รีจอยส์แฮรฟัล70มล",
+  "score": 0.8139,
+  "ml_conf": 0.867,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "โหลกลมกลาง ฝาเกลียว pjd5 m smt",
+  "stock": "กระติกเหลี่ยม 798/2 (5L) SMT",
+  "score": 0.7615,
+  "ml_conf": 0.8,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยม001 2 ตัวใส ฝาขาว 001 r",
+  "stock": "คัทตัลบัต100ก้านจิ๋ว1*2",
+  "score": 0.7579,
+  "ml_conf": 0.85,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยมใหญ่ สีพลาสเทล 584n v nice",
+  "stock": "กล่องเหลี่ยมสูง-ฝาล็อค59sw",
+  "score": 0.8072,
+  "ml_conf": 0.81,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "หม้อหู โทรศัพท์ 18",
+  "stock": "กล่องล็อค-หูคู่4404",
+  "score": 0.7888,
+  "ml_conf": 0.97,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เหยือกลายไทย no 1.3 tm",
+  "stock": "ขันปั๊มลายไทย NO.14 TM",
+  "score": 0.7817,
+  "ml_conf": 0.74,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "วางเค้กจัมโบ้ 0 ll vs bomm",
+  "stock": "วางเค้กจัมโบ้#0",
+  "score": 0.7706,
+  "ml_conf": 0.642,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ช้อนส้อมหัวช้าง บาง กล่องฟ้า jg",
+  "stock": "ช้อนคาว - ม้าลาย",
+  "score": 0.7614,
+  "ml_conf": 0.94,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กิ๊บหนีบเลสหัวก้ามปู14 4037 tll",
+  "stock": "บล็อคตัววาย 15749 (8-10-12) IMM",
+  "score": 0.7982,
+  "ml_conf": 0.82,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ถาดเหลี่ยม hs 0110 คละสี ขาว ครีม เทา",
+  "stock": "น.ส. 10 สี SP",
+  "score": 0.8051,
+  "ml_conf": 0.81,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ขันน้ำ1115 1dn disney bg",
+  "stock": "บรีสเอกเซลคอมฟอรท1400g",
+  "score": 0.818,
+  "ml_conf": 0.837,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ไก่บีบ 15821 imm",
+  "stock": "คราฟตราไก่16g.",
+  "score": 0.8221,
+  "ml_conf": 0.777,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ถาดกลม32ซม เรนโบว์ t2414 trp",
+  "stock": "ถาดกลมเลส 34 cm LH4414 TLH",
+  "score": 0.853,
+  "ml_conf": 0.74,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ขันน้ำ20ซม เกรดa1113 1dn disney bg",
+  "stock": "นํ้ามันอเนกประสงค์191ml",
+  "score": 0.7816,
+  "ml_conf": 0.81,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตักลูกน้ำด้าม pvc 5 ptt",
+  "stock": "\"กรวยพลาสติก 5\"\" #125 SRT\"",
+  "score": 0.7665,
+  "ml_conf": 0.83,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตักลูกน้ำด้าม pvc 4 ptt",
+  "stock": "กรวยพลาสติก #4 CC",
+  "score": 0.7786,
+  "ml_conf": 0.83,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "แปรงล้างขวดคู่10บ 15742 ถุงลาย imm",
+  "stock": "แปรงล้างขวดเดี่ยว (51) AJ",
+  "score": 0.8281,
+  "ml_conf": 0.78,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "คาดผม ผ้าคาดผม24บ p5",
+  "stock": "ใส่ตะเกียบลายหวาย557เดี่ยว",
+  "score": 0.7639,
+  "ml_conf": 0.96,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องถนอมอาหาร จัตุรัสจิ๋ว218 w",
+  "stock": "กล่องใสอาหารLBOPS",
+  "score": 0.7741,
+  "ml_conf": 0.81,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "โหลกลมฝาเกลียว7ลิตร6002n ตัวใสฝาสี",
+  "stock": "กระปุกฝาเกลียว214/5 11ลิตร",
+  "score": 0.8016,
+  "ml_conf": 0.89,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "มีดหั่นถ้วยเล็ก1172 br fc",
+  "stock": "มีดปอกเล็กคนป่า 118 SLL",
+  "score": 0.7733,
+  "ml_conf": 0.8,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตีไข่ด้ามเลส 84044",
+  "stock": "คัตเตอร์ พต #10258 IMM",
+  "score": 0.8211,
+  "ml_conf": 0.79,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กิ๊บหนีบ 01912 ดอกไม้เล็ก kka",
+  "stock": "กิ๊ฟหนีบ T 01976 ขนติดดอกไม้ KKA",
+  "score": 0.7653,
+  "ml_conf": 0.79,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "มีดโกนกันคิ้ว 01998 1 6 kka",
+  "stock": "มีดปอกเล็กคนป่า 118 SLL",
+  "score": 0.8357,
+  "ml_conf": 0.75,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กระเป๋าสตางค์ 24447 หนังซิปเล็ก jck p15",
+  "stock": "กระเป๋ากุ๊นเล็ก - ซิป # 98815 KSN",
+  "score": 0.829,
+  "ml_conf": 0.83,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตะขอติดผนังขาคู่10560 imm",
+  "stock": "หนีบผม 10667F เหลี่ยมเจาะ 10.5 ซม. IMM",
+  "score": 0.8248,
+  "ml_conf": 0.74,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "พัดพลาสติกด้ามขาวคละลาย sam p20",
+  "stock": "แปรงขัดกระทะหัวลวดด้ามพลาสติก - สี #235",
+  "score": 0.7996,
+  "ml_conf": 0.93,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "หวีจัมโบ้บิ๊ก สีชมพูฟ้า 105403 jsk p10",
+  "stock": "บรีสชมพู700g",
+  "score": 0.807,
+  "ml_conf": 0.77,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "สดึงพลาสติกสีหวาน5\" tva p20",
+  "stock": "ตะไบด้ามพลาสติก #200-8 (หยาบละเอียด)",
+  "score": 0.7787,
+  "ml_conf": 0.93,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องยากันหิ้ว p20",
+  "stock": "กล่องยา 14 ช่อง #4625 (1*12) IMM",
+  "score": 0.7509,
+  "ml_conf": 0.75,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "หิ้งพระ 18 ขาเดียว 1 4ตัว dt",
+  "stock": "หิ้งพระ #20 (ขาคู่) ตื้น (1*2 ตัว) DT",
+  "score": 0.7502,
+  "ml_conf": 0.7,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กะละมัง 549 สี smk",
+  "stock": "กะละมัง 004/53 สี SP",
+  "score": 0.909,
+  "ml_conf": 0.67,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตะแกรงเหลี่ยม 410 สีใส lk",
+  "stock": "กระจาดกลม 233 สีใส MM",
+  "score": 0.8327,
+  "ml_conf": 0.86,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กระชอน24cm lh 669 lh 5097 ด้ามเลส",
+  "stock": "ถาดกลมเลส 34 cm LH4414 TLH",
+  "score": 0.8952,
+  "ml_conf": 0.67,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ฝาซี36 สีเข้ม srt",
+  "stock": "ฝาชี 46 สีเข้ม (SRT)",
+  "score": 0.8469,
+  "ml_conf": 0.75,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องล็อค 560 1 หูหิ้ว w",
+  "stock": "กล่องล็อค560หูหิ้ว",
+  "score": 0.8814,
+  "ml_conf": 0.74,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "มีด195 kw",
+  "stock": "มีด 194 KW",
+  "score": 0.8772,
+  "ml_conf": 0.642,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "มีด21 kw",
+  "stock": "มีด 474 KW",
+  "score": 0.8405,
+  "ml_conf": 0.64,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตะแกรงเหลี่ยม 818 kt",
+  "stock": "ห่วงตากผ้ากลม 814 KT",
+  "score": 0.7531,
+  "ml_conf": 0.87,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตะหลิวไม้ 12 แผงกระดาษ 9890 imm",
+  "stock": "ทัพพีตักข้าว 10610 ใส้ด้ามสี แผงกระดาษ",
+  "score": 0.8078,
+  "ml_conf": 0.82,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตีฟองนม แผงกระดาษ 7659 imm",
+  "stock": "แม็กซ์ใหญ่ 10239 / DL0306 (จับราคา) IMM",
+  "score": 0.7774,
+  "ml_conf": 0.77,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กระบวยด้ามดำ4.5\" l604 pl",
+  "stock": "สีสเปรย์ดำno.4. 212",
+  "score": 0.8314,
+  "ml_conf": 0.69,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กระบวยด้ามไม้4\" tp 036 ต้นสน jk",
+  "stock": "โหลคิ๊กส้ สตก #036 กลมสูBG",
+  "score": 0.7716,
+  "ml_conf": 0.88,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "พายไม้ 0",
+  "stock": "กรวยเลสเล็ก (ไม่รับเปลี่ยน)",
+  "score": 0.7567,
+  "ml_conf": 0.93,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตะแกรงรองทอด st 9\" ตื้นมีหู 22cm",
+  "stock": "กระชอนเลส 11 ซม 9933 ขอบพตพลาสติก มีหู",
+  "score": 0.8404,
+  "ml_conf": 0.84,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ชอล์คมด แมลงสาบ ผง ขวด 50 ตรารถถัง",
+  "stock": "ชอล์มด/แมลงสาบ(ผง)ขวด50gตรารถถัง",
+  "score": 0.916,
+  "ml_conf": 0.83,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ทัพพีเลส ยักษ์10\" tp 231 tk",
+  "stock": "คัตเตอร์เลสใหญ่ 10234 IMM",
+  "score": 0.7716,
+  "ml_conf": 0.74,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตักไอศครีมมีเนียม m ไทย ccd",
+  "stock": "ทำไอศครีม6ช่อง9020",
+  "score": 0.7555,
+  "ml_conf": 0.84,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ขันเลส 18ซม 20u w018 sss pl",
+  "stock": "หวีจี 24 0243310 GI",
+  "score": 0.8143,
+  "ml_conf": 0.66,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "หม้อแขกตราร่ม 26 uma",
+  "stock": "หม้อด้ามร่ม #18 (ไม่รับเปลี่ยน) UM",
+  "score": 0.8155,
+  "ml_conf": 0.86,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ป้ายพรบ สี่เหลี่ยมกรอบใสหัวจุก 9660",
+  "stock": "ตะแกรงเหลี่ยม 433 A",
+  "score": 0.8109,
+  "ml_conf": 0.91,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ผ้าม้วน1ชิ้น ผ้าเอนกประสงค์ 1x12 p25",
+  "stock": "ตะไบด้ามพลาสติก #200-8 (หยาบละเอียด)",
+  "score": 0.8256,
+  "ml_conf": 0.88,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ด้ายเย็บผ้าวีนัส venus 1 12ชิ้น หลอด",
+  "stock": "ด้ายเย็บผ้า นกยูง 1*12 ชิ้น (หลอดใหญ่ - ดำ)",
+  "score": 0.7679,
+  "ml_conf": 0.722,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ลวดอเนกประสงค์เส้นเล็ก sc 197 112",
+  "stock": "กระปุกฝาเกลียว214/5 11ลิตร",
+  "score": 0.8236,
+  "ml_conf": 0.87,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตัวตัดเทป op กล่องกระดาษ 47582",
+  "stock": "BA076 แท่นตัดเทป",
+  "score": 0.7774,
+  "ml_conf": 0.8,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "เทปกาวอเนกประสงค์บิวทิว 5มม",
+  "stock": "เทปผ้าสีบรอนซ์48mm×5y",
+  "score": 0.8401,
+  "ml_conf": 0.87,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ปะจักรยาน8ชิ้น sc 115 sce",
+  "stock": "แตรจักรยานสีใส",
+  "score": 0.7568,
+  "ml_conf": 0.68,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "น้ำหอมขวดแก้วก้านไม้15ml mawel",
+  "stock": "สำลีก้อนบริสุทธิ์ตรามุก",
+  "score": 0.7886,
+  "ml_conf": 0.94,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ปืนยิงกาว ซิลิโคลน mosucosa เหล็ก",
+  "stock": "ปืนยิงกาว-เล็ก(แผงเหลืองนํ้าเงิน)",
+  "score": 0.7599,
+  "ml_conf": 0.887,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยม 5 ตัวขาวฝาใส ตรากระทิง",
+  "stock": "กล่องเหลี่ยม #5000 (ตัวสี-ฝาขาวขุ่น) 58",
+  "score": 0.8091,
+  "ml_conf": 0.84,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ถุงคลุมเสื้อผ้า สั้น24x32 60x80ซม",
+  "stock": "ถุงเพาะชำ6×12",
+  "score": 0.7972,
+  "ml_conf": 0.78,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ถุงเพาะชำ3x7 0.15มม rp",
+  "stock": "ถุงซิป 2335 ซม. 4 ใบ: ถุง (112) 20 บ. RPI",
+  "score": 0.8374,
+  "ml_conf": 0.67,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยม ล็อคด้าน302 ขาวใส smt",
+  "stock": "กล่องล็อคใส 555-1 SMT",
+  "score": 0.8074,
+  "ml_conf": 0.73,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยม2161 w",
+  "stock": "กล่องเหลียม535/1",
+  "score": 0.8915,
+  "ml_conf": 0.87,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ขวดสเปรย์เหลี่ยมลาย50ml 6343 imm",
+  "stock": "BY508 ขวดสเปรย์ 500ml. คละสี (144)",
+  "score": 0.8686,
+  "ml_conf": 0.76,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องเหลี่ยม เล็ก585 s smt",
+  "stock": "กล่องกลม 781 SMT",
+  "score": 0.831,
+  "ml_conf": 0.66,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "โหลเหลี่ยมมน048 m กลาง bg",
+  "stock": "โหลเหลี่ยมมน 048-5 (เล็ก) BG",
+  "score": 0.7995,
+  "ml_conf": 0.72,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ปิ่นโตลายไทย4ชั้น14 4 tm",
+  "stock": "ปิ่นโตลายไทย 14*4 cM",
+  "score": 0.8743,
+  "ml_conf": 0.683,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "แก้วหูเลส8cm 201 หัวช้าง jg",
+  "stock": "โหลแก้ว - ฝาเลส 700ml #8700 (ทรงกระบอก)",
+  "score": 0.796,
+  "ml_conf": 0.76,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ถาดเหลี่ยม590 สีเนื้อ ps smt",
+  "stock": "น.ส. 8 สี SP",
+  "score": 0.7928,
+  "ml_conf": 0.83,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ขันด้าม18ซม รีลัคคุมะ019 7 gw",
+  "stock": "กรวย พต.ใส 10cm #15763 IMM",
+  "score": 0.8509,
+  "ml_conf": 0.81,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ขันน้ำ22 8 โดเรมอน คละสี gw",
+  "stock": "สีสเปรย์นํ้าเงินno.9. 242",
+  "score": 0.812,
+  "ml_conf": 0.94,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "แปรงล้างขวดคู่15740 หัวแฉก imm",
+  "stock": "แปรงล้างขวดเดี่ยว (51) AJ",
+  "score": 0.8038,
+  "ml_conf": 0.84,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "คาดผม ผ้าคาดผม42บ p10",
+  "stock": "บวบตาข่ายถูหลัง - ด้ามไม้ 37 ซม #6909 IMA",
+  "score": 0.7729,
+  "ml_conf": 0.83,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "กล่องถนอมอาหาร เหลี่ยมจิ๋ว216 w",
+  "stock": "กล่องใสอาหารLBOPS",
+  "score": 0.8528,
+  "ml_conf": 0.79,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "โหลกลมฝาเกลียว6003 vj",
+  "stock": "กระปุกฝาเกลียว 6666 VJ",
+  "score": 0.8354,
+  "ml_conf": 0.85,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ปอกผลไม้ ตัดวุ้น 568 201 pl",
+  "stock": "โหลแก้วเหลี่ยม - ผ่าแตง 1000ml #8677 IN",
+  "score": 0.7698,
+  "ml_conf": 0.74,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ยางรัดผม100เส้น สปริงเล็ก 01706 kka p5",
+  "stock": "ยางรัดผมโบว์ติดอะไหล่ 01792 KKA",
+  "score": 0.832,
+  "ml_conf": 0.67,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ขอแขวน1 2 9648 9468 หมุนขาเหล็ก",
+  "stock": "กระชอนขา - ด้ามขาว 25 ซม. #SJ2725 FO",
+  "score": 0.7546,
+  "ml_conf": 0.8,
+  "rule": "DIFFERENT",
+  "bucket_now": "new",
+  "status_now": "pending_review_category"
+ },
+ {
+  "new": "ตะหลิวยาว4\" ด้ามดำ fw 038 ม้าน้ำ",
+  "stock": "ตะหลิวดำยาว4นิ้วเจาะม้าน้ำ",
+  "score": 0.8491,
+  "ml_conf": 0.87,
+  "rule": "DIFFERENT",
+  "bucket_now": "duplicate",
+  "status_now": "rejected"
+ },
+ {
+  "new": "แปรงซักผ้าแป้นไม้ สีนม ตราสมอ",
+  "stock": "แปรงซักผ้าแป้นไม้-สีนม (ตราสมอ)",
+  "score": 0.9868,
+  "ml_conf": 0.79,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "duplicate",
+  "status_now": "rejected"
+ },
+ {
+  "new": "วางเค้กใหญ่ 1 l vs bomm",
+  "stock": "วางเค้กใหญ่#1",
+  "score": 0.8561,
+  "ml_conf": 0.702,
+  "rule": "NEEDS_JUDGMENT",
+  "bucket_now": "duplicate",
+  "status_now": "rejected"
+ },
+ {
+  "new": "ถาดกลมเลส32cm lh 4413 tlh",
+  "stock": "ถาดกลมเลส 34 cm LH4414 TLH",
+  "score": 0.9421,
+  "ml_conf": 0.69,
+  "rule": "DIFFERENT",
+  "bucket_now": "duplicate",
+  "status_now": "rejected"
+ }
+]

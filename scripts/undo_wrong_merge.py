@@ -69,8 +69,7 @@ def main() -> int:
         .select("id, is_duplicate, metadata")
         .in_("product_a_id", ids)
         .in_("product_b_id", ids)
-        # เฉพาะแถวที่คนกด merge ในหน้า Verify — คู่เดียวกันอาจมีอีกแถวจากการสแกนซึ่งไม่ใช่ที่ต้องแก้
-        .eq("match_type", "semantic")
+        # แถวที่คนกด merge (ตาม ADR 0003 คู่มีแถวเดียว กรองจาก resolved_action)
         .eq("metadata->>resolved_action", "merge")
         .execute()
         .data

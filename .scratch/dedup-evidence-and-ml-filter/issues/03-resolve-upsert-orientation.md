@@ -4,7 +4,7 @@
 **Parent:** [แผนที่](../map.md)
 **Blocked by:** —
 **Assignee:** —
-**Status:** open — ตกลงแบบกับผู้ใช้ครบแล้ว (grilling 2026-10-11) ยังไม่ลงมือ ดูหัวข้อ "คำตัดสิน" ท้ายไฟล์
+**Status:** closed (2026-10-12) — แก้ไขและผ่านการตรวจสอบครบทั้ง 6 ขั้นตอนตาม ADR 0003 และกติกาใหม่ (Rule 5, 8, 9)
 
 ## ปัญหา
 
@@ -49,22 +49,45 @@ SQL เทียบคู่แบบไม่สนทิศ (`LEAST/GREATEST` 
 | Q1 | (A,B) กับ (B,A) | คู่เดียวกัน คำตัดสินเดียว ไม่สนว่าเส้นทางไหนเจอ คู่จากขั้นนำเข้ายังจำฝั่งสินค้านำเข้าได้ แต่เป็นข้อมูลของคู่ |
 | Q2 | route อัปเดตแถวเดิม | เขียนเฉพาะช่องของคน (`is_duplicate`, `reviewed`, `reviewed_at`, `metadata.resolved_*`) **ไม่ทับ** `match_type`/`algorithm`/`similarity_score` เดิม คะแนนสดที่หน้าจอคำนวณเก็บแยกใน metadata แถวใหม่ (ไม่มีแถวเดิม) ยังใช้ `semantic`/`cosine` |
 | Q3+Q10 | `build_similarity_training_data.py` | เปลี่ยนเป็น **เพิ่มอย่างเดียว**: ไม่ลบอะไรเลย ข้ามคู่ที่มีแถวอยู่แล้วไม่ว่าลำดับไหน (กันคำตัดสินของคน 391 แถวหาย และไม่ทำให้ไอดีที่ fixture v2 อ้างถึงหายไป) แก้ docstring "รันซ้ำได้ — ลบคู่..." ด้วย |
-| Q4 | `POST /api/similarity/[id]` | ลบ (ไม่มีผู้เรียก) GET ในไฟล์เดียวกันคงไว้ · `DatabaseService.createSimilarityMatch` มีผู้เรียกแค่ที่นี่ ตรวจแล้วลบตามถ้าไม่มีผู้เรียกอื่น |
+| Q4 | `POST /api/similarity/[id]` | **ทำแล้ว (Package 5 / commit `c46dcc9f`):** ลบ route ออกแล้ว และ `DatabaseService.createSimilarityMatch` ถูกลบแล้ว |
 | Q5 | 31 คู่ซ้อน | **เก็บแถวสแกนเดิม** (`legacy_embedding_scan`, ไอดีที่ fixture v2 อ้าง 27 แถว) ย้ายคำตัดสินของคนจากแถว `cosine` ลงไป (`is_duplicate`, `reviewed`, `reviewed_at`, `metadata.resolved_*` รวมกับ metadata เดิม) แล้ว**ลบแถว `cosine`** · สคริปต์ dry-run ก่อน `--apply` · `--revert` ได้ (บันทึกแถวที่ลบไว้ในไฟล์) · ตรวจกับ DB หลังเขียน |
-| Q6 | ตัวกันที่ DB | migration `CREATE UNIQUE INDEX ... ON similarity_matches (LEAST(product_a_id, product_b_id), GREATEST(product_a_id, product_b_id))` หลังเคลียร์ 31 คู่ · **ไม่สลับลำดับแถวเดิม** · apply ด้วย `npx supabase migration up --local --include-all` (ห้าม db reset) |
+| Q6 | ตัวกันที่ DB | migration `CREATE UNIQUE INDEX ... ON similarity_matches (LEAST(product_a_id, product_b_id), GREATEST(product_a_id, product_b_id))` หลังเคลียร์ 31 คู่ · **ไม่สลับลำดับแถวเดิม** · apply ด้วย `npx supabase migration up --local --include-all` (ห้าม db reset) · รัน `npm run gen:types` |
 | Q7 | 44 แถว `cosine` ที่ `created_at` < 2026-09-01 (แถวสแกนที่ถูกทับไปแล้ว คำเดาเดิม/ชื่อ/คะแนนหาย) | **ปล่อยไว้** บันทึกไว้ที่นี่ — คะแนน embedding และกฎตัวเลขคำนวณใหม่จากชื่อได้ ของที่หายจริงคือคำทายของ ML ซึ่งไม่เคยถูกบันทึกอยู่แล้ว (38 จาก 44 มีคะแนนเดิมใน fixture v2 ถ้าวันหนึ่งต้องใช้) |
-| Q8 | บันทึกสิ่งที่หน้าจอแสดงตอนกด | ใช่ — `DeduplicationTab` ส่ง `ml_prediction` + `confidence` เพิ่ม (ตอนนี้ส่งแค่ `similarity`) route เก็บเป็นคำเดาของเครื่อง ณ ตอนตัดสิน ทั้งแถวใหม่และแถวเดิม ⚠️ ข้อมูลนี้เอนเอียง: มีแต่คู่ที่ ML ไม่ได้ซ่อน |
+| Q8 | บันทึกสิ่งที่หน้าจอแสดงตอนกด | ใช่ — `DeduplicationTab` ส่ง `ml_prediction` + `confidence` เพิ่ม (ตอนนี้ส่งแค่ `similarity`) route ตรวจ input ด้วย Zod (Rule 9) และเก็บเป็นคำเดาของเครื่อง ณ ตอนตัดสิน ทั้งแถวใหม่และแถวเดิม ⚠️ ข้อมูลนี้เอนเอียง: มีแต่คู่ที่ ML ไม่ได้ซ่อน |
 | Q9 | ตัดสินคู่เดิมซ้ำ | คำตัดสินล่าสุดชนะ เก็บคำตัดสินก่อนหน้าไว้ใน metadata ของแถวเดียวกันเป็นประวัติ · ไม่คืนสินค้าที่ถูกถอดเมื่อเปลี่ยนจาก merge เป็น keep_both (ยังใช้ `undo_wrong_merge.py`) |
 
 ผลตามมา (ไม่ต้องตัดสินเพิ่ม): `scripts/undo_wrong_merge.py` กรอง `.eq("match_type", "semantic")` — หลัง Q5 แถวที่คนกด merge อาจเป็นแถวสแกน ให้กรองด้วย `metadata->>resolved_action='merge'` อย่างเดียว · route `import/commit` ไม่ชนตัวกัน (จับคู่กับสินค้านำเข้าที่เพิ่งสร้าง ไอดีใหม่เสมอ)
 
 ไม่ทำในตั๋วนี้: คืนคำเดาของ 44 แถว · คืนสินค้าอัตโนมัติเมื่อเปลี่ยน merge→keep_both · ตั๋ว 01/02
 
-### ลำดับลงมือที่เสนอ (TDD ตาม AGENTS.md)
+### ลำดับลงมือที่เสนอ (TDD ตาม AGENTS.md และกติกาใหม่ Rule 8/9)
 
-1. รัน baseline: `npx jest --ci` ใน `taxonomy-app/` + pytest
-2. jest test ของ `resolve` ก่อน (ยังไม่มีเลย — ดูแบบ mock `supabaseAdmin` ที่ `__tests__/api/import/commit.test.ts`): มีแถวเดิม (B,A) → อัปเดตแถวนั้น ไม่ insert · ไม่ทับ `match_type`/`algorithm`/`similarity_score` · ไม่มีแถว → insert เรียงไอดี · ตัดสินซ้ำ → เก็บของเดิมเป็นประวัติ · บันทึก ml_prediction/confidence → แล้วแก้ route + `DeduplicationTab`
-3. สคริปต์เคลียร์ 31 คู่ + pytest ของตรรกะวางแผน (แยกฟังก์ชันบริสุทธิ์เหมือน `apply_human_dedup_labels_r2.plan_operations`) → **หยุดให้ผู้ใช้ดู dry-run ก่อน `--apply`**
-4. migration unique index → **หยุดให้ผู้ใช้ดูก่อน apply** → ตรวจ `pg_indexes` + SQL นับคู่ซ้อน = 0
-5. `build_similarity_training_data.py` เพิ่มอย่างเดียว (+ เทสต์) · ลบ POST `[id]` · แก้ `undo_wrong_merge.py`
-6. ตรวจซ้ำครบ: jest, pytest, `tsc --noEmit`, SQL `LEAST/GREATEST ... HAVING count(*)>1` = 0 แถว, กดปุ่มจริงในหน้าตรวจซ้ำกับคู่ที่สร้างเองแล้วลบทิ้ง
+1. **รัน baseline (เสร็จแล้ว):** `npx jest --ci` ใน `taxonomy-app/` (294 passed) + pytest (201 passed) + `tsc --noEmit` (2 errors เดิมใน synonym.integration.test.ts)
+2. **Type SSOT & Jest test ของ `resolve` ก่อนแก้ route (Rule 5, 8, 9):**
+   - เพิ่ม type `SimilarityResolveInput` ใน `taxonomy-app/types/index.ts` (Rule 8)
+   - ขยาย Jest tests ใน `taxonomy-app/__tests__/api/similarity-resolve.test.ts` ให้ครอบคลุม:
+     - มีแถวเดิมไม่ว่าทิศทางไหน ((A,B) หรือ (B,A)) → อัปเดตแถวนั้น ไม่ insert แถวใหม่
+     - ไม่ทับ `match_type`/`algorithm`/`similarity_score` เดิม, เก็บ live score ใน metadata
+     - ตัดสินซ้ำ → เก็บประวัติการตัดสินก่อนหน้าไว้ใน `metadata.history`
+     - รับและบันทึก `ml_prediction` + `confidence` ใน metadata
+     - ไม่มีแถวเดิม → insert เรียงไอดี (`prod_a_id < prod_b_id`) พร้อม default `semantic`/`cosine`
+   - แก้ `taxonomy-app/app/api/similarity/resolve/route.ts` พร้อม Zod validation สำหรับฟิลด์ใหม่ (Rule 9)
+   - แก้ `taxonomy-app/components/data-quality/DeduplicationTab.tsx` ให้ส่ง `ml_prediction` และ `confidence`
+3. **สคริปต์เคลียร์ 31 คู่ + Pytest:**
+   - เขียนสคริปต์แยกฟังก์ชันบริสุทธิ์สำหรับวางแผนการรวมแถว (pure function เช่น `plan_pair_consolidation`) + เขียน pytest ทดสอบ logic
+   - มีโหมด `--dry-run`, `--apply`, และ `--revert` (บันทึกข้อมูลแถวที่ลบไว้ใน JSON เพื่อกู้คืนได้)
+   - **หยุดให้ผู้ใช้ดูผล dry-run ก่อน `--apply`**
+4. **Migration Unique Index (Rule 8):**
+   - เขียน migration `create index on similarity_matches (LEAST(a,b), GREATEST(a,b))`
+   - **หยุดให้ผู้ใช้ดูก่อน apply**
+   - apply ด้วย `npx supabase migration up --local --include-all` (ห้าม db reset)
+   - ตรวจ `pg_indexes` + SQL นับคู่ซ้อน = 0
+   - รัน `npm run gen:types` ใน `taxonomy-app/` เพื่อซิงก์ Database Types และเช็ค `type-drift.test.ts`
+5. **ปรับปรุงสคริปต์ที่เกี่ยวข้อง:**
+   - `build_similarity_training_data.py`: ปรับเป็นเพิ่มอย่างเดียว ไม่ลบแถวเดิม (กันคำตัดสินของคน 391 แถวหาย) + pytest
+   - `scripts/undo_wrong_merge.py`: กรองด้วย `metadata->>resolved_action='merge'` แทน `match_type='semantic'`
+6. **อัปเดตเอกสารและตรวจซ้ำรอบสุดท้าย (Rule 9):**
+   - อัปเดต `docs/api/api-reference.md` สำหรับ request payload และพฤติกรรมใหม่ของ `POST /api/similarity/resolve` ใน commit เดียวกัน
+   - ตรวจซ้ำครบ: `npx jest --ci`, pytest, `npx tsc --noEmit`
+   - รัน rule tests: `npm test __tests__/rules/`
+   - ยืนยัน SQL `LEAST/GREATEST ... HAVING count(*)>1` = 0 แถว

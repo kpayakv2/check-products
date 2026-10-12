@@ -373,3 +373,17 @@ export type FileDeduplicationResponse = components['schemas']['FileDeduplication
 export type ScanInternalRequest = components['schemas']['ScanInternalRequest']
 export type ScanStartResponse = components['schemas']['ScanStartResponse']
 export type ScanTaskStatusResponse = components['schemas']['ScanTaskStatusResponse']
+
+// ==========================================
+// Next.js API Request/Input Contracts
+// ==========================================
+
+export interface SimilarityResolveInput {
+  action: 'merge' | 'keep_both'
+  id_a: string
+  id_b: string
+  keep_id?: string
+  similarity?: number
+  ml_prediction?: string
+  confidence?: number
+}

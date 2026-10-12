@@ -25,6 +25,8 @@ HUMAN_DECISION_WRITERS = {
     "scripts/apply_human_dedup_labels_r2.py",
     # ไม่ได้ตัดสินใหม่ — โหมด --revert คืนค่าให้ตรงเดิมพร้อมเวลาเดิมที่เก็บไว้ ไว้ใช้ถอยหลังเท่านั้น
     "scripts/unmark_machine_import_matches.py",
+    # ตั๋ว 03: ย้ายคำตัดสินของคนที่ตัดสินไว้แล้วจากแถว cosine มายังแถวสแกน เพื่อรวม 31 คู่ซ้อน
+    "scripts/resolve_duplicate_pairs.py",
 }
 
 SCAN_DIRS = ["scripts", "src", "taxonomy-app/app", "taxonomy-app/utils", "taxonomy-app/components"]
