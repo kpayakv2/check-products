@@ -1,5 +1,5 @@
 # 📊 Current Project Status (Compact Context)
-*Last Updated: 2026-10-11*
+*Last Updated: 2026-10-21*
 
 ## 🎯 Current Focus
 - **งานจริงของระบบ:** รับไฟล์รายการสินค้าใหม่ → เทียบกับสินค้าในสตอก 3,103 รายการ → **เอาเฉพาะตัวที่ยังไม่เคยมี**
@@ -15,6 +15,17 @@
 | ไฟล์สินค้าใหม่ 405 รายการ | มีในสตอกแล้ว 37 / ก้ำกึ่ง 146-147 / **ของใหม่ 221-222** (wizard ขั้นจัดหมวดตอนนี้ทำเฉพาะกลุ่มนี้แล้ว ไม่ทำทั้ง 405) |
 
 > ⚠️ ตัวเลข "72%" ที่เคยอ้างในเอกสารเก่า**ไม่เคยถูกวัดจริง** มาจาก `tests/benchmark_similarity.py` ที่ print ค่า hardcode (ลบไฟล์นั้นแล้ว) ตัวเลขข้างบนมาจาก `tests/integration/test_classification_accuracy.py` ที่วัดของจริง
+
+---
+
+## ✅ Session 21 ต.ค. 2569 — สคริปต์ backup/restore สำหรับย้ายเครื่อง
+
+`scripts/backup_db.ps1` เขียนใหม่ทั้งไฟล์ ตัวเดิมไม่เคยถูกรัน (ไม่มีโฟลเดอร์ `D:\product_checker\backups`) และถ้ารันก็ได้ข้อมูลไม่ครบ: แบคอัพแค่ 3 ตาราง (ไม่มี `keyword_rules`, `taxonomy_nodes`, `similarity_matches`), พอร์ตผิด (`54322`), restore ไม่ปิด trigger
+- **Backup:** `pg_dump --data-only --schema=public --disable-triggers` ทุกตาราง (ใช้ user `supabase_admin` เพราะ `postgres` ไม่ใช่ superuser) + `_manifest.json` เก็บจำนวนแถวจริงและ migration version
+- **Restore:** transaction เดียว TRUNCATE → โหลด → เทียบจำนวนแถวกับ manifest ถ้าไม่ตรงก็ ROLLBACK · ไม่ยอมทับ DB ที่มีข้อมูลถ้าไม่ใส่ `-Force` · ไม่ยอม restore ถ้า migration version ไม่ตรง · `-DryRun` ใช้ตรวจว่าไฟล์ใช้ได้แล้ว ROLLBACK
+- **ผลทดสอบกับ DB จริง:** backup 15 ตาราง 56.3 MB · DryRun ผ่านใน 6 วินาที (`audit_logs` 7,017 = 7,017 แสดงว่า trigger ไม่ได้ยิงระหว่างโหลด) · ไม่ใส่ `-Force` → ปฏิเสธ · manifest ที่แก้ให้ผิด → ROLLBACK แล้ว `products` ยังมี 3,507 แถวเท่าเดิม
+- **ยังไม่ได้ทดสอบ:** restore ลง DB ใหม่บนเครื่องอื่นจริง
+- **ไฟล์ที่ต้อง copy เองตอนย้ายเครื่อง (ไม่อยู่ใน git และไม่อยู่ใน DB):** `taxonomy-app/.env.local` (`INTERNAL_API_SECRET`) และ `~/.cloudflared/` ทั้งโฟลเดอร์ ส่วน storage bucket ว่างอยู่
 
 ---
 

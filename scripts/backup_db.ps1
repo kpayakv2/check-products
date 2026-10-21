@@ -1,39 +1,61 @@
+﻿# =============================================================================
+# backup_db.ps1 — Thai Product Taxonomy DB Backup / Restore (ใช้ย้ายเครื่องได้)
 # =============================================================================
-# backup_db.ps1 — Thai Product Taxonomy DB Backup
-# =============================================================================
-# Backs up runtime tables (products, human_feedback, ml_training_history)
-# ที่ Migration SQL ไม่ได้ดูแล → เก็บไว้ใน D:\product_checker\backups\
+# Backup ข้อมูลทุกตารางใน schema public (schema มาจาก migrations ใน git)
+# → เก็บไว้ใน D:\product_checker\backups\ เป็นคู่ไฟล์:
+#     <timestamp>_data.sql       — pg_dump --data-only --disable-triggers
+#     <timestamp>_manifest.json  — จำนวนแถวต่อตาราง + migration version ตอน backup
+#
+# Restore ทำใน transaction เดียว: TRUNCATE → โหลดข้อมูล → เทียบจำนวนแถวกับ manifest
+# ถ้าไม่ตรงหรือ error ใดๆ → ROLLBACK ทั้งหมด ข้อมูลเดิมไม่เสีย
 #
 # วิธีใช้:
-#   .\scripts\backup_db.ps1                   # Backup ปกติ
-#   .\scripts\backup_db.ps1 -Restore          # Restore จาก backup ล่าสุด
-#   .\scripts\backup_db.ps1 -List             # ดู backup ที่มีอยู่
+#   .\scripts\backup_db.ps1                              # Backup
+#   .\scripts\backup_db.ps1 -List                        # ดู backup ที่มีอยู่
+#   .\scripts\backup_db.ps1 -Restore -DryRun             # ทดลอง restore แล้ว ROLLBACK (ตรวจว่าไฟล์ใช้ได้)
+#   .\scripts\backup_db.ps1 -Restore                     # Restore ลง DB ว่าง (เครื่องใหม่)
+#   .\scripts\backup_db.ps1 -Restore -Force              # Restore ทับ DB ที่มีข้อมูลอยู่แล้ว
+#   .\scripts\backup_db.ps1 -Restore -RestoreFile <path> # ระบุไฟล์ _data.sql เอง
+#
+# ย้ายเครื่อง: copy คู่ไฟล์ _data.sql + _manifest.json ไปเครื่องใหม่ → npx supabase start
+#   (ใน taxonomy-app/) → รัน -Restore -RestoreFile <path>
+#
+# ไฟล์นี้ต้องเป็น UTF-8 มี BOM — Windows PowerShell 5.1 (มีในเครื่องใหม่ทุกเครื่อง)
+# อ่านไฟล์ไม่มี BOM เป็น ANSI แล้วข้อความไทย parse ไม่ผ่าน
 # =============================================================================
 
 param(
     [switch]$Restore,
     [switch]$List,
+    [switch]$DryRun,
+    [switch]$Force,
     [string]$RestoreFile = ""
 )
 
 # ─── Config ──────────────────────────────────────────────────────────────────
-$DB_HOST     = "127.0.0.1"
-$DB_PORT     = "54322"          # Supabase Local Postgres direct port
-$DB_USER     = "postgres"
-$DB_PASS     = "postgres"
-$DB_NAME     = "postgres"
-$PROJECT_ID  = "product_checker"
-
-# ตาราง runtime ที่ต้อง backup (Migration ดูแล schema, เราดูแล data)
-$TABLES = @("products", "human_feedback", "ml_training_history")
+$PROJECT_ID = "product_checker"
+$CONTAINER  = "supabase_db_$PROJECT_ID"
+# supabase_admin เป็น superuser — --disable-triggers ต้องใช้ (postgres ไม่ใช่ superuser)
+# ปิด trigger ตอน restore เพื่อไม่ให้ audit_* เขียน audit_logs ซ้ำ และ updated_at ถูกทับ
+$DB_USER    = "supabase_admin"
+$DB_NAME    = "postgres"
 
 # โฟลเดอร์เก็บ backup (อยู่บน D:\ นอก Docker ทั้งหมด)
 $BACKUP_DIR = "D:\product_checker\backups"
-$KEEP_DAYS  = 7    # เก็บ backup ย้อนหลังกี่วัน (Clean PC Rule)
+$KEEP_DAYS  = 7    # เก็บ backup ย้อนหลังกี่วัน (Clean PC Rule) — ไม่ลบชุดล่าสุดเสมอ
 # ─────────────────────────────────────────────────────────────────────────────
 
-$env:PGPASSWORD = $DB_PASS
-$TIMESTAMP = Get-Date -Format "yyyyMMdd_HHmmss"
+# InvariantCulture — locale ไทยจะได้ปี พ.ศ. (2569…) ทำให้ชื่อไฟล์สับสน
+$TIMESTAMP = (Get-Date).ToString("yyyyMMdd_HHmmss", [cultureinfo]::InvariantCulture)
+
+# จำนวนแถวจริงทุกตารางใน public (ไม่ใช้ reltuples ที่เป็นค่าประมาณ)
+$COUNT_SQL = @"
+select table_name || '|' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', table_name), false, true, '')))[1]::text
+from information_schema.tables
+where table_schema = 'public' and table_type = 'BASE TABLE'
+order by table_name;
+"@
+$MIGRATION_SQL = "select coalesce(max(version), '') from supabase_migrations.schema_migrations;"
 
 # ─── Helper Functions ─────────────────────────────────────────────────────────
 function Write-Header {
@@ -46,22 +68,35 @@ function Write-Header {
 
 function Check-Supabase {
     Write-Host "🔍 ตรวจสอบ Supabase..." -ForegroundColor Yellow
-    $result = docker ps --filter "name=supabase_db_$PROJECT_ID" --format "{{.Names}}" 2>&1
+    $result = docker ps --filter "name=$CONTAINER" --format "{{.Names}}" 2>&1
     if (-not $result) {
         Write-Host "❌ Supabase ไม่ได้รันอยู่!" -ForegroundColor Red
-        Write-Host "   รัน: npx supabase start  ก่อนแล้วลองใหม่" -ForegroundColor Gray
+        Write-Host "   รัน: npx supabase start  (ใน taxonomy-app/) ก่อนแล้วลองใหม่" -ForegroundColor Gray
         exit 1
     }
     Write-Host "✅ Supabase พร้อม ($result)" -ForegroundColor Green
 }
 
-function Check-PgDump {
-    $pgdump = Get-Command pg_dump -ErrorAction SilentlyContinue
-    if (-not $pgdump) {
-        Write-Host "⚠️  pg_dump ไม่พบบนเครื่อง — ใช้ Docker exec แทน" -ForegroundColor Yellow
-        return "docker"
+function Invoke-Psql([string]$sql) {
+    $out = docker exec $CONTAINER psql -U $DB_USER -d $DB_NAME -At -v ON_ERROR_STOP=1 -c $sql 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "❌ psql ล้มเหลว: $out" -ForegroundColor Red
+        exit 1
     }
-    return "local"
+    return $out
+}
+
+function Get-RowCounts {
+    $counts = [ordered]@{}
+    foreach ($line in (Invoke-Psql $COUNT_SQL)) {
+        $name, $n = $line -split '\|'
+        $counts[$name] = [int64]$n
+    }
+    return $counts
+}
+
+function Get-MigrationVersion {
+    return [string](Invoke-Psql $MIGRATION_SQL)
 }
 
 function Do-Backup {
@@ -73,61 +108,55 @@ function Do-Backup {
         Write-Host "📁 สร้างโฟลเดอร์: $BACKUP_DIR" -ForegroundColor Gray
     }
 
-    $pgMode = Check-PgDump
-    $successCount = 0
+    $dataFile     = "$BACKUP_DIR\${TIMESTAMP}_data.sql"
+    $manifestFile = "$BACKUP_DIR\${TIMESTAMP}_manifest.json"
 
     Write-Host ""
-    Write-Host "📦 กำลัง Backup ตาราง Runtime..." -ForegroundColor Yellow
-    Write-Host ""
+    Write-Host "📦 กำลัง Backup ข้อมูล schema public..." -ForegroundColor Yellow
 
-    foreach ($table in $TABLES) {
-        $outFile = "$BACKUP_DIR\${TIMESTAMP}_${table}.sql"
+    # นับก่อน dump — ถ้ามีคนเขียนระหว่าง dump จำนวนอาจไม่ตรง restore จะ ROLLBACK ให้เห็นทันที
+    $counts    = Get-RowCounts
+    $migration = Get-MigrationVersion
 
-        Write-Host "  → $table" -NoNewline
-
-        if ($pgMode -eq "docker") {
-            $containerName = "supabase_db_$PROJECT_ID"
-            docker exec $containerName pg_dump `
-                -U $DB_USER `
-                -d $DB_NAME `
-                --data-only `
-                --table=public.$table `
-                2>&1 | Out-File -FilePath $outFile -Encoding utf8
-        } else {
-            pg_dump `
-                -h $DB_HOST `
-                -p $DB_PORT `
-                -U $DB_USER `
-                -d $DB_NAME `
-                --data-only `
-                --table=public.$table `
-                -f $outFile 2>&1
-        }
-
-        if (Test-Path $outFile) {
-            $size = (Get-Item $outFile).Length
-            $sizeKB = [math]::Round($size / 1KB, 1)
-            Write-Host " ✅ ($sizeKB KB)" -ForegroundColor Green
-            $successCount++
-        } else {
-            Write-Host " ⚠️  ตารางว่างหรือยังไม่มีข้อมูล" -ForegroundColor Yellow
-        }
+    # dump ใน container แล้ว docker cp ออกมา — ไม่ผ่าน pipe ของ PowerShell
+    # ซึ่งอาจแปลง encoding จนภาษาไทยเพี้ยน
+    docker exec $CONTAINER pg_dump -U $DB_USER -d $DB_NAME `
+        --data-only --schema=public --disable-triggers --no-owner `
+        -f /tmp/backup_data.sql 2>&1 | Where-Object { $_ -notmatch "circular foreign-key|detail: taxonomy_nodes|hint:" }
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "❌ pg_dump ล้มเหลว" -ForegroundColor Red
+        exit 1
     }
+    docker cp "${CONTAINER}:/tmp/backup_data.sql" $dataFile | Out-Null
+    docker exec $CONTAINER rm -f /tmp/backup_data.sql
+
+    [ordered]@{
+        created_at        = (Get-Date).ToString("o")
+        migration_version = $migration
+        row_counts        = $counts
+    } | ConvertTo-Json | Set-Content -Path $manifestFile -Encoding utf8
 
     Write-Host ""
-    Write-Host "📊 สรุป: Backup $successCount/$($TABLES.Count) ตารางสำเร็จ" -ForegroundColor Cyan
-    Write-Host "📂 เก็บไว้ที่: $BACKUP_DIR" -ForegroundColor Gray
+    $counts.GetEnumerator() | ForEach-Object {
+        Write-Host ("  → {0,-32} {1,8:N0} แถว" -f $_.Key, $_.Value) -ForegroundColor Gray
+    }
+    $sizeMB = [math]::Round((Get-Item $dataFile).Length / 1MB, 1)
+    Write-Host ""
+    Write-Host "📊 สรุป: $($counts.Count) ตาราง, $sizeMB MB, migration $migration" -ForegroundColor Cyan
+    Write-Host "📂 $dataFile" -ForegroundColor Gray
+    Write-Host "📂 $manifestFile" -ForegroundColor Gray
 
     # ลบ backup เก่ากว่า KEEP_DAYS วัน (Clean PC Rule)
     $cutoff = (Get-Date).AddDays(-$KEEP_DAYS)
-    $oldFiles = Get-ChildItem $BACKUP_DIR -Filter "*.sql" | Where-Object { $_.LastWriteTime -lt $cutoff }
+    $oldFiles = Get-ChildItem $BACKUP_DIR -File |
+        Where-Object { $_.Name -match '_(data\.sql|manifest\.json)$' -and $_.LastWriteTime -lt $cutoff -and -not $_.Name.StartsWith($TIMESTAMP) }
     if ($oldFiles.Count -gt 0) {
         $oldFiles | Remove-Item -Force
         Write-Host "🗑️  ลบ backup เก่ากว่า $KEEP_DAYS วัน: $($oldFiles.Count) ไฟล์" -ForegroundColor Gray
     }
 
     Write-Host ""
-    Write-Host "✅ Backup เสร็จสมบูรณ์!" -ForegroundColor Green
+    Write-Host "✅ Backup เสร็จสมบูรณ์! ทดสอบไฟล์ได้ด้วย: .\scripts\backup_db.ps1 -Restore -DryRun" -ForegroundColor Green
     Write-Host ""
 }
 
@@ -136,25 +165,27 @@ function Do-List {
     Write-Host "📂 Backup Files ใน $BACKUP_DIR" -ForegroundColor Cyan
     Write-Host "─────────────────────────────────────────────" -ForegroundColor Gray
 
-    if (-not (Test-Path $BACKUP_DIR)) {
+    $files = @()
+    if (Test-Path $BACKUP_DIR) {
+        $files = @(Get-ChildItem $BACKUP_DIR -Filter "*_data.sql" | Sort-Object Name -Descending)
+    }
+    if ($files.Count -eq 0) {
         Write-Host "⚠️  ยังไม่มี backup เลย" -ForegroundColor Yellow
         return
     }
 
-    $files = Get-ChildItem $BACKUP_DIR -Filter "*.sql" | Sort-Object LastWriteTime -Descending
-    if ($files.Count -eq 0) {
-        Write-Host "⚠️  ไม่พบไฟล์ .sql ใน $BACKUP_DIR" -ForegroundColor Yellow
-        return
-    }
-
     $files | ForEach-Object {
-        $sizeKB = [math]::Round($_.Length / 1KB, 1)
-        $date = $_.LastWriteTime.ToString("yyyy-MM-dd HH:mm")
-        Write-Host "  📄 $($_.Name)  ($sizeKB KB)  [$date]" -ForegroundColor White
+        $sizeMB = [math]::Round($_.Length / 1MB, 1)
+        $manifest = $_.FullName -replace '_data\.sql$', '_manifest.json'
+        $note = if (Test-Path $manifest) {
+            $m = Get-Content $manifest -Raw -Encoding utf8 | ConvertFrom-Json
+            "products: $($m.row_counts.products), migration $($m.migration_version)"
+        } else { "⚠️ ไม่มี manifest" }
+        Write-Host "  📄 $($_.Name)  ($sizeMB MB)  [$note]" -ForegroundColor White
     }
 
     Write-Host ""
-    Write-Host "รวม: $($files.Count) ไฟล์" -ForegroundColor Gray
+    Write-Host "รวม: $($files.Count) ชุด" -ForegroundColor Gray
     Write-Host ""
 }
 
@@ -162,33 +193,117 @@ function Do-Restore {
     Write-Header
     Check-Supabase
 
-    $latest = Get-ChildItem $BACKUP_DIR -Filter "*_products.sql" `
-              | Sort-Object LastWriteTime -Descending `
-              | Select-Object -First 1
+    if ($RestoreFile) {
+        $dataFile = (Resolve-Path $RestoreFile -ErrorAction SilentlyContinue).Path
+    } else {
+        $dataFile = Get-ChildItem $BACKUP_DIR -Filter "*_data.sql" -ErrorAction SilentlyContinue |
+            Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty FullName
+    }
+    if (-not $dataFile -or -not (Test-Path $dataFile)) {
+        Write-Host "❌ ไม่พบไฟล์ backup ($(if ($RestoreFile) { $RestoreFile } else { $BACKUP_DIR }))" -ForegroundColor Red
+        exit 1
+    }
+    $manifestFile = $dataFile -replace '_data\.sql$', '_manifest.json'
+    if (-not (Test-Path $manifestFile)) {
+        Write-Host "❌ ไม่พบ manifest คู่กัน: $manifestFile" -ForegroundColor Red
+        Write-Host "   ต้อง copy ทั้ง _data.sql และ _manifest.json มาด้วยกัน" -ForegroundColor Gray
+        exit 1
+    }
+    $manifest = Get-Content $manifestFile -Raw -Encoding utf8 | ConvertFrom-Json
 
-    if (-not $latest) {
-        Write-Host "❌ ไม่พบไฟล์ backup ใน $BACKUP_DIR" -ForegroundColor Red
+    Write-Host "📅 Restore จาก: $dataFile" -ForegroundColor Yellow
+    if ($DryRun) { Write-Host "🧪 DryRun — จะ ROLLBACK ทุกอย่างหลังตรวจเสร็จ" -ForegroundColor Yellow }
+    Write-Host ""
+
+    # schema ต้องตรงกับตอน backup — ไม่งั้นคอลัมน์อาจไม่ตรงกับ COPY ใน dump
+    $migration = Get-MigrationVersion
+    if ($migration -ne $manifest.migration_version) {
+        Write-Host "❌ migration ไม่ตรง: DB นี้ $migration แต่ backup $($manifest.migration_version)" -ForegroundColor Red
+        Write-Host "   git pull ให้ตรงกับเครื่องที่ backup แล้วรัน npx supabase migration up --local" -ForegroundColor Gray
         exit 1
     }
 
-    $dateStamp = $latest.BaseName -replace "_products$", ""
-    Write-Host "📅 Restore จาก backup: $dateStamp" -ForegroundColor Yellow
-    Write-Host ""
+    $expected = $manifest.row_counts.PSObject.Properties
+    $current  = Get-RowCounts
+    $missing  = @($expected.Name | Where-Object { -not $current.Contains($_) })
+    if ($missing.Count -gt 0) {
+        Write-Host "❌ ไม่มีตารางใน DB นี้: $($missing -join ', ')" -ForegroundColor Red
+        exit 1
+    }
 
-    foreach ($table in $TABLES) {
-        $sqlFile = "$BACKUP_DIR\${dateStamp}_${table}.sql"
-        if (Test-Path $sqlFile) {
-            Write-Host "  → Restore $table ..." -NoNewline
-            $containerName = "supabase_db_$PROJECT_ID"
-            Get-Content $sqlFile | docker exec -i $containerName psql -U $DB_USER -d $DB_NAME 2>&1 | Out-Null
-            Write-Host " ✅" -ForegroundColor Green
-        } else {
-            Write-Host "  → $table ... ⚠️ ไม่พบไฟล์" -ForegroundColor Yellow
-        }
+    $nonEmpty = @($current.GetEnumerator() | Where-Object { $_.Value -gt 0 })
+    if ($nonEmpty.Count -gt 0 -and -not $Force -and -not $DryRun) {
+        Write-Host "❌ DB นี้มีข้อมูลอยู่แล้ว — restore จะลบข้อมูลทุกตารางใน public ทิ้ง:" -ForegroundColor Red
+        $nonEmpty | ForEach-Object { Write-Host ("     {0,-32} {1,8:N0} แถว" -f $_.Key, $_.Value) -ForegroundColor Gray }
+        Write-Host "   แน่ใจแล้วให้รันซ้ำพร้อม -Force (หรือ backup ก่อน)" -ForegroundColor Gray
+        exit 1
+    }
+
+    # ทั้งหมดใน transaction เดียว: ถ้าโหลดพังหรือจำนวนแถวไม่ตรง → ROLLBACK อัตโนมัติ
+    $tableList = ($current.Keys | ForEach-Object { "public.`"$_`"" }) -join ", "
+    $expectedRows = ($expected | ForEach-Object { "('$($_.Name)', $($_.Value))" }) -join ",`n  "
+    $checkRows = ($expected | ForEach-Object { "select '$($_.Name)', count(*) from public.`"$($_.Name)`"" }) -join "`n  union all "
+    $finish = if ($DryRun) { "ROLLBACK;" } else { "COMMIT;" }
+
+    $wrapper = @"
+\set ON_ERROR_STOP on
+BEGIN;
+TRUNCATE $tableList RESTART IDENTITY CASCADE;
+\i /tmp/restore_data.sql
+SET search_path = public, pg_catalog;
+CREATE TEMP TABLE _expected(name text, n bigint) ON COMMIT DROP;
+INSERT INTO _expected VALUES
+  $expectedRows;
+CREATE TEMP TABLE _actual(name text, n bigint) ON COMMIT DROP;
+INSERT INTO _actual
+  $checkRows;
+SELECT 'ROW|' || e.name || '|' || e.n || '|' || a.n FROM _expected e JOIN _actual a USING (name) ORDER BY e.name;
+DO `$`$
+DECLARE bad text;
+BEGIN
+  SELECT string_agg(e.name || ' (' || e.n || ' vs ' || a.n || ')', ', ') INTO bad
+  FROM _expected e JOIN _actual a USING (name) WHERE e.n <> a.n;
+  IF bad IS NOT NULL THEN
+    RAISE EXCEPTION 'row count mismatch: %', bad;
+  END IF;
+END
+`$`$;
+$finish
+"@
+    $wrapperFile = Join-Path ([System.IO.Path]::GetTempPath()) "restore_wrapper_$TIMESTAMP.sql"
+    # psql อ่าน BOM เป็นข้อความ — เขียนแบบไม่มี BOM (Windows PowerShell 5.1 ไม่มี -Encoding utf8NoBOM)
+    [System.IO.File]::WriteAllText($wrapperFile, $wrapper, (New-Object System.Text.UTF8Encoding $false))
+
+    docker cp $dataFile "${CONTAINER}:/tmp/restore_data.sql" | Out-Null
+    docker cp $wrapperFile "${CONTAINER}:/tmp/restore_wrapper.sql" | Out-Null
+    Remove-Item $wrapperFile -Force
+
+    Write-Host "  → กำลังโหลดข้อมูล..." -ForegroundColor Gray
+    $out = docker exec $CONTAINER psql -U $DB_USER -d $DB_NAME -At -q -f /tmp/restore_wrapper.sql 2>&1
+    $exit = $LASTEXITCODE
+    docker exec $CONTAINER rm -f /tmp/restore_data.sql /tmp/restore_wrapper.sql
+
+    $rows = @($out | Where-Object { "$_" -like 'ROW|*' })
+    foreach ($r in $rows) {
+        $null, $name, $want, $got = "$r" -split '\|'
+        $color = if ($want -eq $got) { "Gray" } else { "Red" }
+        Write-Host ("  → {0,-32} {1,8:N0} / {2,8:N0} แถว" -f $name, [int64]$got, [int64]$want) -ForegroundColor $color
+    }
+
+    if ($exit -ne 0) {
+        Write-Host ""
+        Write-Host "❌ Restore ล้มเหลว — ROLLBACK แล้ว ข้อมูลเดิมไม่ถูกแตะ" -ForegroundColor Red
+        $out | Where-Object { "$_" -match 'ERROR|FATAL' } | ForEach-Object { Write-Host "   $_" -ForegroundColor Red }
+        exit 1
     }
 
     Write-Host ""
-    Write-Host "✅ Restore เสร็จสมบูรณ์!" -ForegroundColor Green
+    if ($DryRun) {
+        Write-Host "✅ DryRun ผ่าน: โหลดได้ครบ $($rows.Count) ตาราง จำนวนแถวตรง manifest — ROLLBACK แล้ว" -ForegroundColor Green
+    } else {
+        Write-Host "✅ Restore เสร็จสมบูรณ์! $($rows.Count) ตาราง จำนวนแถวตรง manifest" -ForegroundColor Green
+        Write-Host "   FastAPI cache keyword_rules ไว้ตอนเริ่ม — restart FastAPI ก่อนใช้งาน" -ForegroundColor Gray
+    }
     Write-Host ""
 }
 
