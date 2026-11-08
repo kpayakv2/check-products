@@ -25,7 +25,8 @@
 - **Restore:** transaction เดียว TRUNCATE → โหลด → เทียบจำนวนแถวกับ manifest ถ้าไม่ตรงก็ ROLLBACK · ไม่ยอมทับ DB ที่มีข้อมูลถ้าไม่ใส่ `-Force` · ไม่ยอม restore ถ้า migration version ไม่ตรง · `-DryRun` ใช้ตรวจว่าไฟล์ใช้ได้แล้ว ROLLBACK
 - **ผลทดสอบกับ DB จริง:** backup 15 ตาราง 56.3 MB · DryRun ผ่านใน 6 วินาที (`audit_logs` 7,017 = 7,017 แสดงว่า trigger ไม่ได้ยิงระหว่างโหลด) · ไม่ใส่ `-Force` → ปฏิเสธ · manifest ที่แก้ให้ผิด → ROLLBACK แล้ว `products` ยังมี 3,507 แถวเท่าเดิม
 - **ยังไม่ได้ทดสอบ:** restore ลง DB ใหม่บนเครื่องอื่นจริง
-- **ไฟล์ที่ต้อง copy เองตอนย้ายเครื่อง (ไม่อยู่ใน git และไม่อยู่ใน DB):** `taxonomy-app/.env.local` (`INTERNAL_API_SECRET`) และ `~/.cloudflared/` ทั้งโฟลเดอร์ ส่วน storage bucket ว่างอยู่
+- **ไฟล์ที่ไม่อยู่ใน git และไม่อยู่ใน DB:** `taxonomy-app/.env.local` (`INTERNAL_API_SECRET`) และ `~/.cloudflared/` ทั้งโฟลเดอร์ ส่วน storage bucket ว่างอยู่
+- **(8 พ.ย.) ขึ้น Google Drive:** ทุกครั้งที่ backup สคริปต์จะ zip ข้อมูล + manifest + รหัสลับสองตัวข้างบน (เจ้าของตัดสินใจให้เอารหัสลับขึ้นด้วย) ไปวางที่ `D:\ไดรฟ์ของฉัน\backup-check-products\` ซึ่ง Google Drive for Desktop ซิงก์ขึ้นคลาวด์ บน Drive เก็บไว้ 5 ชุดล่าสุด · `-RestoreFile <zip>` จะแตก zip แล้วคืนรหัสลับเฉพาะตัวที่เครื่องนั้นยังไม่มี (ไม่ทับของเดิม) · ทดสอบแล้ว: zip 18.6 MB, hash ของรหัสลับใน zip ตรงกับต้นฉบับ, DryRun จาก zip ผ่านครบ 15 ตาราง · ยังไม่ได้ทดสอบขั้นคืนรหัสลับลงเครื่องที่ยังไม่มีไฟล์ (เครื่องนี้มีอยู่แล้ว เลยไม่ได้ copy)
 
 ---
 

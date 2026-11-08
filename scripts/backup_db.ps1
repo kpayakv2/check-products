@@ -15,10 +15,13 @@
 #   .\scripts\backup_db.ps1 -Restore -DryRun             # ทดลอง restore แล้ว ROLLBACK (ตรวจว่าไฟล์ใช้ได้)
 #   .\scripts\backup_db.ps1 -Restore                     # Restore ลง DB ว่าง (เครื่องใหม่)
 #   .\scripts\backup_db.ps1 -Restore -Force              # Restore ทับ DB ที่มีข้อมูลอยู่แล้ว
-#   .\scripts\backup_db.ps1 -Restore -RestoreFile <path> # ระบุไฟล์ _data.sql เอง
+#   .\scripts\backup_db.ps1 -Restore -RestoreFile <path> # ระบุไฟล์ _data.sql หรือ zip จาก Drive เอง
 #
-# ย้ายเครื่อง: copy คู่ไฟล์ _data.sql + _manifest.json ไปเครื่องใหม่ → npx supabase start
-#   (ใน taxonomy-app/) → รัน -Restore -RestoreFile <path>
+# ทุกครั้งที่ backup จะ zip (_data.sql + _manifest.json + รหัสลับ) ไปวางใน $CLOUD_DIR
+# ซึ่ง Google Drive ซิงก์ขึ้นคลาวด์ให้เอง
+#
+# ย้ายเครื่อง: ลง Google Drive for Desktop → git clone → npx supabase start (ใน taxonomy-app/)
+#   → รัน -Restore -RestoreFile <zip ล่าสุดใน Drive>  (คืน .env.local / .cloudflared ให้ด้วยถ้ายังไม่มี)
 #
 # ไฟล์นี้ต้องเป็น UTF-8 มี BOM — Windows PowerShell 5.1 (มีในเครื่องใหม่ทุกเครื่อง)
 # อ่านไฟล์ไม่มี BOM เป็น ANSI แล้วข้อความไทย parse ไม่ผ่าน
@@ -43,6 +46,20 @@ $DB_NAME    = "postgres"
 # โฟลเดอร์เก็บ backup (อยู่บน D:\ นอก Docker ทั้งหมด)
 $BACKUP_DIR = "D:\product_checker\backups"
 $KEEP_DAYS  = 7    # เก็บ backup ย้อนหลังกี่วัน (Clean PC Rule) — ไม่ลบชุดล่าสุดเสมอ
+
+# โฟลเดอร์ที่ Google Drive for Desktop (โหมด mirror) ซิงก์ขึ้นคลาวด์ — วาง zip ไว้ที่นี่
+# zip มีรหัสลับด้วย (ผู้ใช้ตัดสินใจเอาขึ้น 2026-10-21) ใครเข้าบัญชี Drive ได้ = ได้รหัสพวกนี้
+$CLOUD_DIR  = "D:\ไดรฟ์ของฉัน\backup-check-products"
+$CLOUD_KEEP = 5    # เก็บ zip บนคลาวด์กี่ชุดล่าสุด
+
+# ไฟล์ที่ไม่อยู่ใน git และไม่อยู่ใน DB แต่ขาดไม่ได้ตอนย้ายเครื่อง
+#   .env.local  — INTERNAL_API_SECRET (ไม่มี = ทุกปุ่มบันทึกได้ 401)
+#   .cloudflared — tunnel ของ check.smilesboo.com
+$REPO_ROOT = Split-Path $PSScriptRoot -Parent
+$SECRETS = [ordered]@{
+    "env.local"    = Join-Path $REPO_ROOT "taxonomy-app\.env.local"
+    "cloudflared"  = Join-Path $HOME ".cloudflared"
+}
 # ─────────────────────────────────────────────────────────────────────────────
 
 # InvariantCulture — locale ไทยจะได้ปี พ.ศ. (2569…) ทำให้ชื่อไฟล์สับสน
@@ -155,9 +172,76 @@ function Do-Backup {
         Write-Host "🗑️  ลบ backup เก่ากว่า $KEEP_DAYS วัน: $($oldFiles.Count) ไฟล์" -ForegroundColor Gray
     }
 
+    Copy-ToCloud $dataFile $manifestFile
+
     Write-Host ""
     Write-Host "✅ Backup เสร็จสมบูรณ์! ทดสอบไฟล์ได้ด้วย: .\scripts\backup_db.ps1 -Restore -DryRun" -ForegroundColor Green
     Write-Host ""
+}
+
+function Copy-ToCloud([string]$dataFile, [string]$manifestFile) {
+    Write-Host ""
+    Write-Host "☁️  ส่งขึ้น Google Drive..." -ForegroundColor Yellow
+    $cloudRoot = Split-Path $CLOUD_DIR -Parent
+    if (-not (Test-Path $cloudRoot)) {
+        Write-Host "⚠️  ไม่พบโฟลเดอร์ Google Drive ($cloudRoot) — ข้าม backup ขึ้นคลาวด์" -ForegroundColor Yellow
+        return
+    }
+    if (-not (Test-Path $CLOUD_DIR)) { New-Item -ItemType Directory -Path $CLOUD_DIR -Force | Out-Null }
+
+    # รวมไฟล์ไว้ในโฟลเดอร์ชั่วคราวก่อน zip ให้ได้โครงสร้าง: _data.sql, _manifest.json, secrets\...
+    $staging = Join-Path ([System.IO.Path]::GetTempPath()) "backup_staging_$TIMESTAMP"
+    New-Item -ItemType Directory -Path "$staging\secrets" -Force | Out-Null
+    Copy-Item $dataFile, $manifestFile $staging
+    foreach ($entry in $SECRETS.GetEnumerator()) {
+        if (Test-Path $entry.Value) {
+            Copy-Item $entry.Value "$staging\secrets\$($entry.Key)" -Recurse
+        } else {
+            Write-Host "  ⚠️  ไม่พบ $($entry.Value) — ไม่ได้ใส่ใน zip" -ForegroundColor Yellow
+        }
+    }
+
+    $zipFile = Join-Path $CLOUD_DIR "${TIMESTAMP}_check-products.zip"
+    Compress-Archive -Path "$staging\*" -DestinationPath $zipFile -CompressionLevel Optimal
+    Remove-Item $staging -Recurse -Force
+
+    $sizeMB = [math]::Round((Get-Item $zipFile).Length / 1MB, 1)
+    Write-Host "  → $zipFile ($sizeMB MB)" -ForegroundColor Gray
+
+    $old = @(Get-ChildItem $CLOUD_DIR -Filter "*_check-products.zip" | Sort-Object Name -Descending | Select-Object -Skip $CLOUD_KEEP)
+    if ($old.Count -gt 0) {
+        $old | Remove-Item -Force
+        Write-Host "  🗑️  ลบ zip เก่าบนคลาวด์ (เก็บ $CLOUD_KEEP ชุดล่าสุด): $($old.Count) ไฟล์" -ForegroundColor Gray
+    }
+    Write-Host "✅ วางใน Google Drive แล้ว — โปรแกรม Drive จะอัปโหลดเอง (ดูสถานะที่ไอคอน Drive ใน taskbar)" -ForegroundColor Green
+}
+
+# ย้ายเครื่อง: แตก zip จาก Drive → คืนรหัสลับที่เครื่องนี้ยังไม่มี → คืน path ของ _data.sql
+function Expand-CloudZip([string]$zipFile) {
+    $dest = Join-Path $BACKUP_DIR ([System.IO.Path]::GetFileNameWithoutExtension($zipFile))
+    if (-not (Test-Path $dest)) {
+        New-Item -ItemType Directory -Path $dest -Force | Out-Null
+        Expand-Archive -Path $zipFile -DestinationPath $dest
+    }
+    Write-Host "📦 แตก zip ไว้ที่: $dest" -ForegroundColor Gray
+
+    foreach ($entry in $SECRETS.GetEnumerator()) {
+        $src = Join-Path $dest "secrets\$($entry.Key)"
+        if (-not (Test-Path $src)) { continue }
+        if (Test-Path $entry.Value) {
+            # ไม่ทับของที่มีอยู่ — เครื่องนี้อาจตั้งค่าไว้แล้ว
+            Write-Host "  ⏭️  มี $($entry.Value) อยู่แล้ว — ไม่ทับ (ของใน zip อยู่ที่ $src)" -ForegroundColor Gray
+        } elseif ($DryRun) {
+            Write-Host "  🧪 จะคืน $($entry.Value) (DryRun — ไม่ได้ copy)" -ForegroundColor Gray
+        } else {
+            Copy-Item $src $entry.Value -Recurse
+            Write-Host "  🔑 คืน $($entry.Value)" -ForegroundColor Green
+        }
+    }
+    Write-Host "  ⚠️  .cloudflared\config.yml อ้าง path เต็ม C:\Users\<ชื่อ>\... — ถ้าชื่อผู้ใช้ Windows เปลี่ยน ต้องแก้ credentials-file" -ForegroundColor Yellow
+    Write-Host ""
+
+    return Get-ChildItem $dest -Filter "*_data.sql" | Select-Object -First 1 -ExpandProperty FullName
 }
 
 function Do-List {
@@ -195,6 +279,7 @@ function Do-Restore {
 
     if ($RestoreFile) {
         $dataFile = (Resolve-Path $RestoreFile -ErrorAction SilentlyContinue).Path
+        if ($dataFile -and $dataFile.EndsWith(".zip")) { $dataFile = Expand-CloudZip $dataFile }
     } else {
         $dataFile = Get-ChildItem $BACKUP_DIR -Filter "*_data.sql" -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty FullName
