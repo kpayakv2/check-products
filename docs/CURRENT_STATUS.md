@@ -1,5 +1,5 @@
 # 📊 Current Project Status (Compact Context)
-*Last Updated: 2026-10-21*
+*Last Updated: 2026-11-30*
 
 ## 🎯 Current Focus
 - **งานจริงของระบบ:** รับไฟล์รายการสินค้าใหม่ → เทียบกับสินค้าในสตอก 3,103 รายการ → **เอาเฉพาะตัวที่ยังไม่เคยมี**
@@ -7,14 +7,40 @@
 - ในสตอกเองก็ยังมีของซ้ำอยู่ การเก็บกวาดสตอกจึงป้อนข้อมูลฝึกให้ ML ไปในตัว — สองงานนี้เป็นวงจรเดียวกัน
 - User Workflow: **Import (Wizard) → Dedup → Review (Verify/Recheck) → AI Learns → Better Dedup**
 
-## 📈 ตัวเลขที่วัดได้จริง (2026-08-28)
+## 📈 ตัวเลขที่วัดได้จริง (2026-11-30)
 | ตัวชี้วัด | ค่า |
 |---|---|
-| accuracy การจัดหมวด (top-1 หมวดย่อย) | **72.3%** วัดจาก test set 595 รายการที่กันไว้ |
+| accuracy การจัดหมวด Hybrid 60/40 (top-1 หมวดย่อย) | **82.2%** (`489/595`) วัดจาก test set 595 รายการที่กันไว้ (ขึ้นจาก 72.3% · top-3 **92.3%** · หมวดหลัก **87.4%**) |
 | AI ตรวจซ้ำหมวดเก่าแล้วเห็นตรงกับคน | 79.5% (เหลือให้คนดู 635 รายการ) |
 | ไฟล์สินค้าใหม่ 405 รายการ | มีในสตอกแล้ว 37 / ก้ำกึ่ง 146-147 / **ของใหม่ 221-222** (wizard ขั้นจัดหมวดตอนนี้ทำเฉพาะกลุ่มนี้แล้ว ไม่ทำทั้ง 405) |
 
 > ⚠️ ตัวเลข "72%" ที่เคยอ้างในเอกสารเก่า**ไม่เคยถูกวัดจริง** มาจาก `tests/benchmark_similarity.py` ที่ print ค่า hardcode (ลบไฟล์นั้นแล้ว) ตัวเลขข้างบนมาจาก `tests/integration/test_classification_accuracy.py` ที่วัดของจริง
+
+---
+
+## ✅ Session 29–30 พ.ย. 2569 — Fine-tune โมเดล Embedding ภาษาไทย (Colab 384-dim) & เปิดใช้งานจริงบน Local DB
+
+- **เตรียมข้อมูลแบบ Zero-Leakage (`scripts/prepare_colab_finetune_data.py`):**
+  - แยกชุดจัดหมวดจาก `src/utils/legacy_dataset.py` (`seed=42`): train `2,496` (ตัดชื่อที่ซ้ำกับ test ออก 12 รายการ) / held-out test `595` (ตรงกับ `test_classification_accuracy.py`)
+  - แยกชุด dedup (`ThaiTextProcessor(remove_all_spaces=True)`, ตัด `unsure` และคู่เหมือนหลังตัดช่องว่าง, deduplicate สมมาตร): train `314` คู่ (ซ้ำ 63 / คนละสินค้า 251) / held-out test `91` คู่ยาก (ซ้ำ 20 / คนละสินค้า 71)
+- **ผล Fine-tune บน Google Colab (`sentence-transformers 5.7.0`, `paraphrase-multilingual-MiniLM-L12-v2`, คง `384-dim`):**
+  - **จัดหมวด (Embedding ล้วน — Name-Text, 595 รายการ):** Top-1 หมวดย่อย `22.86% → 83.36%` (+60.50%) · Top-3 `34.62% → 90.42%` · หมวดหลัก `35.46% → 87.39%`
+  - **จัดหมวด (Train-Centroid, 595 รายการ):** Top-1 หมวดย่อย `52.94% → 85.55%` (+32.61%) · Top-3 `69.58% → 91.43%` · หมวดหลัก `66.89% → 90.42%`
+  - **ตรวจซ้ำ (91 คู่ยากที่กฎตัวเลขเงียบ):** ROC-AUC `0.7711 → 0.8106` · mean diff `0.8092 → 0.7009` (Gap `0.1358 → 0.2324`) · F1@0.95 `0.4583 → 0.5490`
+  - เก็บไฟล์ต้นฉบับและ `eval_report.json` ที่ `D:\ไดรฟ์ของฉัน\colab-check-products\models\minilm-thai-products-v1\` และคัดลอกเข้า `model_cache/minilm-thai-products-v1/` (gitignored)
+- **การเชื่อมต่อเข้าโค้ด & ความเข้ากันได้:**
+  - `src/core/advanced_models.py`: รองรับการโหลดโฟลเดอร์โมเดลในเครื่องแบบ `local_files_only=True`
+  - `src/api/dependencies.py`: เพิ่ม `EMBEDDING_MODEL_PATH` พร้อมบังคับตรวจมิติ `384-dim` และ error ทันทีถ้าพาธไม่พบ
+  - `scripts/reembed_taxonomy_nodes.py`: สคริปต์ re-embed หมวดหมู่รองรับโหมด `name` / `name_with_parent` / `keywords` / `centroid` พร้อม backup และ `--revert`
+  - อัปเกรด `.venv` เป็น `sentence-transformers 6.3.0` + `transformers 5.24.1` + `zstandard 0.25.0` (cp314) · `pytest tests/unit/` ผ่าน **188/188**
+- **ผลวัดจริงบนระบบ Hybrid 60/40 (30 พ.ย. — Supabase + FastAPI จริง, กฎ `mined_legacy --source train`, 595 รายการ):**
+  - **Top-1 หมวดย่อย:** `72.3% → 82.2%` (**489/595**, +9.9%)
+  - **Top-3 หมวดย่อย:** `77.1% → 92.3%` (**549/595**, +15.2%)
+  - **Top-1 หมวดหลัก:** `80.3% → 87.4%` (**520/595**, +7.1%)
+  - `tests/integration/test_classification_accuracy.py` ผ่าน **6/6** และปรับ baseline ในเทสต์ขึ้นตามกฎข้อ 6 แล้ว
+- **เปิดใช้งานถาวรในเครื่อง:**
+  - Re-embed `taxonomy_nodes` ทั้ง **134** แถว (`--mode centroid`, สำรองของเดิมไว้ที่ `.scratch/taxonomy_embeddings_backup.json`) และสินค้า `approved` ทั้ง **3,028** แถว (`scripts/reembed_all_products.py`)
+  - คืนกฎ `mined_legacy --source all` (98 หมวด) สำหรับใช้งานจริง และเพิ่ม `EMBEDDING_MODEL_PATH=model_cache/minilm-thai-products-v1` ใน `taxonomy-app/.env.local`
 
 ---
 

@@ -39,7 +39,18 @@ class SentenceTransformerModel(EmbeddingModel):
         self.model_name = model_name
         self.cache_dir = cache_dir
         self.device = device
-        
+
+        local_model_path = Path(model_name)
+        if local_model_path.is_dir():
+            print(f"[Load] Loading local Sentence Transformer directory: {local_model_path}")
+            self.model = SentenceTransformer(
+                str(local_model_path),
+                device=device,
+                local_files_only=True,
+            )
+            print(f"[OK] Model loaded successfully! Dimension: {self.get_dimension()}")
+            return
+
         # Set default local cache directory if not provided
         if cache_dir is None:
             # Point to the project root directory

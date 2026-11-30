@@ -15,12 +15,12 @@ Read `docs/CURRENT_STATUS.md` first — it carries the running session log, the 
 AI-powered Thai product taxonomy management + similarity/dedup matching.
 - **Backend:** Python + FastAPI (embedding provider, 384-dim)
 - **Frontend:** Next.js + Supabase (Edge Functions + pgvector), Tailwind CSS
-- **Algorithm:** Hybrid classification — Keyword 60% + Embedding 40%. Measured top-1 sub-category accuracy: **72.3%** on a 595-item held-out test set (2026-08-26), up from 25.5% at the start of that day. Most of the lift comes from `keyword_rules` rows with `match_type='mined_legacy'`, mined from the legacy labelled data by `scripts/mine_keywords_from_legacy.py` — if accuracy collapses, check those rows still exist
+- **Algorithm:** Hybrid classification — Keyword 60% + Embedding 40%. Measured top-1 sub-category accuracy: **82.2%** (`489/595`) on the held-out test set (2026-11-30; top-3 **92.3%**, main-category **87.4%**), up from 72.3% (2026-08-26) and 25.5% initial baseline. Lift comes from `keyword_rules` (`match_type='mined_legacy'`, `scripts/mine_keywords_from_legacy.py`) + fine-tuned 384-dim `model_cache/minilm-thai-products-v1` (via `EMBEDDING_MODEL_PATH`) + train-centroid `taxonomy_nodes` embeddings
 
 ## Project Constitution (กฎเหล็ก)
 1. **`src/` structure only** — core code lives under `src/`
 2. **Supabase is the single source of truth** — no SQLite / `human_feedback.db` dependency
-3. **384-dim embeddings only** — `paraphrase-multilingual-MiniLM-L12-v2`, column type `vector(384)`
+3. **384-dim embeddings only** — `paraphrase-multilingual-MiniLM-L12-v2` (or fine-tuned 384-dim checkpoints via `EMBEDDING_MODEL_PATH`), column type `vector(384)`
 4. **No Tailwind outside `taxonomy-app/`**
 5. **Test before changing code or DB** — run pytest/jest first, never skip
 6. **Never regress the measured accuracy baseline** — run `tests/integration/test_classification_accuracy.py` before and after any algorithm change. The old "≥72% F1" rule cited `tests/benchmark_similarity.py`, which printed a hardcoded "72%" without classifying anything; it was deleted 2026-08-26 and replaced by that real test. Raise the baselines in the test when an improvement is proven
@@ -48,6 +48,7 @@ Configured in `.mcp.json` (ported from the old `.gemini/settings.json`, minus se
 - **postgres** — direct query access to the local Supabase Postgres DB (`127.0.0.1:54325`). Use for real DB inspection instead of guessing schema.
 - **socraticode** — codebase impact/symbol/search tools (`codebase_impact`, `codebase_symbol`, `codebase_search`, `codebase_graph_circular`). Use before editing any shared function/module to see blast radius and callers.
 - **sequential-thinking** — structured multi-step reasoning for complex logic (e.g. changes to the hybrid classification algorithm).
+- **Google Colab (`colab-mcp`)** — global Antigravity MCP (`~/.gemini/config/mcp_config.json`) for GPU fine-tuning & batch OCR via Drive bridge `D:\ไดรฟ์ของฉัน\colab-check-products\`. Check Compute Units before GPU runs, keep `384-dim` & zero test-set leakage, and never commit `.ipynb`/datasets/weights — see [`.agents/rules/rules-google-colab.md`](.agents/rules/rules-google-colab.md).
 
 Not ported: `filesystem` (redundant with Read/Edit/Write/Glob), `puppeteer` (redundant — this repo already has Playwright configured in `taxonomy-app/e2e/`), `domscribe` (unclear purpose, skipped). Also removed 2026-09-06: `memory`, a knowledge-graph MCP server — it wrote 0 bytes in the 2.5 weeks since it was added, fully redundant with Claude Code's own auto-memory which was already active. See [CONTEXT.md](CONTEXT.md) for how Memory (Personal vs Team) actually works in this repo.
 
@@ -143,7 +144,7 @@ This repo already has Playwright configured (`taxonomy-app/e2e/*.spec.ts`). Afte
 | `.agents` | `rules/` and `skills/` read live by Antigravity IDE; `workflows/` is reference-only (GEMINI CLI predecessor, deprecated by Antigravity itself in favor of skills) |
 
 ## Reference: Original Agent Config
-- `.agents/rules/` — rules-ai-agent (`always_on`), rules-supabase, rules-thai-product, rules-git-hygiene, rules-windows, rules-antigravity, rules-legacy-data (all `model_decision`). Antigravity loads them by the `trigger:` frontmatter field; Claude Code only reads them through links from this file. Each opens by naming the section of this file it details — this file wins any conflict
+- `.agents/rules/` — rules-ai-agent (`always_on`), rules-supabase, rules-thai-product, rules-git-hygiene, rules-windows, rules-antigravity, rules-legacy-data, rules-google-colab (all `model_decision`). Antigravity loads them by the `trigger:` frontmatter field; Claude Code only reads them through links from this file. Each opens by naming the section of this file it details — this file wins any conflict
 - `.agents/skills/` — 15 skills, read live by Antigravity IDE, and the only copy committed to git for 11 of them. Those 11 are marketplace skills installed via `npx skills add` (tracked in `skills-lock.json`), symlinked from `.claude/skills/` for Claude Code — `.agents/skills/` is the real files. The symlinks aren't committed (`.gitignore`'d): this checkout has `core.symlinks=false`, so `git add` would store a dereferenced copy instead of a symlink, silently reintroducing the duplication this section used to have — run `npx skills update` after cloning to (re)materialize them. The other 4 skills are project-specific and hand-written: `thai-taxonomy-expert`, `data-cleaner`, `pgvector-semantic-search`, `vercel-react-best-practices` — plain-copied (not symlinked, both copies committed) into `.claude/skills/` too so Claude Code can use them; edit both copies if you change one (see [ticket 06](.scratch/rules-workflows-memory-conflicts/issues/06-duplicate-skills.md))
 - `.agents/workflows/` — smart_impact_workflow, workflow-new-feature, workflow-analyze-db, workflow-antigravity-verification
 - `.agents/memory/` — logged bugs/lessons (bug_numpy_feature_names, dedup_refactor_lessons)

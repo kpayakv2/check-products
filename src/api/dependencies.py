@@ -152,18 +152,56 @@ def create_job_id() -> str:
     return str(uuid.uuid4())
 
 
+DEFAULT_EMBEDDING_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
+EXPECTED_EMBEDDING_DIM = 384
+
+
+def resolve_embedding_model_name() -> str:
+    """Resolve the active embedding model name or local fine-tuned directory.
+
+    Reads `EMBEDDING_MODEL_PATH` from the environment (loading `taxonomy-app/.env.local`
+    when available). Relative paths are resolved against the repository root. Missing
+    explicit paths raise `FileNotFoundError` instead of silently falling back.
+    """
+    try:
+        from dotenv import load_dotenv
+
+        env_path = Path(__file__).resolve().parents[2] / "taxonomy-app" / ".env.local"
+        if env_path.exists():
+            load_dotenv(env_path, override=False)
+    except ImportError:
+        pass
+
+    configured = os.environ.get("EMBEDDING_MODEL_PATH", "").strip()
+    if not configured:
+        return DEFAULT_EMBEDDING_MODEL
+
+    candidate = Path(configured)
+    if not candidate.is_absolute():
+        candidate = Path(__file__).resolve().parents[2] / candidate
+    if not candidate.exists():
+        raise FileNotFoundError(
+            f"EMBEDDING_MODEL_PATH does not exist: {candidate}"
+        )
+    return str(candidate)
+
+
 def initialize_embedding_model():
-    """Initialize the sentence transformer model (paraphrase-multilingual-MiniLM-L12-v2)."""
+    """Initialize the 384-dim sentence transformer model."""
     if app_state["embedding_model"] is None:
-        print("[MODEL] Loading Sentence Transformer model (384-dim)...")
+        model_name = resolve_embedding_model_name()
+        print(f"[MODEL] Loading Sentence Transformer model ({EXPECTED_EMBEDDING_DIM}-dim): {model_name}")
         try:
-            model = SentenceTransformerModel(
-                model_name="paraphrase-multilingual-MiniLM-L12-v2"
-            )
+            model = SentenceTransformerModel(model_name=model_name)
+            dim = model.get_dimension()
+            if dim != EXPECTED_EMBEDDING_DIM:
+                raise ValueError(
+                    f"Expected {EXPECTED_EMBEDDING_DIM}-dim embedding model, got {dim}"
+                )
             app_state["embedding_model"] = model
-            print(f"[MODEL] Model loaded! Dimension: {model.get_dimension()}")
+            print(f"[MODEL] Model loaded! Dimension: {dim}")
         except Exception as e:
             print(f"[MODEL] Failed to load model: {e}")
             raise
-    
+
     return app_state["embedding_model"]
