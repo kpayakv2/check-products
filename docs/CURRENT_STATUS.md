@@ -700,6 +700,7 @@ migration ที่ apply ลง local DB แล้วและ commit แล้
 
 ## 🚧 In Progress / ยังไม่ได้ทำ
 - [ ] **ทดสอบ E2E:** `pytest tests/integration/test_ml_e2e.py -v` (ต้องการ FastAPI server รันอยู่)
+- [ ] **ให้โมเดลภาษาตัวใหญ่บน Colab ช่วยตัดสินคู่ก้ำกึ่ง** (เปิด 30 พ.ย.) — ขั้นแรกวัดกับ 91 คู่ยากก่อน ผ่านเมื่อ F1 > 0.549 และกลุ่มที่มั่นใจถูก ≥95% · ก่อนใช้จริงต้องตกลงว่าส่งข้อมูลอะไรขึ้น Google ได้ → [ตั๋ว 04](../.scratch/dedup-evidence-and-ml-filter/issues/04-llm-judge-ambiguous-pairs-colab.md)
 
 ---
 

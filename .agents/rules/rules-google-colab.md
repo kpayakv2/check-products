@@ -36,7 +36,9 @@ trigger: model_decision
 ---
 
 ## 4. การเชื่อมต่อ `colab-mcp` และปัญหาที่พบบ่อย
-- `colab-mcp` ตั้งค่าไว้แบบ global ใน Antigravity (`~/.gemini/config/mcp_config.json` ผ่าน `uvx git+https://github.com/googlecolab/colab-mcp`) ไม่ได้อยู่ใน `.mcp.json` ของรีโป
+- `colab-mcp` ตั้งค่าไว้ระดับผู้ใช้ ไม่ได้อยู่ใน `.mcp.json` ของรีโป — ทั้งสองเครื่องมือรันคำสั่งเดียวกัน `uvx git+https://github.com/googlecolab/colab-mcp`:
+  - Antigravity: `~/.gemini/config/mcp_config.json`
+  - Claude Code: `~/.claude.json` (เพิ่ม 30 พ.ย. 2569 ด้วย `claude mcp add --scope user --transport stdio colab-mcp -- uvx git+https://github.com/googlecolab/colab-mcp`) — เซสชันที่เปิดอยู่ก่อนเพิ่มจะไม่เห็นเครื่องมือ ต้องเปิดเซสชันใหม่
 - **`open_colab_browser_connection` เปิดแท็บใหม่เสมอ:** เครื่องมือนี้ไม่เกาะแท็บ Colab ที่ผู้ใช้เปิดไว้ก่อนหน้า แต่จะเปิดหน้าต่างใหม่พร้อม `#mcpProxyToken=...&mcpProxyPort=...` แล้วรอ **60 วินาที** ให้กดอนุญาต — หากคืนค่า `EOF` ให้กด **MCP Servers > Refresh** ใน Antigravity หรือเปิดไฟล์ `.ipynb` จาก Google Drive รันเองโดยตรง
 - **`drive.mount('/content/drive')` timeout (120 วินาที):** ถ้า pop-up ขออนุญาตถูกเบราว์เซอร์บล็อก เซลล์จะ error `mount failed` — ให้ Mount Drive ผ่านแถบซ้าย **Files (📁) > Mount Drive** ก่อนสั่ง **Runtime > Run all**
 
