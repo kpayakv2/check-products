@@ -4,10 +4,13 @@ tests/integration/test_ml_e2e.py
 E2E Test สำหรับ ML Flow ครบวงจร
 
 ทดสอบลำดับ:
-  1. POST /api/v1/learn/retrain → status=success
-  2. GET  /api/v1/learn/status  → is_trained=True, accuracy > 0
-  3. GET  /api/v1/learn/history → มี record ≥ 1
-  4. Stage-2: ML กรองผลออกจาก scan (ถ้ามีข้อมูล)
+  1. GET  /api/v1/learn/status  → is_trained=True, accuracy > 0
+  2. GET  /api/v1/learn/history → มี record ≥ 1
+  3. scan-internal ทำงานครบและคืนตัวเลขสรุป
+
+อ่านอย่างเดียว — ห้ามเรียก POST /learn/retrain จากไฟล์นี้ เพราะเขียนทับโมเดลที่ใช้งานจริง
+(model_cache/feedback_model.joblib) และเพิ่มแถวใน ml_training_history ทุกครั้งที่รัน pytest
+การเทรนทดสอบที่ tests/unit/test_learn_retrain_route.py (DB จำลอง + tmp_path) — ตั๋ว 02
 
 ต้องการ: FastAPI server รันอยู่ที่ 127.0.0.1:8000
          และ Supabase มีข้อมูล similarity_matches (reviewed=True) ≥ 10 รายการ
@@ -40,46 +43,6 @@ def api_base():
             if attempt < 2:
                 time.sleep(5)  # รอ 5 วิ แล้วลองใหม่
     pytest.skip(f"FastAPI server ไม่ตอบสนองหลัง 3 ครั้ง ({BASE_URL}): {last_error}")
-
-
-# ──────────────────────────────────────────────
-# Test 1: Retrain
-# ──────────────────────────────────────────────
-
-class TestMLRetrain:
-    """ทดสอบ POST /api/v1/learn/retrain"""
-
-    def test_retrain_returns_200(self, api_base):
-        """retrain ต้องตอบกลับ HTTP 200 หรือ 400 (ถ้าข้อมูลไม่พอ)"""
-        r = requests.post(f"{api_base}/api/v1/learn/retrain", timeout=API_TIMEOUT)
-        assert r.status_code in (200, 400), (
-            f"Unexpected status {r.status_code}: {r.text[:200]}"
-        )
-
-    def test_retrain_success_has_training_result(self, api_base):
-        """ถ้าสำเร็จ ต้องมี field 'data' พร้อม accuracy"""
-        r = requests.post(f"{api_base}/api/v1/learn/retrain", timeout=API_TIMEOUT)
-        if r.status_code == 400:
-            # ข้อมูลไม่พอ — skip แต่ไม่ fail
-            body = r.json()
-            pytest.skip(f"ข้อมูลไม่เพียงพอสำหรับเทรน: {body.get('detail', '')}")
-
-        body = r.json()
-        assert body.get("status") == "success", f"status ไม่ใช่ success: {body}"
-        data = body.get("data", {})
-        assert "test_accuracy" in data, f"ไม่มี test_accuracy ใน response: {data}"
-        assert 0.0 <= data["test_accuracy"] <= 1.0, (
-            f"test_accuracy={data['test_accuracy']} นอกช่วง [0,1]"
-        )
-
-    def test_retrain_accuracy_above_zero(self, api_base):
-        """accuracy ต้องมากกว่า 0"""
-        r = requests.post(f"{api_base}/api/v1/learn/retrain", timeout=API_TIMEOUT)
-        if r.status_code == 400:
-            pytest.skip("ข้อมูลไม่เพียงพอ")
-        body = r.json()
-        data = body.get("data", {})
-        assert data.get("test_accuracy", 0) > 0, "accuracy เป็น 0 — โมเดลเทรนไม่ได้"
 
 
 # ──────────────────────────────────────────────
@@ -151,31 +114,9 @@ class TestMLHistory:
         for field in required_fields:
             assert field in session, f"session ไม่มี field '{field}': {session.keys()}"
 
-    def test_history_after_retrain_increases(self, api_base):
-        """หลัง retrain ต้องมีประวัติเพิ่มขึ้น"""
-        # ดึงจำนวนก่อน
-        r_before = requests.get(f"{api_base}/api/v1/learn/history", timeout=10)
-        count_before = r_before.json().get("total", 0)
-
-        # Retrain
-        r_train = requests.post(f"{api_base}/api/v1/learn/retrain", timeout=API_TIMEOUT)
-        if r_train.status_code == 400:
-            pytest.skip("ข้อมูลไม่พอสำหรับเทรน")
-
-        # รอเล็กน้อยให้ DB commit
-        time.sleep(1)
-
-        # ดึงจำนวนหลัง
-        r_after = requests.get(f"{api_base}/api/v1/learn/history", timeout=10)
-        count_after = r_after.json().get("total", 0)
-
-        assert count_after >= count_before, (
-            f"หลัง retrain ประวัติไม่เพิ่มขึ้น (before={count_before}, after={count_after})"
-        )
-
 
 # ──────────────────────────────────────────────
-# Test 4: Stage-2 ML Inference (Internal Scan)
+# Test 3: Internal Scan (อ่านอย่างเดียว)
 # ──────────────────────────────────────────────
 
 class TestStage2MLInference:
@@ -249,6 +190,7 @@ class TestStage2MLInference:
         assert result is not None, f"No result found in task body: {body}"
         
         # ScanInternalResponse fields: total_scanned, pairs_found, results, processing_time
-        for field in ["total_scanned", "pairs_found", "results"]:
+        for field in ["total_scanned", "candidates_found", "skipped_resolved",
+                      "ml_different_count", "pairs_found", "results"]:
             assert field in result, f"Response result ไม่มี field '{field}': {list(result.keys())}"
         assert isinstance(result["results"], list), "results ต้องเป็น list"

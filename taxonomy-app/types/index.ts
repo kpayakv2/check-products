@@ -373,6 +373,8 @@ export type FileDeduplicationResponse = components['schemas']['FileDeduplication
 export type ScanInternalRequest = components['schemas']['ScanInternalRequest']
 export type ScanStartResponse = components['schemas']['ScanStartResponse']
 export type ScanTaskStatusResponse = components['schemas']['ScanTaskStatusResponse']
+export type ScanInternalResponse = components['schemas']['ScanInternalResponse']
+export type InternalDuplicatePair = components['schemas']['InternalDuplicatePair']
 
 // ==========================================
 // Next.js API Request/Input Contracts

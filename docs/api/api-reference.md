@@ -171,8 +171,11 @@
   "progress": 100,
   "message": "สแกนตรวจสอบเสร็จสิ้นเรียบร้อยแล้ว!",
   "result": {
-    "total_scanned": 3103,
-    "pairs_found": 12,
+    "total_scanned": 3028,
+    "candidates_found": 7866,
+    "skipped_resolved": 6455,
+    "ml_different_count": 1298,
+    "pairs_found": 1411,
     "results": [
       {
         "id_a": "uuid-1",
@@ -196,9 +199,14 @@
   "error": null
 }
 ```
+- `result` เป็น `ScanInternalResponse` (Pydantic) — ชั้นของคิว: `candidates_found` (คะแนน ≥ threshold) → ตัด `skipped_resolved` (คนตัดสินแล้ว หรือกฎตัวเลขว่าคนละสินค้า) → `pairs_found` (เหลือให้คนดู) → ตัดที่ `limit` → `results`
+- **ML ไม่ซ่อนคู่** (ตั๋ว 02, 2026-11-30): คู่ที่ ML เดาว่าคนละชิ้นยังอยู่ใน `results` นับไว้ใน `ml_different_count` และเรียงไว้หลังคู่ที่ ML เดาว่าซ้ำ (ในแต่ละกลุ่มเรียงตาม `similarity` จากมากไปน้อย) เพดาน `limit` จึงตัดคู่พวกนั้นก่อน
+- ตัวเลขในตัวอย่างคือสแกนจริงที่ 0.90 วันที่ 2026-11-30 (embedding `minilm-thai-products-v1`) — ดูตั๋ว 05 เรื่องเกณฑ์
 
 #### `POST /api/v1/match/import-dedup`
 ตรวจจับความซ้ำซ้อนของสินค้านำเข้าเทียบกับฐานข้อมูลสินค้าจริง
+- เทียบสินค้านำเข้าแต่ละตัวกับคู่ที่คล้ายที่สุดอันดับ 1 ในสตอก · คู่ที่คะแนน < `threshold` ไม่ถูกส่งกลับ (= ของใหม่)
+- **ML ไม่ทิ้งคู่เอง** (ตั๋ว 02, 2026-11-30): เดิมคู่ที่ ML เดาว่าคนละชิ้น (มั่นใจ > 0.6) ถูกตัดทิ้ง ทำให้กลายเป็นของใหม่โดยไม่มีคนดู ตอนนี้ส่งกลับทุกคู่ `mlPrediction: "different"` และ `reason` บอกความมั่นใจของ ML · frontend (`classifyDedupBucket`) เป็นคนจัดกลุ่ม
 - **Request Body:**
 ```json
 {

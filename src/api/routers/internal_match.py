@@ -113,7 +113,7 @@ class ScanTaskStatusResponse(BaseModel):
     status: str
     progress: int
     message: str
-    result: Optional[dict] = None
+    result: Optional[ScanInternalResponse] = None
     error: Optional[str] = None
 
 def parse_csv(file_bytes: bytes) -> List[str]:
@@ -222,6 +222,9 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                 "message": "สแกนเสร็จสิ้น (คลังสินค้ามีรายการน้อยกว่า 2 รายการ)",
                 "result": {
                     "total_scanned": len(all_products),
+                    "candidates_found": 0,
+                    "skipped_resolved": 0,
+                    "ml_different_count": 0,
                     "pairs_found": 0,
                     "results": [],
                     "processing_time": round(time.time() - start_time, 3),
@@ -268,22 +271,24 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
         duplicate_pairs = []
         fallback_active = False
         system_warnings = []
-        
+
+        # คัดคู่ที่คนหรือกฎตัดสินไปแล้วออกครั้งเดียว ก่อนแยกทาง ML / ระบบสำรอง
+        open_candidates = []
+        for idx in range(len(i_indices)):
+            i, j = int(i_indices[idx]), int(j_indices[idx])
+            if is_pair_resolved(tuple(sorted([ids[i], ids[j]])), reviewed_pairs, names[i], names[j]):
+                continue
+            open_candidates.append((i, j, float(similarity_matrix[i, j])))
+        skipped_resolved = len(i_indices) - len(open_candidates)
+
         # --- STAGE 2: Batch ML Inference ---
-        if ml_system and ml_system.model.is_trained and len(i_indices) > 0:
+        if ml_system and ml_system.model.is_trained and open_candidates:
             try:
                 cleaned_names_ml = [ml_system.text_processor.process(name) for name in names]
                 comparisons = []
-                candidate_indices = []
-                
-                for idx in range(len(i_indices)):
-                    i, j = int(i_indices[idx]), int(j_indices[idx])
-                    sim = float(similarity_matrix[i, j])
-                    
-                    pair_key = tuple(sorted([ids[i], ids[j]]))
-                    if is_pair_resolved(pair_key, reviewed_pairs, names[i], names[j]):
-                        continue
-                        
+                candidate_indices = open_candidates
+
+                for i, j, sim in open_candidates:
                     comp = ProductComparison(
                         id="inference",
                         product1=names[i],
@@ -295,8 +300,7 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                         ml_prediction=FeedbackType.SIMILAR
                     )
                     comparisons.append(comp)
-                    candidate_indices.append((i, j, sim))
-                    
+
                 if comparisons:
                     # Extract features for all comparisons in one vectorized call
                     X = ml_system.model.feature_extractor.extract_features(comparisons)
@@ -337,15 +341,9 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                 logger.exception("Batch ML Inference failed. Falling back to non-ML scan.")
                 fallback_active = True
                 system_warnings.append(f"ระบบ AI ขัดข้อง: {str(e)}")
-                # Fallback in case batch ML prediction fails: process without ML filtering
-                for idx in range(len(i_indices)):
-                    i, j = int(i_indices[idx]), int(j_indices[idx])
-                    sim = float(similarity_matrix[i, j])
-                    
-                    pair_key = tuple(sorted([ids[i], ids[j]]))
-                    if is_pair_resolved(pair_key, reviewed_pairs, names[i], names[j]):
-                        continue
-                        
+                # Fallback in case batch ML prediction fails: process without ML labels
+                duplicate_pairs = []
+                for i, j, sim in open_candidates:
                     cat_a = category_mapping.get(cat_ids[i], "Unmapped")
                     cat_b = category_mapping.get(cat_ids[j], "Unmapped")
                     
@@ -371,14 +369,7 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
             # Non-ML fallback / model not trained
             fallback_active = True
             system_warnings.append("AI Model ยังไม่พร้อมใช้งาน กำลังใช้ระบบสำรอง (Cosine Similarity)")
-            for idx in range(len(i_indices)):
-                i, j = int(i_indices[idx]), int(j_indices[idx])
-                sim = float(similarity_matrix[i, j])
-                
-                pair_key = tuple(sorted([ids[i], ids[j]]))
-                if is_pair_resolved(pair_key, reviewed_pairs, names[i], names[j]):
-                    continue
-                    
+            for i, j, sim in open_candidates:
                 cat_a = category_mapping.get(cat_ids[i], "Unmapped")
                 cat_b = category_mapping.get(cat_ids[j], "Unmapped")
                 
@@ -401,17 +392,21 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                     "reason": reason_str
                 })
             
-        # Sort pairs by similarity descending
-        duplicate_pairs.sort(key=lambda x: x["similarity"], reverse=True)
+        # ML ไม่ซ่อนคู่จากคน (ตั๋ว 02) แต่คู่ที่ ML เดาว่าคนละชิ้นไปอยู่ท้าย
+        # เพดานจึงตัดคู่พวกนั้นก่อน และ pairs_found บอกว่าตัดไปเท่าไร
+        duplicate_pairs.sort(key=lambda x: (x["ml_prediction"] == "different", -x["similarity"]))
         results = duplicate_pairs[:limit]
         processing_time = time.time() - start_time
-        
+
         SCAN_TASKS[task_id] = {
             "status": "completed",
             "progress": 100,
             "message": "สแกนตรวจสอบเสร็จสิ้นเรียบร้อยแล้ว!",
             "result": {
                 "total_scanned": len(all_products),
+                "candidates_found": len(i_indices),
+                "skipped_resolved": skipped_resolved,
+                "ml_different_count": sum(p["ml_prediction"] == "different" for p in duplicate_pairs),
                 "pairs_found": len(duplicate_pairs),
                 "results": results,
                 "processing_time": round(processing_time, 3),
@@ -786,15 +781,14 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
                 for idx, (i, j, sim) in enumerate(candidates):
                     pred_label = predicted_labels[idx]
                     conf = float(max(probabilities[idx]))
-                    
-                    # If ML says they are different, don't flag as duplicate
-                    if pred_label == FeedbackType.DIFFERENT.value and conf > 0.6:
-                        continue
-                        
+
+                    # ML ไม่ทิ้งคู่เองอีก (ตั๋ว 02) — คู่ที่ ML เดาว่าคนละชิ้นยังส่งต่อให้
+                    # classifyDedupBucket ซึ่งใช้กฎตัวเลขตัดสิน หรือไม่ก็ส่งให้คน
                     matched = is_match_label(pred_label)
                     confidence = float(min(0.95, sim + 0.1)) if matched else float(sim)
                     ml_pred = "similar" if matched else "different"
-                    
+                    ml_guess = "อาจซ้ำกัน" if matched else "อาจแตกต่าง"
+
                     matches.append(ProductMatchResult(
                         id=f"review_{i + 1}",
                         newProduct=input_products[i],
@@ -805,10 +799,11 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
                         confidence=round(confidence, 4),
                         mlPrediction=ml_pred,
                         status="pending",
-                        reason=f"ความคล้าย {sim*100:.1f}% - {'อาจซ้ำกัน' if ml_pred == 'similar' else 'อาจแตกต่าง'}"
+                        reason=f"ความคล้าย {sim*100:.1f}% - ML เดาว่า{ml_guess} (มั่นใจ {conf*100:.0f}%)"
                     ))
             except Exception as ml_err:
                 logger.exception(f"ML inference failed in batch import deduplication: {ml_err}")
+                matches = []
                 # Fallback to rules if ML fails
                 for i, j, sim in candidates:
                     confidence = float(min(0.95, sim + 0.1))

@@ -17,7 +17,7 @@ import {
 import { motion } from 'framer-motion'
 import { toast } from 'react-hot-toast'
 import { FOCUS_RING } from '@/components/ui/Modal'
-import type { SimilarityResolveInput } from '@/types'
+import type { SimilarityResolveInput, InternalDuplicatePair, ScanInternalResponse } from '@/types'
 
 interface WorkflowStep {
   id: number
@@ -27,22 +27,7 @@ interface WorkflowStep {
   count?: number
 }
 
-interface InternalPair {
-  id_a: string
-  name_a: string
-  sku_a: string
-  category_a: string
-  category_id_a: string
-  id_b: string
-  name_b: string
-  sku_b: string
-  category_b: string
-  category_id_b: string
-  similarity: number
-  ml_prediction?: string
-  confidence?: number
-  reason?: string
-}
+type InternalPair = InternalDuplicatePair
 
 export default function DeduplicationTab({ onComplete }: { onComplete?: () => void }) {
   // Common states
@@ -63,21 +48,18 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
   const [scanLimit, setScanLimit] = useState(100)
   const [internalCurrentIndex, setInternalCurrentIndex] = useState(0)
   const [resolvedCount, setResolvedCount] = useState({ merged: 0, kept: 0 })
+  const [scanSummary, setScanSummary] = useState<ScanInternalResponse | null>(null)
 
+  // ML ไม่ซ่อนคู่จากคน (ตั๋ว 02) — เคยซ่อน 216 จาก 250 คู่ รวมของซ้ำที่คนยืนยันแล้ว
+  // คู่ที่ ML เดาว่าคนละชิ้นยังอยู่ในคิว แค่ติดป้ายและ backend เรียงไว้ท้าย
   const startAudit = useCallback(() => {
-    const toAudit = internalPairs.filter(pair => {
-      // กรองคู่ออกถ้า ML มั่นใจว่าเป็นคนละชิ้น (different และ confidence > 0.6)
-      const isDifferentAndConfident = pair.ml_prediction === 'different' && (pair.confidence || 0) > 0.6;
-      return !isDifferentAndConfident;
-    });
-    setAuditList(toAudit);
+    setAuditList(internalPairs);
     setInternalCurrentIndex(0);
-    
-    if (toAudit.length > 0) {
+
+    if (internalPairs.length > 0) {
       setCurrentStep(4);
-      toast.success(`เริ่มต้นสะสางข้อมูลซ้ำจำนวน ${toAudit.length} คู่ (ข้ามคู่ที่ปลอดภัยไปแล้ว)`);
+      toast.success(`เริ่มต้นสะสางข้อมูลซ้ำจำนวน ${internalPairs.length} คู่`);
     } else {
-      toast.success("ยอดเยี่ยม! โมเดล ML ประเมินว่าสินค้าทุกคู่ปลอดภัย ไม่มีความซ้ำซ้อนแฝง");
       setCurrentStep(5);
     }
   }, [internalPairs]);
@@ -102,7 +84,10 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
     }
   }, [])
 
-  const scanInternalCatalog = useCallback(async () => {
+  const scanInternalCatalog = useCallback(async (limitOverride?: number) => {
+    const limit = limitOverride ?? scanLimit
+    if (limitOverride !== undefined) setScanLimit(limitOverride)
+    setScanSummary(null)
     setLoading(true)
     setError(null)
     setCurrentStep(2)
@@ -124,7 +109,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           threshold: scanThreshold,
-          limit: scanLimit
+          limit
         })
       })
 
@@ -154,7 +139,8 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
               clearInterval(pollingIntervalRef.current)
               pollingIntervalRef.current = null
             }
-            const data = statusData.result
+            const data: ScanInternalResponse = statusData.result
+            setScanSummary(data)
             setTotalScanned(data.total_scanned)
             setInternalPairs(data.results || [])
             
@@ -236,8 +222,9 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
         id_b: pair.id_b,
         keep_id: keepId,
         similarity: pair.similarity,
-        ml_prediction: pair.ml_prediction,
-        confidence: pair.confidence
+        // pydantic ส่ง null ได้ แต่ route resolve รับแค่ค่าที่มีหรือไม่ส่งเลย
+        ml_prediction: pair.ml_prediction ?? undefined,
+        confidence: pair.confidence ?? undefined
       }
       const response = await fetch('/api/similarity/resolve', {
         method: 'POST',
@@ -457,7 +444,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
 
                     <button 
                       type="button"
-                      onClick={scanInternalCatalog} 
+                      onClick={() => scanInternalCatalog()}
                       className={`btn-premium w-full max-w-sm px-16 py-6 text-lg group h-auto mb-4 ${FOCUS_RING}`}
                     >
                        <Zap className="w-5 h-5 mr-3 motion-safe:group-hover:animate-bounce" aria-hidden="true" />
@@ -606,11 +593,34 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                    </div>
                 </div>
 
+                {/* ทุกชั้นของคิว — ไม่มีอะไรหายไปเงียบๆ (ตั๋ว 02) */}
+                {scanSummary && (
+                   <div className="premium-card p-6 bg-white border-slate-100 space-y-3" role="status">
+                      <p className="text-base font-black text-slate-800 thai-text">
+                         แสดง {internalPairs.length.toLocaleString()} จาก {scanSummary.pairs_found.toLocaleString()} คู่
+                      </p>
+                      <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-700 thai-text">
+                         <li>ถึงเกณฑ์ {scanSummary.candidates_found.toLocaleString()} คู่</li>
+                         <li>คนหรือกฎตัดสินแล้ว {scanSummary.skipped_resolved.toLocaleString()} คู่ (ไม่ต้องดูซ้ำ)</li>
+                         <li>ML เดาว่าคนละชิ้น {scanSummary.ml_different_count.toLocaleString()} คู่ (ยังให้คนตรวจ เรียงไว้ท้าย)</li>
+                      </ul>
+                      {scanSummary.pairs_found > internalPairs.length && (
+                         <button
+                            type="button"
+                            onClick={() => scanInternalCatalog(scanSummary.pairs_found)}
+                            className={`px-6 py-3 rounded-2xl font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors thai-text text-sm ${FOCUS_RING}`}
+                         >
+                            สแกนใหม่ให้ครบ {scanSummary.pairs_found.toLocaleString()} คู่
+                         </button>
+                      )}
+                   </div>
+                )}
+
                 {/* Table of Duplicates */}
                 <div className="premium-card p-0 overflow-hidden bg-white border-slate-100 shadow-xl">
                    <div className="px-8 py-5 bg-slate-900 border-b border-slate-800 flex justify-between items-center">
                       <span className="text-sm font-black text-white uppercase tracking-wider thai-text">ตารางสรุปคู่ซ้ำจากการตรวจของระบบ (Algorithm Output)</span>
-                      <span className="text-xs font-medium text-slate-300 uppercase">กรองความถูกต้องด้วย ML Classifier</span>
+                      <span className="text-xs font-medium text-slate-300 thai-text">ML ติดป้ายเท่านั้น ไม่ซ่อนคู่</span>
                    </div>
                    <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse">

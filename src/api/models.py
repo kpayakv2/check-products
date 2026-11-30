@@ -152,6 +152,11 @@ class InternalDuplicatePair(BaseModel):
 class ScanInternalResponse(BaseModel):
     """Response containing duplicate pairs found within the database."""
     total_scanned: int
+    # ชั้นของคิว (ตั๋ว 02): ถึงเกณฑ์คะแนน → ตัดคู่ที่คน/กฎตัดสินแล้ว → pairs_found → ตัดที่เพดาน → results
+    candidates_found: int = 0
+    skipped_resolved: int = 0
+    # ML เดาว่าคนละชิ้น — ยังอยู่ในคิว แค่ติดป้ายและเรียงท้าย ไม่ซ่อน
+    ml_different_count: int = 0
     pairs_found: int
     results: List[InternalDuplicatePair]
     processing_time: float

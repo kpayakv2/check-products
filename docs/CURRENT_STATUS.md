@@ -18,6 +18,20 @@
 
 ---
 
+## ✅ Session 30 พ.ย. 2569 (รอบสอง) — ปิดตั๋ว 02: ML ไม่ซ่อนคู่สินค้าจากคนอีก
+
+ตัดสินผ่าน grilling 7 ข้อ (บันทึกท้าย [ตั๋ว 02](../.scratch/dedup-evidence-and-ml-filter/issues/02-ml-filter-hides-duplicates.md)) แล้วทำครบ:
+- **หน้าตรวจซ้ำ:** เลิกซ่อนคู่ที่ ML เดาว่าคนละชิ้น (เดิมซ่อน 216/250 รวมของซ้ำที่คนยืนยันแล้ว) — ติดป้ายและเรียงท้ายแทน · กล่องสรุป "แสดง N จาก M คู่" + ปุ่มสแกนใหม่ให้ครบ + จำนวนแต่ละชั้นของคิว
+- **ขั้นนำเข้า:** `/import-dedup` เลิกทิ้งคู่ที่ ML ว่าต่าง (เคยกลายเป็น "ของใหม่" โดยไม่มีคนดู) ส่งต่อให้ `classifyDedupBucket` · `/file-dedup` ไม่แตะ → ตั๋ว 07
+- **เทสต์ไม่แตะโมเดลจริงอีก:** `test_ml_e2e.py` เคยยิง `POST /learn/retrain` 4 ครั้งต่อรอบ ทับ `model_cache/feedback_model.joblib` — ย้ายเป็น unit test (DB จำลอง + `tmp_path`) พร้อมเทสต์กันไม่ให้กลับมา
+- **Type:** `ScanTaskStatusResponse.result` เป็น `ScanInternalResponse` · หน้าจอใช้ `InternalDuplicatePair` จาก `types/` · regenerate เฉพาะ `fastapi.types.ts`
+- **ตรวจ:** pytest ทั้งชุด **225 passed** / 7 skipped (FastAPI จริง, `feedback_model.joblib` ไม่เปลี่ยน) · jest **311 passed** (+4 suite เดิมที่ล้มเพราะ `.env.local`) · tsc เหลือ 2 error เดิม · Playwright `e2e/dedup-scan.spec.ts` **3/3** (อ่านอย่างเดียว, 375px ไม่มีแถบเลื่อน, console ไม่มี error)
+- ⚠️ **เจอระหว่างตรวจ — embedding ใหม่ทำให้เกณฑ์สแกนเปลี่ยนความหมาย:** ที่ 0.90 เหลือให้คนดู **1,411** คู่ (เดิม 250; หมวดเดียวกัน 1,400) · ที่ 0.95 เหลือ 396 · ผู้ใช้ให้คงคำตัดสินและทำ [ตั๋ว 05](../.scratch/dedup-evidence-and-ml-filter/issues/05-remeasure-score-thresholds.md) ต่อ
+- ⚠️ **`npm run gen:types` ครึ่ง DB พัง:** `npx supabase` ดึง CLI 3.4.0 ซึ่งไม่รับ `[inbucket]` ใน `supabase/config.toml` แล้ว (ต้องเปลี่ยนเป็น `local_smtp`) — ยังไม่แก้ เพราะกระทบ `supabase start` ของ stack ที่รันอยู่
+- ตั๋วใหม่: 05 วัดเกณฑ์ใหม่ (ทำก่อน 04) · 06 เทรน ML ใหม่ด้วยคะแนนจาก embedding ปัจจุบัน · 07 เก็บหรือลบ `/file-dedup`
+
+---
+
 ## ✅ Session 29–30 พ.ย. 2569 — Fine-tune โมเดล Embedding ภาษาไทย (Colab 384-dim) & เปิดใช้งานจริงบน Local DB
 
 - **เตรียมข้อมูลแบบ Zero-Leakage (`scripts/prepare_colab_finetune_data.py`):**
@@ -699,7 +713,8 @@ migration ที่ apply ลง local DB แล้วและ commit แล้
 ---
 
 ## 🚧 In Progress / ยังไม่ได้ทำ
-- [ ] **ทดสอบ E2E:** `pytest tests/integration/test_ml_e2e.py -v` (ต้องการ FastAPI server รันอยู่)
+- [x] **ทดสอบ E2E:** `pytest tests/integration/test_ml_e2e.py -v` — ผ่าน 30 พ.ย. (ตอนนี้อ่านอย่างเดียว ไม่ retrain โมเดลจริงแล้ว)
+- [ ] **วัดเกณฑ์คะแนนตรวจซ้ำใหม่กับ embedding ปัจจุบัน** → [ตั๋ว 05](../.scratch/dedup-evidence-and-ml-filter/issues/05-remeasure-score-thresholds.md) (สแกน 0.90 เหลือ 1,411 คู่)
 - [ ] **ให้โมเดลภาษาตัวใหญ่บน Colab ช่วยตัดสินคู่ก้ำกึ่ง** (เปิด 30 พ.ย.) — ขั้นแรกวัดกับ 91 คู่ยากก่อน ผ่านเมื่อ F1 > 0.549 และกลุ่มที่มั่นใจถูก ≥95% · ก่อนใช้จริงต้องตกลงว่าส่งข้อมูลอะไรขึ้น Google ได้ → [ตั๋ว 04](../.scratch/dedup-evidence-and-ml-filter/issues/04-llm-judge-ambiguous-pairs-colab.md)
 
 ---

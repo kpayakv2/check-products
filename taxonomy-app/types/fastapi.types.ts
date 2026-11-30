@@ -577,6 +577,40 @@ export interface components {
             threshold: number | null;
         };
         /**
+         * InternalDuplicatePair
+         * @description A pair of internally duplicated products.
+         */
+        InternalDuplicatePair: {
+            /** Id A */
+            id_a: string;
+            /** Name A */
+            name_a: string;
+            /** Sku A */
+            sku_a: string;
+            /** Category A */
+            category_a: string;
+            /** Category Id A */
+            category_id_a: string;
+            /** Id B */
+            id_b: string;
+            /** Name B */
+            name_b: string;
+            /** Sku B */
+            sku_b: string;
+            /** Category B */
+            category_b: string;
+            /** Category Id B */
+            category_id_b: string;
+            /** Similarity */
+            similarity: number;
+            /** Ml Prediction */
+            ml_prediction?: string | null;
+            /** Confidence */
+            confidence?: number | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
          * LearnVerifyRequest
          * @description Request for auto-learning from verified product.
          */
@@ -644,6 +678,42 @@ export interface components {
              */
             limit: number | null;
         };
+        /**
+         * ScanInternalResponse
+         * @description Response containing duplicate pairs found within the database.
+         */
+        ScanInternalResponse: {
+            /** Total Scanned */
+            total_scanned: number;
+            /**
+             * Candidates Found
+             * @default 0
+             */
+            candidates_found: number;
+            /**
+             * Skipped Resolved
+             * @default 0
+             */
+            skipped_resolved: number;
+            /**
+             * Ml Different Count
+             * @default 0
+             */
+            ml_different_count: number;
+            /** Pairs Found */
+            pairs_found: number;
+            /** Results */
+            results: components["schemas"]["InternalDuplicatePair"][];
+            /** Processing Time */
+            processing_time: number;
+            /**
+             * Fallback Active
+             * @default false
+             */
+            fallback_active: boolean;
+            /** System Warnings */
+            system_warnings?: string[];
+        };
         /** ScanStartResponse */
         ScanStartResponse: {
             /** Task Id */
@@ -663,10 +733,7 @@ export interface components {
             progress: number;
             /** Message */
             message: string;
-            /** Result */
-            result?: {
-                [key: string]: unknown;
-            } | null;
+            result?: components["schemas"]["ScanInternalResponse"] | null;
             /** Error */
             error?: string | null;
         };
