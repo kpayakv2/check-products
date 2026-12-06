@@ -1,21 +1,23 @@
 from fastapi import APIRouter, HTTPException, BackgroundTasks
 from pydantic import BaseModel
 import time
-import os
-import json
 import logging
+import threading
 import numpy as np
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Tuple
 
 from src.api.models import (
     ScanInternalRequest, ScanInternalResponse, InternalDuplicatePair,
-    FileDeduplicationRequest, FileDeduplicationResponse, ProductMatchResult, FileDeduplicationStats, ImportDeduplicationRequest
+    ProductMatchResult, ImportDeduplicationRequest
 )
-from src.api.dependencies import get_taxonomy_service, get_ml_learning_system, get_supabase_client, initialize_embedding_model
+from src.api.dependencies import (
+    get_taxonomy_service,
+    get_ml_learning_system,
+    get_supabase_client,
+    initialize_dedup_embedding_model,
+)
 from src.services.human_feedback_system import ProductComparison, FeedbackType
 from src.core.product_identity import PairVerdict, classify_pair
-import csv
-import io
 
 # Global in-memory storage for asynchronous scan tasks
 SCAN_TASKS: Dict[str, dict] = {}
@@ -103,6 +105,109 @@ def fetch_all_approved_products(supabase, columns: str, page_size: int = PRODUCT
             break
     return all_products
 
+_DEDUP_EMB_LOCK = threading.Lock()
+_DEDUP_EMB_CACHE: Dict[Tuple[str, str], np.ndarray] = {}
+_DEDUP_EMB_CACHE_MAX = 50_000
+
+
+def _l2_normalize_rows(matrix: np.ndarray) -> np.ndarray:
+    arr = np.asarray(matrix, dtype=np.float32)
+    if arr.size == 0:
+        return arr
+    if arr.ndim == 1:
+        arr = arr.reshape(1, -1)
+    norms = np.linalg.norm(arr, axis=1, keepdims=True)
+    norms[norms == 0] = 1.0
+    return arr / norms
+
+
+def encode_dedup_texts(
+    embedding_model,
+    cleaned_texts: List[str],
+    *,
+    use_cache: bool = True,
+) -> np.ndarray:
+    """Encode cleaned product names for deduplication and return L2-normalized float32 rows.
+
+    Caches per `(model_name, cleaned_text)` in RAM only when `use_cache=True` and the
+    model exposes a non-empty string `model_name` (unit-test mocks without `model_name`
+    bypass the cache cleanly).
+    """
+    if not cleaned_texts:
+        return np.empty((0, 0), dtype=np.float32)
+
+    raw_model_name = getattr(embedding_model, "model_name", None)
+    cache_enabled = use_cache and isinstance(raw_model_name, str) and bool(raw_model_name)
+    if not cache_enabled:
+        return _l2_normalize_rows(embedding_model.encode(cleaned_texts))
+
+    model_key = raw_model_name
+    cached_vecs: List[Optional[np.ndarray]] = [None] * len(cleaned_texts)
+    missing_texts: List[str] = []
+    missing_seen: Dict[str, int] = {}
+
+    with _DEDUP_EMB_LOCK:
+        for idx, text in enumerate(cleaned_texts):
+            vec = _DEDUP_EMB_CACHE.get((model_key, text))
+            if vec is not None:
+                cached_vecs[idx] = vec
+            elif text not in missing_seen:
+                missing_seen[text] = len(missing_texts)
+                missing_texts.append(text)
+
+    if missing_texts:
+        encoded = _l2_normalize_rows(embedding_model.encode(missing_texts))
+        with _DEDUP_EMB_LOCK:
+            if len(_DEDUP_EMB_CACHE) + len(missing_texts) > _DEDUP_EMB_CACHE_MAX:
+                _DEDUP_EMB_CACHE.clear()
+            for m_idx, text in enumerate(missing_texts):
+                _DEDUP_EMB_CACHE[(model_key, text)] = encoded[m_idx]
+
+        for idx, text in enumerate(cleaned_texts):
+            if cached_vecs[idx] is None:
+                cached_vecs[idx] = encoded[missing_seen[text]]
+
+    return np.vstack(cached_vecs).astype(np.float32, copy=False)
+
+
+def select_best_import_candidate(
+    input_name: str,
+    row_scores: np.ndarray,
+    stock_names: List[str],
+    threshold: float,
+    top_k: int = 20,
+) -> Optional[Tuple[int, float]]:
+    """Select the best stock candidate above `threshold` without letting a wrong-SKU argmax veto a true match.
+
+    Inspects the top-K candidates above `threshold` sorted by descending cosine similarity:
+    1. Returns the highest-scoring `PairVerdict.DUPLICATE` candidate if any exists in top-K.
+    2. Otherwise returns the highest-scoring non-`DIFFERENT` candidate (`NEEDS_JUDGMENT`).
+    3. If every candidate in top-K is `PairVerdict.DIFFERENT`, falls back to the top-1 argmax
+       so `annotate_identity` marks it `different` (`'new'`).
+    """
+    above = np.where(row_scores >= threshold)[0]
+    if len(above) == 0:
+        return None
+
+    order = above[np.argsort(-row_scores[above])][:top_k]
+    best_nj: Optional[Tuple[int, float]] = None
+
+    for idx_raw in order:
+        j = int(idx_raw)
+        score = float(row_scores[j])
+        verdict = classify_pair(input_name, stock_names[j])
+        if verdict is PairVerdict.DUPLICATE:
+            return j, score
+        if verdict is not PairVerdict.DIFFERENT and best_nj is None:
+            best_nj = (j, score)
+
+    if best_nj is not None:
+        return best_nj
+
+    top1 = int(order[0])
+    return top1, float(row_scores[top1])
+
+
 class ScanStartResponse(BaseModel):
     task_id: str
     status: str
@@ -115,48 +220,6 @@ class ScanTaskStatusResponse(BaseModel):
     message: str
     result: Optional[ScanInternalResponse] = None
     error: Optional[str] = None
-
-def parse_csv(file_bytes: bytes) -> List[str]:
-    """Parse product names from CSV file bytes dynamically."""
-    try:
-        text = file_bytes.decode('utf-8-sig')
-    except UnicodeDecodeError:
-        text = file_bytes.decode('cp1252', errors='replace')
-        
-    f = io.StringIO(text)
-    reader = csv.reader(f)
-    try:
-        rows = list(reader)
-    except Exception:
-        # Fallback split-line parser in case of parsing errors
-        rows = [line.split(',') for line in text.split('\n') if line.strip()]
-        
-    if not rows:
-        return []
-    
-    header = rows[0]
-    name_col_idx = 0
-    common_names = ["name_th", "name", "title", "product", "product_name", "ชื่อสินค้า", "ชื่อ"]
-    for i, col in enumerate(header):
-        col_clean = col.strip().lower()
-        if col_clean in common_names or any(cn in col_clean for cn in common_names):
-            name_col_idx = i
-            break
-            
-    products = []
-    for row in rows[1:]:
-        if not row:
-            continue
-        if len(row) > name_col_idx:
-            val = row[name_col_idx].strip().replace('"', '')
-            if val:
-                products.append(val)
-        else:
-            val = row[0].strip().replace('"', '') if row else ""
-            if val:
-                products.append(val)
-                
-    return products
 
 
 logger = logging.getLogger(__name__)
@@ -245,19 +308,13 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
         
         cleaned_names = [processor.process(name) for name in names]
         
-        # Generate fresh embeddings using the initialized model
-        embedding_model = initialize_embedding_model()
-        emb_matrix = embedding_model.encode(cleaned_names)
-        emb_matrix = np.array(emb_matrix, dtype=np.float32)
-        
-        # 5. Normalize embeddings for fast Cosine Similarity via dot product
+        # Generate fresh dedup embeddings using the dedicated dedup model
+        embedding_model = initialize_dedup_embedding_model()
+        normalized_emb = encode_dedup_texts(embedding_model, cleaned_names, use_cache=True)
+
+        # 5. Cosine Similarity via dot product on L2-normalized vectors
         SCAN_TASKS[task_id]["message"] = "ปัญญาประดิษฐ์กำลังวิเคราะห์และสแกนกลุ่มสินค้าซ้ำซ้อน..."
         SCAN_TASKS[task_id]["progress"] = 75
-        norms = np.linalg.norm(emb_matrix, axis=1, keepdims=True)
-        norms[norms == 0] = 1.0
-        normalized_emb = emb_matrix / norms
-        
-        # Compute similarity matrix
         similarity_matrix = np.dot(normalized_emb, normalized_emb.T)
         
         # VECTORIZED FILTERING:
@@ -392,9 +449,15 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                     "reason": reason_str
                 })
             
-        # ML ไม่ซ่อนคู่จากคน (ตั๋ว 02) แต่คู่ที่ ML เดาว่าคนละชิ้นไปอยู่ท้าย
-        # เพดานจึงตัดคู่พวกนั้นก่อน และ pairs_found บอกว่าตัดไปเท่าไร
-        duplicate_pairs.sort(key=lambda x: (x["ml_prediction"] == "different", -x["similarity"]))
+        # ตั๋ว 06 (ทางเลือก ค): เลิกเรียงแบบ binary ที่ผลักคู่ ML='different' ลงท้ายคิวเพดาน limit
+        # เรียง DUPLICATE จากกฎตัวเลขขึ้นก่อน แล้วตามด้วยคะแนนความคล้ายจากมากไปน้อย
+        # คำทำนายของ ML แสดงเป็นป้ายข้อมูลเท่านั้น ไม่ดันของซ้ำจริงตกเพดาน limit
+        duplicate_pairs.sort(
+            key=lambda x: (
+                classify_pair(x["name_a"], x["name_b"]) is not PairVerdict.DUPLICATE,
+                -x["similarity"],
+            )
+        )
         results = duplicate_pairs[:limit]
         processing_time = time.time() - start_time
 
@@ -466,288 +529,61 @@ async def get_internal_scan_status(task_id: str):
     )
 
 
-@router.post("/file-dedup", response_model=FileDeduplicationResponse)
-async def deduplicate_files(request: FileDeduplicationRequest):
-    """
-    Deduplicate uploaded CSV product files using hybrid vectorized cosine similarity
-    coupled with ML classification batch inference.
-    """
-    start_time = time.time()
-    try:
-        # 1. Get Supabase client and dependencies
-        supabase = get_supabase_client()
-        if not supabase:
-            raise HTTPException(status_code=503, detail="Supabase connection unavailable")
-            
-        ml_system = get_ml_learning_system()
-        embedding_model = initialize_embedding_model()
-        
-        # 2. Download files from Supabase Storage
-        logger.info(f"Downloading old products file: {request.old_products_path}")
-        try:
-            old_bytes = supabase.storage.from_("uploads").download(request.old_products_path)
-        except Exception as e:
-            logger.exception("Failed to download old products file")
-            raise HTTPException(status_code=404, detail="Failed to download old products file from storage")
-            
-        logger.info(f"Downloading new products file: {request.new_products_path}")
-        try:
-            new_bytes = supabase.storage.from_("uploads").download(request.new_products_path)
-        except Exception as e:
-            logger.exception("Failed to download new products file")
-            raise HTTPException(status_code=404, detail="Failed to download new products file from storage")
-            
-        # 3. Parse products
-        old_products = parse_csv(old_bytes)
-        new_products = parse_csv(new_bytes)
-        
-        logger.info(f"Parsed {len(new_products)} new products vs {len(old_products)} old products.")
-        
-        if not old_products or not new_products:
-            # Empty file handling
-            return FileDeduplicationResponse(
-                success=True,
-                results=[],
-                uniqueProducts=new_products,
-                stats=FileDeduplicationStats(
-                    totalNewProducts=len(new_products),
-                    totalOldProducts=len(old_products),
-                    needsReview=0,
-                    autoApproved=len(new_products),
-                    excludedDuplicates=0,
-                    processingTime=round(time.time() - start_time, 3)
-                ),
-                summary="ไม่มีผลิตภัณฑ์ใหม่หรือผลิตภัณฑ์อ้างอิงให้ประมวลผล"
-            )
-            
-        # 4. Generate Embeddings
-        logger.info("Generating embeddings for file deduplication...")
-        from src.core.fresh_implementations import ThaiTextProcessor
-        processor = ThaiTextProcessor()
-        cleaned_old_products = [processor.process(name) for name in old_products]
-        cleaned_new_products = [processor.process(name) for name in new_products]
-        old_embs = embedding_model.encode(cleaned_old_products)
-        new_embs = embedding_model.encode(cleaned_new_products)
-        
-        # 5. Compute Vector similarity matrix (Cosine)
-        # shape: (N, M)
-        norms_new = np.linalg.norm(new_embs, axis=1, keepdims=True)
-        norms_new[norms_new == 0] = 1.0
-        normalized_new = new_embs / norms_new
-
-        norms_old = np.linalg.norm(old_embs, axis=1, keepdims=True)
-        norms_old[norms_old == 0] = 1.0
-        normalized_old = old_embs / norms_old
-
-        similarity_matrix = np.dot(normalized_new, normalized_old.T)
-        
-        # 6. Find best candidate matches
-        candidates = []
-        unique_products = []
-        
-        for i, new_product in enumerate(new_products):
-            j = int(np.argmax(similarity_matrix[i]))
-            sim = float(similarity_matrix[i, j])
-            
-            if sim >= 0.95:
-                # Highly similar - automatic duplicate, we exclude it from unique products
-                continue
-            elif sim >= request.threshold:
-                candidates.append((i, j, sim))
-            else:
-                unique_products.append(new_product)
-                
-        # 7. Apply ML Inference on candidates
-        matches = []
-        
-        if ml_system and ml_system.model.is_trained and candidates:
-            try:
-                logger.info(f"Running ML inference on {len(candidates)} candidates...")
-                cleaned_new_names = [ml_system.text_processor.process(new_products[i]) for i, _, _ in candidates]
-                cleaned_old_names = [ml_system.text_processor.process(old_products[j]) for _, j, _ in candidates]
-                
-                comparisons = []
-                for idx, (i, j, sim) in enumerate(candidates):
-                    comp = ProductComparison(
-                        id="inference",
-                        product1=new_products[i],
-                        product2=old_products[j],
-                        product1_cleaned=cleaned_new_names[idx],
-                        product2_cleaned=cleaned_old_names[idx],
-                        similarity_score=sim,
-                        confidence_score=0.8,
-                        ml_prediction=FeedbackType.SIMILAR
-                    )
-                    comparisons.append(comp)
-                    
-                X = ml_system.model.feature_extractor.extract_features(comparisons)
-                predictions = ml_system.model.model.predict(X)
-                probabilities = ml_system.model.model.predict_proba(X)
-                predicted_labels = ml_system.model.label_encoder.inverse_transform(predictions)
-                
-                for idx, (i, j, sim) in enumerate(candidates):
-                    pred_label = predicted_labels[idx]
-                    conf = float(max(probabilities[idx]))
-                    
-                    # If ML is confident they are DIFFERENT, treat it as unique and skip listing
-                    if pred_label == FeedbackType.DIFFERENT.value and conf > 0.6:
-                        unique_products.append(new_products[i])
-                        continue
-                        
-                    # Otherwise, add to review zone
-                    # Calculate reasonable confidence
-                    matched = is_match_label(pred_label)
-                    confidence = float(min(0.95, sim + 0.1)) if matched else float(sim)
-                    ml_pred = "similar" if matched else "different"
-                    
-                    matches.append(ProductMatchResult(
-                        id=f"review_{i + 1}",
-                        newProduct=new_products[i],
-                        oldProduct=old_products[j],
-                        similarity=round(sim, 4),
-                        confidence=round(confidence, 4),
-                        mlPrediction=ml_pred,
-                        status="pending",
-                        reason=f"ความคล้าย {sim*100:.1f}% - {'อาจซ้ำกัน' if ml_pred == 'similar' else 'อาจแตกต่าง'}"
-                    ))
-            except Exception as ml_err:
-                logger.exception(f"ML inference failed in file deduplication: {ml_err}")
-                # Fallback to rules if ML fails
-                for i, j, sim in candidates:
-                    confidence = float(min(0.95, sim + 0.1))
-                    ml_pred = "similar" if sim > 0.8 else "different"
-                    matches.append(ProductMatchResult(
-                        id=f"review_{i + 1}",
-                        newProduct=new_products[i],
-                        oldProduct=old_products[j],
-                        similarity=round(sim, 4),
-                        confidence=round(confidence, 4),
-                        mlPrediction=ml_pred,
-                        status="pending",
-                        reason=f"ความคล้าย {sim*100:.1f}% - {'อาจซ้ำกัน' if ml_pred == 'similar' else 'อาจแตกต่าง'}"
-                    ))
-        else:
-            # Fallback when ML Model is not trained / not initialized
-            logger.info("ML system not active or trained. Using default Cosine similarity thresholds.")
-            for i, j, sim in candidates:
-                confidence = float(min(0.95, sim + 0.1))
-                ml_pred = "similar" if sim > 0.8 else "different"
-                matches.append(ProductMatchResult(
-                    id=f"review_{i + 1}",
-                    newProduct=new_products[i],
-                    oldProduct=old_products[j],
-                    similarity=round(sim, 4),
-                    confidence=round(confidence, 4),
-                    mlPrediction=ml_pred,
-                    status="pending",
-                    reason=f"ความคล้าย {sim*100:.1f}% - {'อาจซ้ำกัน' if ml_pred == 'similar' else 'อาจแตกต่าง'}"
-                ))
-                
-        processing_time = time.time() - start_time
-        
-        # Calculate stats
-        total_new = len(new_products)
-        total_old = len(old_products)
-        needs_review = len(matches)
-        auto_approved = len(unique_products)
-        excluded_duplicates = total_new - auto_approved - needs_review
-        
-        stats = FileDeduplicationStats(
-            totalNewProducts=total_new,
-            totalOldProducts=total_old,
-            needsReview=needs_review,
-            autoApproved=auto_approved,
-            excludedDuplicates=excluded_duplicates,
-            processingTime=round(processing_time, 3)
-        )
-        
-        summary = f"จาก {total_new} สินค้าใหม่: {auto_approved} ไม่ซ้ำ, {needs_review} ต้องตรวจสอบ, {excluded_duplicates} ซ้ำมาก (ตัดออก)"
-        
-        return FileDeduplicationResponse(
-            success=True,
-            results=matches,
-            uniqueProducts=unique_products,
-            stats=stats,
-            summary=summary
-        )
-    except Exception as e:
-        logger.exception("File deduplication failed")
-        raise HTTPException(status_code=500, detail="File deduplication failed")
-
-
 @router.post("/import-dedup", response_model=List[ProductMatchResult])
 async def deduplicate_imports(request: ImportDeduplicationRequest):
     """
     Deduplicate a list of imported product names against the existing approved database products
-    using hybrid vectorized cosine similarity coupled with ML classification batch inference.
+    using dedicated dedup embeddings coupled with numeric-identity top-K selection and ML badges.
     """
     try:
         # 1. Get Supabase client and dependencies
         supabase = get_supabase_client()
         if not supabase:
             raise HTTPException(status_code=503, detail="Supabase connection unavailable")
-            
+
         ml_system = get_ml_learning_system()
-        embedding_model = initialize_embedding_model()
-        
+        embedding_model = initialize_dedup_embedding_model()
+
         input_products = request.products
         if not input_products:
             return []
-            
+
         # 2. Fetch approved products from database (แบ่งหน้า — ดู fetch_all_approved_products)
         logger.info("Fetching approved products for import deduplication...")
-        db_products = fetch_all_approved_products(supabase, "id, name_th, embedding, price")
+        db_products = fetch_all_approved_products(supabase, "id, name_th, price")
+        db_products = [p for p in db_products if p.get("name_th")]
         if not db_products:
             return []
-            
-        # 3. Extract database embeddings
-        db_names = [p['name_th'] for p in db_products]
-        db_ids = [p['id'] for p in db_products]
-        
-        db_embs = []
-        valid_indices = []
-        for idx, p in enumerate(db_products):
-            emb = p.get('embedding')
-            if emb:
-                if isinstance(emb, str):
-                    import json
-                    emb = json.loads(emb)
-                db_embs.append(emb)
-                valid_indices.append(idx)
-                
-        if not db_embs:
-            return []
-            
-        db_embs = np.array(db_embs, dtype=np.float32)
-        
-        # 4. Generate Embeddings for input products
-        logger.info(f"Generating embeddings for {len(input_products)} imported products...")
+
+        # 3. Clean both stock names and input names with identical preprocessing (remove_all_spaces=False)
         from src.core.fresh_implementations import ThaiTextProcessor
-        processor = ThaiTextProcessor()
+        processor = ThaiTextProcessor(remove_all_spaces=False)
+
+        db_names = [p["name_th"] for p in db_products]
+        cleaned_db_names = [processor.process(name) for name in db_names]
         cleaned_input_products = [processor.process(name) for name in input_products]
-        input_embs = embedding_model.encode(cleaned_input_products)
-        
-        # 5. Compute Cosine similarity matrix (Cosine)
-        # shapes: input_embs is (N, D), db_embs is (M, D)
-        norms_in = np.linalg.norm(input_embs, axis=1, keepdims=True)
-        norms_in[norms_in == 0] = 1.0
-        normalized_in = input_embs / norms_in
 
-        norms_db = np.linalg.norm(db_embs, axis=1, keepdims=True)
-        norms_db[norms_db == 0] = 1.0
-        normalized_db = db_embs / norms_db
+        # 4. Generate/fetch dedup embeddings (stock cached in RAM, inputs encoded per batch)
+        logger.info(f"Generating dedup embeddings for {len(input_products)} imported products...")
+        normalized_db = encode_dedup_texts(embedding_model, cleaned_db_names, use_cache=True)
+        normalized_in = encode_dedup_texts(embedding_model, cleaned_input_products, use_cache=False)
+        if normalized_db.size == 0 or normalized_in.size == 0:
+            return []
 
+        # 5. Compute Cosine similarity matrix (N x M)
         similarity_matrix = np.dot(normalized_in, normalized_db.T)
-        
-        # 6. Find best candidate matches above threshold
+
+        # 6. Select top-K non-DIFFERENT candidate (preferring DUPLICATE) above threshold
         candidates = []
         for i, input_product in enumerate(input_products):
-            j_valid = int(np.argmax(similarity_matrix[i]))
-            sim = float(similarity_matrix[i, j_valid])
-            
-            if sim >= request.threshold:
-                # Map back to original db_products index
-                j_orig = valid_indices[j_valid]
+            picked = select_best_import_candidate(
+                input_product,
+                similarity_matrix[i],
+                db_names,
+                request.threshold,
+            )
+            if picked is not None:
+                j_orig, sim = picked
                 candidates.append((i, j_orig, sim))
                 
         # 7. Apply ML Inference on candidates
@@ -841,6 +677,8 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
 
         return annotate_identity(matches)
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.exception("Import deduplication failed")
         raise HTTPException(status_code=500, detail="Import deduplication failed")

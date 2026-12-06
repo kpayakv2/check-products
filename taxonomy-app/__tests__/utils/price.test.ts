@@ -110,8 +110,8 @@ describe('classifyDedupBucket', () => {
       expect(classifyDedupBucket(0.5, 'different', 100, 100)).toBe('new')
     })
 
-    it('review zone via mlPrediction=similar below 80% is unaffected by price', () => {
-      expect(classifyDedupBucket(0.78, 'similar', 300, 100, 'needs_judgment')).toBe('review')
+    it('treats below-80% as new even when mlPrediction is similar (ticket 06)', () => {
+      expect(classifyDedupBucket(0.78, 'similar', 300, 100, 'needs_judgment')).toBe('new')
     })
   })
 })

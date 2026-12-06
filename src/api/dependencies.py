@@ -30,7 +30,8 @@ app_state = {
     "jobs": {},  # job_id -> JobStatus
     "config": APIConfig(),
     "pipeline": None,  # Lazy initialization
-    "embedding_model": None,  # Lazy initialization for embeddings
+    "embedding_model": None,  # Lazy initialization for embeddings (classification)
+    "dedup_embedding_model": None,  # Lazy initialization for deduplication embeddings
     "taxonomy_service": None,
     "supabase_client": None,
     "ml_learning_system": None
@@ -153,16 +154,12 @@ def create_job_id() -> str:
 
 
 DEFAULT_EMBEDDING_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
+DEFAULT_DEDUP_EMBEDDING_MODEL = DEFAULT_EMBEDDING_MODEL
 EXPECTED_EMBEDDING_DIM = 384
 
 
-def resolve_embedding_model_name() -> str:
-    """Resolve the active embedding model name or local fine-tuned directory.
-
-    Reads `EMBEDDING_MODEL_PATH` from the environment (loading `taxonomy-app/.env.local`
-    when available). Relative paths are resolved against the repository root. Missing
-    explicit paths raise `FileNotFoundError` instead of silently falling back.
-    """
+def _resolve_model_from_env(env_var: str, default_name: str) -> str:
+    """Resolve an embedding model name or local directory from an env var."""
     try:
         from dotenv import load_dotenv
 
@@ -172,36 +169,74 @@ def resolve_embedding_model_name() -> str:
     except ImportError:
         pass
 
-    configured = os.environ.get("EMBEDDING_MODEL_PATH", "").strip()
+    configured = os.environ.get(env_var, "").strip()
     if not configured:
-        return DEFAULT_EMBEDDING_MODEL
+        return default_name
 
     candidate = Path(configured)
     if not candidate.is_absolute():
         candidate = Path(__file__).resolve().parents[2] / candidate
     if not candidate.exists():
         raise FileNotFoundError(
-            f"EMBEDDING_MODEL_PATH does not exist: {candidate}"
+            f"{env_var} does not exist: {candidate}"
         )
     return str(candidate)
+
+
+def resolve_embedding_model_name() -> str:
+    """Resolve the active embedding model name or local fine-tuned directory.
+
+    Reads `EMBEDDING_MODEL_PATH` from the environment (loading `taxonomy-app/.env.local`
+    when available). Relative paths are resolved against the repository root. Missing
+    explicit paths raise `FileNotFoundError` instead of silently falling back.
+    """
+    return _resolve_model_from_env("EMBEDDING_MODEL_PATH", DEFAULT_EMBEDDING_MODEL)
+
+
+def resolve_dedup_embedding_model_name() -> str:
+    """Resolve the embedding model used for product deduplication.
+
+    Reads `DEDUP_EMBEDDING_MODEL_PATH` from the environment (defaulting to
+    `paraphrase-multilingual-MiniLM-L12-v2` so classification fine-tuning never
+    distorts dedup similarity scores). Relative paths are resolved against the
+    repository root and missing explicit paths raise `FileNotFoundError`.
+    """
+    return _resolve_model_from_env("DEDUP_EMBEDDING_MODEL_PATH", DEFAULT_DEDUP_EMBEDDING_MODEL)
+
+
+def _load_checked_embedding_model(model_name: str, label: str):
+    """Instantiate a SentenceTransformerModel and verify its 384-dim output."""
+    print(f"[MODEL] Loading {label} Sentence Transformer model ({EXPECTED_EMBEDDING_DIM}-dim): {model_name}")
+    try:
+        model = SentenceTransformerModel(model_name=model_name)
+        dim = model.get_dimension()
+        if dim != EXPECTED_EMBEDDING_DIM:
+            raise ValueError(
+                f"Expected {EXPECTED_EMBEDDING_DIM}-dim embedding model, got {dim}"
+            )
+        print(f"[MODEL] {label} model loaded! Dimension: {dim}")
+        return model
+    except Exception as e:
+        print(f"[MODEL] Failed to load {label} model: {e}")
+        raise
 
 
 def initialize_embedding_model():
     """Initialize the 384-dim sentence transformer model."""
     if app_state["embedding_model"] is None:
         model_name = resolve_embedding_model_name()
-        print(f"[MODEL] Loading Sentence Transformer model ({EXPECTED_EMBEDDING_DIM}-dim): {model_name}")
-        try:
-            model = SentenceTransformerModel(model_name=model_name)
-            dim = model.get_dimension()
-            if dim != EXPECTED_EMBEDDING_DIM:
-                raise ValueError(
-                    f"Expected {EXPECTED_EMBEDDING_DIM}-dim embedding model, got {dim}"
-                )
-            app_state["embedding_model"] = model
-            print(f"[MODEL] Model loaded! Dimension: {dim}")
-        except Exception as e:
-            print(f"[MODEL] Failed to load model: {e}")
-            raise
+        app_state["embedding_model"] = _load_checked_embedding_model(model_name, "classification")
 
     return app_state["embedding_model"]
+
+
+def initialize_dedup_embedding_model():
+    """Initialize the 384-dim sentence transformer model used for deduplication."""
+    if app_state["dedup_embedding_model"] is None:
+        model_name = resolve_dedup_embedding_model_name()
+        if app_state["embedding_model"] is not None and model_name == resolve_embedding_model_name():
+            app_state["dedup_embedding_model"] = app_state["embedding_model"]
+        else:
+            app_state["dedup_embedding_model"] = _load_checked_embedding_model(model_name, "dedup")
+
+    return app_state["dedup_embedding_model"]

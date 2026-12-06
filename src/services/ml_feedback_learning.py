@@ -29,6 +29,7 @@ from src.services.human_feedback_system import (
     ProductComparison, FeedbackType
 )
 from src.core.fresh_implementations import ThaiTextProcessor, tokenize_thai
+from src.core.product_identity import PairVerdict, classify_pair
 from supabase import Client
 
 # Setup logging
@@ -390,13 +391,15 @@ class ContinuousLearningSystem:
     # แล้วรายงานว่า is_trained=false เงียบๆ โดยไม่มี error
     DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[2] / "model_cache" / "feedback_model.joblib"
 
-    def __init__(self, supabase_client: Client, model_path: str = None):
+    def __init__(self, supabase_client: Client, model_path: str = None, embedding_model=None):
         self.supabase = supabase_client
         model_path = str(model_path or self.DEFAULT_MODEL_PATH)
         Path(model_path).parent.mkdir(parents=True, exist_ok=True)
         self.model_path = model_path
         self.model = FeedbackLearningModel()
+        self.embedding_model = embedding_model
         self.text_processor = ThaiTextProcessor(remove_all_spaces=True)
+        self.cosine_text_processor = ThaiTextProcessor(remove_all_spaces=False)
         
         # โหลดโมเดลเก่าถ้ามี
         if Path(model_path).exists():
@@ -411,7 +414,12 @@ class ContinuousLearningSystem:
     FETCH_PAGE_SIZE = 1000
 
     def _fetch_training_data(self) -> List[ProductComparison]:
-        """ดึงข้อมูล feedback จาก Supabase similarity_matches ที่รีวิวแล้ว"""
+        """ดึงข้อมูล feedback จาก Supabase similarity_matches ที่รีวิวแล้ว
+
+        ตั๋ว 06: กรองเฉพาะคู่ที่กฎตัวเลขเงียบ (NEEDS_JUDGMENT) และคำนวณคะแนน cosine สด
+        ด้วย dedup embedding model + ThaiTextProcessor(remove_all_spaces=False) ให้ตรงสเกล
+        ตอนใช้งานจริง แทนการอ่าน `similarity_score` ที่บันทึกค้างไว้จากโมเดลเก่า
+        """
         rows = []
         page = 0
         while True:
@@ -425,19 +433,46 @@ class ContinuousLearningSystem:
                 break
             page += 1
 
-        comparisons = []
+        filtered = []
         for row in rows:
             name1 = row.get('product_a', {}).get('name_th', '') if isinstance(row.get('product_a'), dict) else ''
             name2 = row.get('product_b', {}).get('name_th', '') if isinstance(row.get('product_b'), dict) else ''
-            
             if not name1 or not name2:
                 continue
+            if classify_pair(name1, name2) is not PairVerdict.NEEDS_JUDGMENT:
+                continue
+            filtered.append((row, name1, name2))
 
+        if not filtered:
+            return []
+
+        emb_model = self.embedding_model
+        if emb_model is None:
+            from src.api.dependencies import initialize_dedup_embedding_model
+            emb_model = initialize_dedup_embedding_model()
+
+        unique_texts = sorted(
+            {self.cosine_text_processor.process(name1) for _, name1, _ in filtered}
+            | {self.cosine_text_processor.process(name2) for _, _, name2 in filtered}
+        )
+        txt_to_idx = {t: i for i, t in enumerate(unique_texts)}
+        emb_matrix = np.asarray(emb_model.encode(unique_texts), dtype=np.float32)
+        if emb_matrix.ndim == 1:
+            emb_matrix = emb_matrix.reshape(1, -1)
+        norms = np.linalg.norm(emb_matrix, axis=1, keepdims=True)
+        norms[norms == 0] = 1.0
+        emb_matrix = emb_matrix / norms
+
+        comparisons = []
+        for row, name1, name2 in filtered:
             # human_feedback interpretation
             feedback = FeedbackType.DUPLICATE if row.get('is_duplicate') else FeedbackType.DIFFERENT
 
             clean1 = self.text_processor.process(name1)
             clean2 = self.text_processor.process(name2)
+            idx1 = txt_to_idx[self.cosine_text_processor.process(name1)]
+            idx2 = txt_to_idx[self.cosine_text_processor.process(name2)]
+            live_sim = float(np.dot(emb_matrix[idx1], emb_matrix[idx2]))
 
             comp = ProductComparison(
                 id=str(row['id']),
@@ -445,14 +480,14 @@ class ContinuousLearningSystem:
                 product2=name2,
                 product1_cleaned=clean1,
                 product2_cleaned=clean2,
-                similarity_score=float(row['similarity_score']),
+                similarity_score=live_sim,
                 confidence_score=0.8,
                 ml_prediction=feedback,
                 human_feedback=feedback,
                 is_training_data=True
             )
             comparisons.append(comp)
-            
+
         return comparisons
     
     def retrain_model(self, min_new_feedback: int = 5) -> Dict[str, Any]:

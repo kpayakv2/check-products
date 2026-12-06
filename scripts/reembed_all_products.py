@@ -74,17 +74,17 @@ async def main_async():
         "Content-Type": "application/json"
     }
 
-    # 2. Initialize Local 384-dim Embedding Model
-    logger.info("🧠 Initializing local SentenceTransformer (paraphrase-multilingual-MiniLM-L12-v2)...")
+    # 2. Initialize Local 384-dim Embedding Model (classification model configured via EMBEDDING_MODEL_PATH)
+    logger.info("🧠 Initializing active 384-dim classification embedding model...")
     try:
         model = initialize_embedding_model()
     except Exception as e:
         logger.error(f"❌ Failed to load local embedding model: {e}")
         return 1
 
-    # 3. Initialize Deduplication-configured ThaiTextProcessor (Spaces = 0)
-    processor = ThaiTextProcessor(remove_all_spaces=True)
-    logger.info("🌐 ThaiTextProcessor initialized with remove_all_spaces=True & unit protection!")
+    # 3. Initialize ThaiTextProcessor matching live classification/inference preprocessing
+    processor = ThaiTextProcessor(remove_all_spaces=False)
+    logger.info("🌐 ThaiTextProcessor initialized with remove_all_spaces=False & unit protection!")
 
     # 4. Fetch all Approved Products from Database
     logger.info("🔍 Fetching approved products from Supabase database...")

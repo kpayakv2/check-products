@@ -25,6 +25,7 @@
   "components": {
     "pipeline": "operational",
     "embedding_model": "operational",
+    "dedup_embedding_model": "operational",
     "taxonomy_service": "operational"
   }
 }
@@ -144,11 +145,11 @@
 ### 4. หมวด Deduplication & Matching (`src/api/routers/internal_match.py`)
 
 #### `POST /api/v1/match/scan-internal`
-เริ่มงานสแกนหาคู่สินค้าที่ซ้ำซ้อนภายในคลังสินค้า (Background Asynchronous Task)
+เริ่มงานสแกนหาคู่สินค้าที่ซ้ำซ้อนภายในคลังสินค้า (Background Asynchronous Task) โดยใช้โมเดลสำหรับตรวจซ้ำโดยเฉพาะ (`DEDUP_EMBEDDING_MODEL_PATH`, ค่าตั้งต้น `paraphrase-multilingual-MiniLM-L12-v2`) แยกจากโมเดลจัดหมวด
 - **Request Body:**
 ```json
 {
-  "threshold": 0.95,
+  "threshold": 0.90,
   "limit": 100
 }
 ```
@@ -200,13 +201,14 @@
 }
 ```
 - `result` เป็น `ScanInternalResponse` (Pydantic) — ชั้นของคิว: `candidates_found` (คะแนน ≥ threshold) → ตัด `skipped_resolved` (คนตัดสินแล้ว หรือกฎตัวเลขว่าคนละสินค้า) → `pairs_found` (เหลือให้คนดู) → ตัดที่ `limit` → `results`
-- **ML ไม่ซ่อนคู่** (ตั๋ว 02, 2026-11-30): คู่ที่ ML เดาว่าคนละชิ้นยังอยู่ใน `results` นับไว้ใน `ml_different_count` และเรียงไว้หลังคู่ที่ ML เดาว่าซ้ำ (ในแต่ละกลุ่มเรียงตาม `similarity` จากมากไปน้อย) เพดาน `limit` จึงตัดคู่พวกนั้นก่อน
-- ตัวเลขในตัวอย่างคือสแกนจริงที่ 0.90 วันที่ 2026-11-30 (embedding `minilm-thai-products-v1`) — ดูตั๋ว 05 เรื่องเกณฑ์
+- **ML ไม่ซ่อนคู่และไม่ผลักคู่ตกเพดาน** (ตั๋ว 02 + ตั๋ว 06, 2026-12-06): คู่ที่ ML เดาว่าคนละชิ้นยังอยู่ใน `results` นับไว้ใน `ml_different_count` และติดป้ายข้อมูลเท่านั้น โดยเรียงคู่ที่กฎตัวเลขยืนยันว่า `DUPLICATE` ขึ้นก่อน แล้วเรียงตาม `similarity` จากมากไปน้อย
+- ตัวอย่างคิวก่อนเปลี่ยนโมเดล (2026-11-30 กับ `minilm-thai-products-v1` ที่ 0.90) เหลือ `1,411` คู่; หลังแยกใช้ `paraphrase-multilingual-MiniLM-L12-v2` (ตั๋ว 05, 2026-12-06) คิวที่ 0.90 ลดเหลือราว `250` คู่
 
 #### `POST /api/v1/match/import-dedup`
 ตรวจจับความซ้ำซ้อนของสินค้านำเข้าเทียบกับฐานข้อมูลสินค้าจริง
-- เทียบสินค้านำเข้าแต่ละตัวกับคู่ที่คล้ายที่สุดอันดับ 1 ในสตอก · คู่ที่คะแนน < `threshold` ไม่ถูกส่งกลับ (= ของใหม่)
-- **ML ไม่ทิ้งคู่เอง** (ตั๋ว 02, 2026-11-30): เดิมคู่ที่ ML เดาว่าคนละชิ้น (มั่นใจ > 0.6) ถูกตัดทิ้ง ทำให้กลายเป็นของใหม่โดยไม่มีคนดู ตอนนี้ส่งกลับทุกคู่ `mlPrediction: "different"` และ `reason` บอกความมั่นใจของ ML · frontend (`classifyDedupBucket`) เป็นคนจัดกลุ่ม
+- ใช้โมเดลตรวจซ้ำเฉพาะทาง (`DEDUP_EMBEDDING_MODEL_PATH`, ค่าตั้งต้น `paraphrase-multilingual-MiniLM-L12-v2`) ผ่าน in-RAM cache และ `ThaiTextProcessor(remove_all_spaces=False)` ตรงกันทั้งฝั่งนำเข้าและฝั่งสตอก (ไม่ใช้อันเดียวกับ `products.embedding` ที่ใช้จัดหมวด)
+- คัดผู้สมัครจาก **top-20** ที่คะแนน ≥ `threshold`: เลือกคู่ที่กฎตัวเลขยืนยันว่า `DUPLICATE` ก่อน, รองลงมาคือคู่ที่กฎเงียบ (`NEEDS_JUDGMENT`) และตกกลับเป็นอันดับ 1 (`DIFFERENT`) ต่อเมื่อทุกคู่ใน top-20 ติดกฎคนละสินค้า · คู่ที่คะแนน < `threshold` ไม่ถูกส่งกลับ (= ของใหม่)
+- **ML ไม่ทิ้งคู่เอง** (ตั๋ว 02 + ตั๋ว 06): ส่งกลับทุกคู่พร้อม `mlPrediction` และ `reason` ให้คนเห็น · frontend (`classifyDedupBucket`) ตัดสินด้วยคะแนน (≥0.95 + `duplicate` + ราคาไม่ต่าง → `duplicate`, ≥0.80 → `review`, ต่ำกว่านั้น → `new`; ถอดกิ่ง `mlPrediction === 'similar'` ที่ `< 0.80` แล้ว)
 - **Request Body:**
 ```json
 {
@@ -215,9 +217,6 @@
 }
 ```
 - **Response (200 OK):** List of `ProductMatchResult` (พร้อมฟิลด์ `identity_verdict`)
-
-#### `POST /api/v1/match/file-dedup`
-เปรียบเทียบไฟล์ CSV สินค้าเก่าและใหม่ที่อัปโหลดไว้ใน Supabase Storage Bucket `uploads`
 
 ---
 

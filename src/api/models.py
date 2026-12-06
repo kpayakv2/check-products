@@ -127,7 +127,7 @@ class BatchEmbeddingResponse(BaseModel):
 
 class ScanInternalRequest(BaseModel):
     """Request to scan for internal duplicates."""
-    threshold: Optional[float] = Field(0.95, description="Similarity threshold for matching")
+    threshold: Optional[float] = Field(0.90, description="Similarity threshold for matching")
     limit: Optional[int] = Field(100, description="Maximum number of duplicate pairs to return")
 
 
@@ -155,20 +155,13 @@ class ScanInternalResponse(BaseModel):
     # ชั้นของคิว (ตั๋ว 02): ถึงเกณฑ์คะแนน → ตัดคู่ที่คน/กฎตัดสินแล้ว → pairs_found → ตัดที่เพดาน → results
     candidates_found: int = 0
     skipped_resolved: int = 0
-    # ML เดาว่าคนละชิ้น — ยังอยู่ในคิว แค่ติดป้ายและเรียงท้าย ไม่ซ่อน
+    # ML เดาว่าคนละชิ้น — ยังอยู่ในคิว แค่ติดป้ายให้คนเห็น (ไม่ซ่อนและไม่ผลักท้ายคิว)
     ml_different_count: int = 0
     pairs_found: int
     results: List[InternalDuplicatePair]
     processing_time: float
     fallback_active: bool = False
     system_warnings: List[str] = Field(default_factory=list)
-
-
-class FileDeduplicationRequest(BaseModel):
-    """Request schema for uploading files deduplication."""
-    old_products_path: str = Field(..., description="Path of existing products CSV in Supabase storage")
-    new_products_path: str = Field(..., description="Path of new products CSV in Supabase storage")
-    threshold: Optional[float] = Field(0.75, description="Similarity threshold for matching")
 
 
 class ProductMatchResult(BaseModel):
@@ -221,37 +214,6 @@ class ProductMatchResult(BaseModel):
     @identityVerdict.setter
     def identityVerdict(self, value: Optional[str]):
         self.identity_verdict = value
-
-
-class FileDeduplicationStats(BaseModel):
-    """Statistics for file deduplication job."""
-    total_new_products: int = Field(..., alias="totalNewProducts")
-    total_old_products: int = Field(..., alias="totalOldProducts")
-    needs_review: int = Field(..., alias="needsReview")
-    auto_approved: int = Field(..., alias="autoApproved")
-    excluded_duplicates: int = Field(..., alias="excludedDuplicates")
-    processing_time: float = Field(..., alias="processingTime")
-
-    model_config = {
-        "populate_by_name": True,
-    }
-
-
-class FileDeduplicationResponse(BaseModel):
-    """Response containing matches, unique products, and job statistics."""
-    success: bool
-    results: List[ProductMatchResult]
-    unique_products: List[str] = Field(..., alias="uniqueProducts")
-    stats: FileDeduplicationStats
-    summary: str
-
-    model_config = {
-        "populate_by_name": True,
-    }
-
-    @property
-    def uniqueProducts(self) -> List[str]:
-        return self.unique_products
 
 
 class ImportDeduplicationRequest(BaseModel):

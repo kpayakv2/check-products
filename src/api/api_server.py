@@ -34,7 +34,7 @@ load_dotenv(dotenv_path=str(env_path))
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api.dependencies import initialize_pipeline, initialize_embedding_model
+from src.api.dependencies import initialize_pipeline, initialize_embedding_model, initialize_dedup_embedding_model
 from src.api.routers import embed, system, learn, internal_match, classify
 
 
@@ -70,6 +70,7 @@ async def startup_event():
     print("[PHAYAK] Starting Product Similarity API v5.0.0")
     initialize_pipeline()
     initialize_embedding_model()
+    initialize_dedup_embedding_model()
     
     # Create necessary directories
     os.makedirs(BASE_DIR / "results", exist_ok=True)
@@ -92,7 +93,6 @@ async def root():
             "batch_embeddings": "/api/embed/batch",
             "scan_internal": "/api/v1/match/scan-internal",
             "scan_status": "/api/v1/match/scan-internal/status/{task_id}",
-            "file_dedup": "/api/v1/match/file-dedup",
             "import_dedup": "/api/v1/match/import-dedup",
             "learn_verify": "/api/v1/learn/verify",
             "learn_status": "/api/v1/learn/status",

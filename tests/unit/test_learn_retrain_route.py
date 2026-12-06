@@ -9,30 +9,59 @@ from __future__ import annotations
 import asyncio
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from fastapi import HTTPException
 
 from src.api.routers import learn
 from src.services.ml_feedback_learning import ContinuousLearningSystem
 
-DUPLICATES = [("ถังปูน 15 สี sp", "ถังปูน 15 สี SP"), ("แป้งแคร์สีชมพู", "แป้งแคร์ชมพู"), ("ลับมีด-โค้ง", "ลับมีด โค้ง")]
-DIFFERENT = [("หม้อหู #22", "หม้อหู #28"), ("ถาดกลมเลส 32 cm", "ถาดกลมเลส 34 cm"), ("ขวดซอส 7015", "ขวดซอส 7016")]
+# คู่ที่กฎตัวเลขเงียบ (NEEDS_JUDGMENT) เพื่อให้ผ่านตัวกรองเข้าสู่การเทรน
+DUPLICATES = [
+    ("แป้งแคร์สีชมพู", "แป้งแคร์ชมพู"),
+    ("กล่องฝาปิดใส", "กล่องตะเกียบฝาใส"),
+    ("ถังปูนสีดำ sp", "ถังปูนดำ sp"),
+]
+DIFFERENT = [
+    ("กระชอนพลาสติก", "กระชอนสแตนเลส"),
+    ("ครีมอาบน้ำสีม่วง", "ครีมอาบน้ำสีชมพู"),
+    ("กล่องใสฝาล็อค", "กล่องทึบฝาเกลียว"),
+]
+
+
+class _DeterministicEmbedder:
+    def encode(self, texts):
+        vecs = []
+        for t in texts:
+            v = np.zeros(8, dtype=np.float32)
+            for idx, ch in enumerate(t):
+                v[(ord(ch) + idx) % 8] += 1.0
+            if np.linalg.norm(v) == 0:
+                v[0] = 1.0
+            vecs.append(v)
+        return np.vstack(vecs)
 
 
 def _rows(count_per_class: int) -> list[dict]:
     rows = []
     for n in range(count_per_class):
-        for (a, b), is_duplicate, score in (
-            (DUPLICATES[n % 3], True, 0.97),
-            (DIFFERENT[n % 3], False, 0.99),
-        ):
-            rows.append({
-                "id": f"r{len(rows)}",
-                "product_a": {"name_th": f"{a} {n}" if not is_duplicate else a},
-                "product_b": {"name_th": f"{b} {n + 1}" if not is_duplicate else b},
-                "is_duplicate": is_duplicate,
-                "similarity_score": score - n * 0.001,
-            })
+        da, db = DUPLICATES[n % 3]
+        fa, fb = DIFFERENT[n % 3]
+        rows.append({
+            "id": f"r{len(rows)}",
+            "product_a": {"name_th": f"{da} รุ่น {n}"},
+            "product_b": {"name_th": f"{db} รุ่น {n}"},
+            "is_duplicate": True,
+            # ค่าเก่าใน DB ที่ต้องถูกแทนที่ด้วยคะแนนคำนวณสด
+            "similarity_score": 0.01,
+        })
+        rows.append({
+            "id": f"r{len(rows)}",
+            "product_a": {"name_th": f"{fa} รุ่น {n}"},
+            "product_b": {"name_th": f"{fb} รุ่น {n}"},
+            "is_duplicate": False,
+            "similarity_score": 0.99,
+        })
     return rows
 
 
@@ -76,7 +105,11 @@ class _Supabase:
 def retrain(monkeypatch, tmp_path):
     def run(rows):
         supabase = _Supabase(rows)
-        system = ContinuousLearningSystem(supabase, model_path=str(tmp_path / "model.joblib"))
+        system = ContinuousLearningSystem(
+            supabase,
+            model_path=str(tmp_path / "model.joblib"),
+            embedding_model=_DeterministicEmbedder(),
+        )
         monkeypatch.setattr(learn, "get_ml_learning_system", lambda: system)
         return asyncio.run(learn.trigger_ml_retraining()), supabase, tmp_path / "model.joblib"
 
@@ -87,6 +120,36 @@ def test_retrain_reports_test_accuracy(retrain):
     body, _, _ = retrain(_rows(15))
     assert body["status"] == "success"
     assert 0.0 <= body["data"]["test_accuracy"] <= 1.0
+
+
+def test_retrain_filters_to_needs_judgment_and_rescores_live(tmp_path):
+    rows = _rows(10) + [
+        # กฎ DUPLICATE และ DIFFERENT ต้องถูกกรองออกจากการเทรน
+        {
+            "id": "dup-rule",
+            "product_a": {"name_th": "ถังปูน 15 สี sp"},
+            "product_b": {"name_th": "ถังปูน 15 สี SP"},
+            "is_duplicate": True,
+            "similarity_score": 0.95,
+        },
+        {
+            "id": "diff-rule",
+            "product_a": {"name_th": "หม้อหู #22"},
+            "product_b": {"name_th": "หม้อหู #28"},
+            "is_duplicate": False,
+            "similarity_score": 0.99,
+        },
+    ]
+    supabase = _Supabase(rows)
+    system = ContinuousLearningSystem(
+        supabase,
+        model_path=str(tmp_path / "model.joblib"),
+        embedding_model=_DeterministicEmbedder(),
+    )
+    comparisons = system._fetch_training_data()
+    assert len(comparisons) == 20
+    # ต้องคำนวณคะแนนสด ไม่ใช่ค่า 0.01/0.99 เก่าที่เก็บไว้ใน DB
+    assert comparisons[0].similarity_score != pytest.approx(0.01, abs=1e-4)
 
 
 def test_retrain_writes_the_model_where_it_was_told(retrain):

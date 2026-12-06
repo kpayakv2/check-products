@@ -41,7 +41,8 @@ export type IdentityVerdict = 'different' | 'duplicate' | 'needs_judgment'
  */
 export function classifyDedupBucket(
   score: number,
-  mlPrediction: string | undefined,
+  // คงพารามิเตอร์ไว้ให้ผู้เรียกเดิมเข้ากันได้ แต่ไม่ใช้ mlPrediction ดึงคู่ <0.80 เข้า review อีก (ตั๋ว 06)
+  _mlPrediction: string | undefined,
   newPrice: number | undefined | null,
   oldPrice: number | undefined | null,
   identity?: IdentityVerdict
@@ -52,7 +53,7 @@ export function classifyDedupBucket(
   if (score >= 0.95) {
     return identity === 'duplicate' && !isPriceMismatch(newPrice, oldPrice) ? 'duplicate' : 'review'
   }
-  if (mlPrediction === 'similar' || score >= 0.8) {
+  if (score >= 0.8) {
     return 'review'
   }
   return 'new'

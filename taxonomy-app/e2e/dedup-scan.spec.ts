@@ -27,12 +27,16 @@ test.describe('Dedup scan preview', () => {
     await expect(summary).toContainText(/ML เดาว่าคนละชิ้น [\d,]+ คู่/)
   })
 
-  test('คู่ที่ ML เดาว่าคนละชิ้นอยู่หลังคู่ที่ ML เดาว่าซ้ำ', async ({ page }) => {
+  test('แสดงป้าย ML โดยไม่ซ่อนคู่ และเรียงตามคะแนนความคล้ายจากมากไปน้อย', async ({ page }) => {
     const labels = await page.locator('tbody tr td:nth-child(4) span:first-child').allInnerTexts()
-    const firstDifferent = labels.findIndex(text => text.includes('อาจแตกต่าง'))
-    if (firstDifferent >= 0) {
-      expect(labels.slice(firstDifferent).every(text => text.includes('อาจแตกต่าง'))).toBe(true)
-    }
+    expect(labels.length).toBeGreaterThan(0)
+    expect(labels.every(text => text.includes('อาจซ้ำกัน') || text.includes('อาจแตกต่าง'))).toBe(true)
+
+    const scoresText = await page.locator('tbody tr td:nth-child(3) span').allInnerTexts()
+    const scores = scoresText.map(t => parseFloat(t.replace('%', '')))
+    // DUPLICATE pairs (if any) precede non-DUPLICATE pairs; within each tier similarity is non-increasing
+    const drops = scores.filter((s, i) => i > 0 && s > scores[i - 1] + 0.05)
+    expect(drops.length).toBeLessThanOrEqual(1)
   })
 
   test('ไม่มีแถบเลื่อนแนวนอนที่ 375px', async ({ page }) => {

@@ -44,14 +44,14 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
   const [scanStatusText, setScanStatusText] = useState<string>('')
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const [totalScanned, setTotalScanned] = useState(0)
-  const [scanThreshold, setScanThreshold] = useState(0.95)
+  const [scanThreshold, setScanThreshold] = useState(0.90)
   const [scanLimit, setScanLimit] = useState(100)
   const [internalCurrentIndex, setInternalCurrentIndex] = useState(0)
   const [resolvedCount, setResolvedCount] = useState({ merged: 0, kept: 0 })
   const [scanSummary, setScanSummary] = useState<ScanInternalResponse | null>(null)
 
-  // ML ไม่ซ่อนคู่จากคน (ตั๋ว 02) — เคยซ่อน 216 จาก 250 คู่ รวมของซ้ำที่คนยืนยันแล้ว
-  // คู่ที่ ML เดาว่าคนละชิ้นยังอยู่ในคิว แค่ติดป้ายและ backend เรียงไว้ท้าย
+  // ML ไม่ซ่อนคู่จากคน (ตั๋ว 02) และไม่ผลักคู่ลงท้ายคิวเพดาน limit อีก (ตั๋ว 06)
+  // คู่ที่ ML เดาว่าคนละชิ้นยังอยู่ในคิวตามลำดับคะแนนความคล้าย แค่ติดป้ายให้คนเห็น
   const startAudit = useCallback(() => {
     setAuditList(internalPairs);
     setInternalCurrentIndex(0);
@@ -401,7 +401,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                              className={`w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600 ${FOCUS_RING}`}
                           />
                           <p className="text-xs text-slate-600 font-medium leading-normal thai-text">
-                             ค่าความเหมือนของเวกเตอร์ที่ยอมให้จับเป็นคู่ซ้ำ (แนะนำ 95% ขึ้นไป)
+                             ค่าความเหมือนของเวกเตอร์ที่ยอมให้จับเป็นคู่ซ้ำ (แนะนำ 90–92%)
                           </p>
                        </div>
 
@@ -602,7 +602,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                       <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-700 thai-text">
                          <li>ถึงเกณฑ์ {scanSummary.candidates_found.toLocaleString()} คู่</li>
                          <li>คนหรือกฎตัดสินแล้ว {scanSummary.skipped_resolved.toLocaleString()} คู่ (ไม่ต้องดูซ้ำ)</li>
-                         <li>ML เดาว่าคนละชิ้น {scanSummary.ml_different_count.toLocaleString()} คู่ (ยังให้คนตรวจ เรียงไว้ท้าย)</li>
+                         <li>ML เดาว่าคนละชิ้น {scanSummary.ml_different_count.toLocaleString()} คู่ (ยังให้คนตรวจ — ติดป้าย ML เท่านั้น ไม่ผลักลงท้ายคิว)</li>
                       </ul>
                       {scanSummary.pairs_found > internalPairs.length && (
                          <button

@@ -4,7 +4,7 @@
 **Parent:** [แผนที่](../map.md)
 **Blocked by:** —
 **Assignee:** —
-**Status:** open
+**Status:** closed (2026-12-06)
 **เปิดเมื่อ:** 2026-11-30 (จาก grilling ตั๋ว 02)
 
 ## ที่มา
@@ -35,3 +35,20 @@
 ## เสร็จเมื่อ
 
 มีตัวเลขต่อเกณฑ์ (ขอบล่างความแม่น + จำนวนตัวอย่าง) และคำตัดสินว่าจะคงหรือเปลี่ยน ถ้าเปลี่ยน แก้โค้ดพร้อมเทสต์ในตั๋วเดียวกัน · ทำก่อนตั๋ว 04 เพราะจำนวนคู่ก้ำกึ่งที่ตั๋ว 04 ต้องตัดสินขึ้นกับเกณฑ์ชุดนี้
+
+---
+
+## ปิดตั๋ว (2026-12-06) — ทำตามมติ Swarm (ทางเลือก ข)
+
+1. **ผลวัดจริง (Swarm `.scratch/swarm-dedup/thresholds/report.md`):**
+   - ไม่มีเกณฑ์ cosine ใดในกลุ่ม `NEEDS_JUDGMENT` ที่ขอบล่าง 95% (CP95/Wilson) ถึง ≥95% → คงกฎ `identity == 'duplicate'` สำหรับ auto-drop (`100%`, 0 error) และ `identity == 'different'` สำหรับ veto
+   - แยกใช้ Model B (`paraphrase-multilingual-MiniLM-L12-v2`) สำหรับตรวจซ้ำ คง Model A (`minilm-thai-products-v1`) ไว้จัดหมวดหมู่ (ชนะ `stock-pair` `n=81`: ROC-AUC `0.9310` vs `0.8958`, `recall@≥0.92 = 100%`, และ Import ไม่หลุด `<0.75`)
+2. **สิ่งที่แก้ไข:**
+   - `src/api/dependencies.py`, `src/api/api_server.py`, `src/api/routers/system.py`: เพิ่ม `DEDUP_EMBEDDING_MODEL_PATH` (`initialize_dedup_embedding_model`, ค่าตั้งต้น `paraphrase-multilingual-MiniLM-L12-v2`, 384-dim guard)
+   - `src/api/routers/internal_match.py`: ใช้ dedup model พร้อม in-RAM cache (`encode_dedup_texts`), `ThaiTextProcessor(remove_all_spaces=False)` ตรงกันทั้ง `/scan-internal` และ `/import-dedup`, และเปลี่ยน `np.argmax` ใน `/import-dedup` เป็น `select_best_import_candidate` (top-20 non-`DIFFERENT`, ให้สิทธิ์ `DUPLICATE` ก่อน)
+   - `scripts/reembed_all_products.py`: แก้ `remove_all_spaces=False` และ re-embed สินค้า `approved` ครบ `3,028/3,028` รายการ
+   - `taxonomy-app/components/data-quality/DeduplicationTab.tsx`, `src/api/models.py`: ปรับค่าตั้งต้น `scanThreshold` เป็น `0.90`
+3. **ผลตรวจซ้ำบนระบบจริง:**
+   - `/scan-internal` ที่ `0.90`: คิวเหลือ **`250`** คู่ (ลดจาก `1,411` คู่; `candidates_found=1,581`, `skipped_resolved=1,331`, `0.515s`)
+   - `/import-dedup` (`ถาดกลมเลส32cm lh 4413 tlh`, `มีด199 kw`): จับคู่ตรงตัว (`duplicate`, `0.9797` และ `0.9273`) ไม่โดน SKU ผิดวีโต้
+   - `tests/integration/test_classification_accuracy.py`: **6/6 passed** (`82.2%` top-1, `92.3%` top-3, `87.4%` main — ไม่ถดถอย)

@@ -57,6 +57,46 @@ def test_initialize_embedding_model_rejects_wrong_dimension(monkeypatch):
     assert dependencies.app_state["embedding_model"] is None
 
 
+def test_resolve_dedup_embedding_model_name_defaults_and_resolves(monkeypatch, tmp_path):
+    monkeypatch.delenv("DEDUP_EMBEDDING_MODEL_PATH", raising=False)
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *args, **kwargs: False, raising=False)
+
+    assert dependencies.resolve_dedup_embedding_model_name() == dependencies.DEFAULT_DEDUP_EMBEDDING_MODEL
+
+    monkeypatch.setenv("DEDUP_EMBEDDING_MODEL_PATH", "model_cache/minilm-thai-products-v1")
+    resolved = dependencies.resolve_dedup_embedding_model_name()
+    assert Path(resolved).resolve() == FINETUNED_MODEL_DIR.resolve()
+
+    missing_dir = tmp_path / "missing_dedup_model"
+    monkeypatch.setenv("DEDUP_EMBEDDING_MODEL_PATH", str(missing_dir))
+    with pytest.raises(FileNotFoundError):
+        dependencies.resolve_dedup_embedding_model_name()
+
+
+def test_initialize_dedup_embedding_model_rejects_wrong_dim_and_reuses_same(monkeypatch):
+    class WrongDimModel:
+        def __init__(self, model_name: str):
+            self.model_name = model_name
+
+        def get_dimension(self) -> int:
+            return 768
+
+    monkeypatch.setitem(dependencies.app_state, "dedup_embedding_model", None)
+    monkeypatch.setitem(dependencies.app_state, "embedding_model", None)
+    monkeypatch.setattr(dependencies, "resolve_dedup_embedding_model_name", lambda: "fake-dedup-768")
+    monkeypatch.setattr(dependencies, "SentenceTransformerModel", WrongDimModel)
+
+    with pytest.raises(ValueError, match="384-dim"):
+        dependencies.initialize_dedup_embedding_model()
+    assert dependencies.app_state["dedup_embedding_model"] is None
+
+    shared_model = object()
+    monkeypatch.setitem(dependencies.app_state, "embedding_model", shared_model)
+    monkeypatch.setattr(dependencies, "resolve_embedding_model_name", lambda: "same-model")
+    monkeypatch.setattr(dependencies, "resolve_dedup_embedding_model_name", lambda: "same-model")
+    assert dependencies.initialize_dedup_embedding_model() is shared_model
+
+
 def test_local_finetuned_model_loads_offline_and_outputs_384_dim():
     assert FINETUNED_MODEL_DIR.is_dir(), f"Missing fine-tuned model directory: {FINETUNED_MODEL_DIR}"
 

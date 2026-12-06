@@ -227,27 +227,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/match/file-dedup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Deduplicate Files
-         * @description Deduplicate uploaded CSV product files using hybrid vectorized cosine similarity
-         *     coupled with ML classification batch inference.
-         */
-        post: operations["deduplicate_files_api_v1_match_file_dedup_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/match/import-dedup": {
         parameters: {
             query?: never;
@@ -260,7 +239,7 @@ export interface paths {
         /**
          * Deduplicate Imports
          * @description Deduplicate a list of imported product names against the existing approved database products
-         *     using hybrid vectorized cosine similarity coupled with ML classification batch inference.
+         *     using dedicated dedup embeddings coupled with numeric-identity top-K selection and ML badges.
          */
         post: operations["deduplicate_imports_api_v1_match_import_dedup_post"];
         delete?: never;
@@ -499,61 +478,6 @@ export interface components {
             /** Processing Time */
             processing_time: number;
         };
-        /**
-         * FileDeduplicationRequest
-         * @description Request schema for uploading files deduplication.
-         */
-        FileDeduplicationRequest: {
-            /**
-             * Old Products Path
-             * @description Path of existing products CSV in Supabase storage
-             */
-            old_products_path: string;
-            /**
-             * New Products Path
-             * @description Path of new products CSV in Supabase storage
-             */
-            new_products_path: string;
-            /**
-             * Threshold
-             * @description Similarity threshold for matching
-             * @default 0.75
-             */
-            threshold: number | null;
-        };
-        /**
-         * FileDeduplicationResponse
-         * @description Response containing matches, unique products, and job statistics.
-         */
-        FileDeduplicationResponse: {
-            /** Success */
-            success: boolean;
-            /** Results */
-            results: components["schemas"]["ProductMatchResult"][];
-            /** Uniqueproducts */
-            uniqueProducts: string[];
-            stats: components["schemas"]["FileDeduplicationStats"];
-            /** Summary */
-            summary: string;
-        };
-        /**
-         * FileDeduplicationStats
-         * @description Statistics for file deduplication job.
-         */
-        FileDeduplicationStats: {
-            /** Totalnewproducts */
-            totalNewProducts: number;
-            /** Totaloldproducts */
-            totalOldProducts: number;
-            /** Needsreview */
-            needsReview: number;
-            /** Autoapproved */
-            autoApproved: number;
-            /** Excludedduplicates */
-            excludedDuplicates: number;
-            /** Processingtime */
-            processingTime: number;
-        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -668,7 +592,7 @@ export interface components {
             /**
              * Threshold
              * @description Similarity threshold for matching
-             * @default 0.95
+             * @default 0.9
              */
             threshold: number | null;
             /**
@@ -1070,39 +994,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScanTaskStatusResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    deduplicate_files_api_v1_match_file_dedup_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FileDeduplicationRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FileDeduplicationResponse"];
                 };
             };
             /** @description Validation Error */

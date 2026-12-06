@@ -16,22 +16,25 @@ import pytest
 
 from src.api.routers import internal_match
 
-# สามกลุ่มที่ไม่ข้องกัน แต่ละกลุ่มอยู่คนละแกนของ embedding จึงคล้ายกันแค่ภายในกลุ่ม
+# สี่กลุ่มที่ไม่ข้องกัน แต่ละกลุ่มอยู่คนละแกนของ embedding จึงคล้ายกันแค่ภายในกลุ่ม
 PRODUCTS = [
-    # ML เดาว่าคนละชิ้น ทั้งที่คนยืนยันแล้วว่าซ้ำ — คะแนนสูงสุดของชุด
+    # ML เดาว่าคนละชิ้น ทั้งที่คนยืนยันแล้วว่าซ้ำ — คะแนนสูงสุดของชุด (NEEDS_JUDGMENT)
     {"id": "a", "name_th": "แป้งแคร์สีชมพู", "sku": "A", "category_id": "c1"},
     {"id": "b", "name_th": "แป้งแคร์ชมพู", "sku": "B", "category_id": "c1"},
     # กฎตัวเลขว่าคนละสินค้า → คัดออกก่อนถึง ML
     {"id": "c", "name_th": "หม้อหู จระเข้ #22", "sku": "C", "category_id": "c1"},
     {"id": "d", "name_th": "หม้อหู จระเข้ #28", "sku": "D", "category_id": "c1"},
-    # ML เดาว่าซ้ำ
-    {"id": "e", "name_th": "ถังปูนสีดำ", "sku": "E", "category_id": "c1"},
-    {"id": "f", "name_th": "ถังปูน สีดำ", "sku": "F", "category_id": "c1"},
+    # กฎตัวเลขยืนยันว่าซ้ำ (DUPLICATE) → อยู่ต้นคิว แม้คะแนนน้อยกว่า ab
+    {"id": "e", "name_th": "ถังปูน 15 สี sp", "sku": "E", "category_id": "c1"},
+    {"id": "f", "name_th": "ถังปูน 15 สี SP", "sku": "F", "category_id": "c1"},
+    # NEEDS_JUDGMENT ที่ ML เดาว่าซ้ำ แต่คะแนนน้อยกว่า ab — ไม่ควรแซง ab (ตั๋ว 06)
+    {"id": "g", "name_th": "ครีมอาบน้ำลักส์ สีม่วง", "sku": "G", "category_id": "c1"},
+    {"id": "h", "name_th": "ครีมอาบน้ำลักส์ สีชมพู", "sku": "H", "category_id": "c1"},
 ]
-COSINE = {"ab": 0.99, "cd": 0.98, "ef": 0.96}
+COSINE = {"ab": 0.99, "cd": 0.98, "ef": 0.96, "gh": 0.95}
 
 
-def _pair_vectors(axis: int, cosine: float, dims: int = 6) -> tuple[list[float], list[float]]:
+def _pair_vectors(axis: int, cosine: float, dims: int = 8) -> tuple[list[float], list[float]]:
     first, second = [0.0] * dims, [0.0] * dims
     first[axis] = 1.0
     second[axis] = cosine
@@ -43,6 +46,7 @@ VECTORS = [
     *_pair_vectors(0, COSINE["ab"]),
     *_pair_vectors(2, COSINE["cd"]),
     *_pair_vectors(4, COSINE["ef"]),
+    *_pair_vectors(6, COSINE["gh"]),
 ]
 
 
@@ -95,7 +99,7 @@ def scan(monkeypatch):
     monkeypatch.setattr(internal_match, "fetch_all_approved_products", lambda *_: PRODUCTS)
     monkeypatch.setattr(
         internal_match,
-        "initialize_embedding_model",
+        "initialize_dedup_embedding_model",
         lambda: SimpleNamespace(encode=lambda names: np.array(VECTORS[: len(names)])),
     )
     monkeypatch.setattr(internal_match, "get_ml_learning_system", _fake_ml_system)
@@ -117,18 +121,19 @@ def test_pair_the_ml_calls_different_still_reaches_a_person(scan):
     assert "ab" in _pairs(scan())
 
 
-def test_pairs_the_ml_calls_different_go_after_the_rest(scan):
-    """ab คะแนนสูงกว่า ef แต่ ML เดาว่าคนละชิ้น จึงต้องอยู่ท้าย"""
-    assert _pairs(scan()) == ["ef", "ab"]
+def test_duplicate_rule_comes_first_then_descending_similarity_regardless_of_ml(scan):
+    """ตั๋ว 06: กฎ DUPLICATE (ef) ขึ้นก่อน แล้วเรียงตาม -similarity (ab 0.99 มาก่อน gh 0.95 แม้ ML เดาว่าต่าง)"""
+    assert _pairs(scan()) == ["ef", "ab", "gh"]
 
 
-def test_the_limit_keeps_the_pairs_the_ml_thinks_are_duplicates(scan):
+def test_the_limit_keeps_duplicate_and_highest_similarity_first(scan):
     assert _pairs(scan(limit=1)) == ["ef"]
+    assert _pairs(scan(limit=2)) == ["ef", "ab"]
 
 
 def test_result_says_how_many_pairs_were_held_back_by_the_limit(scan):
     result = scan(limit=1)
-    assert result["pairs_found"] == 2
+    assert result["pairs_found"] == 3
     assert len(result["results"]) == 1
 
 
@@ -147,7 +152,7 @@ def test_status_endpoint_declares_the_summary_counts(scan):
 
 def test_result_counts_every_layer_of_the_queue(scan):
     result = scan()
-    assert result["candidates_found"] == 3  # ถึงเกณฑ์คะแนน
+    assert result["candidates_found"] == 4  # ถึงเกณฑ์คะแนน
     assert result["skipped_resolved"] == 1  # cd — กฎตัวเลขว่าคนละสินค้า
     assert result["ml_different_count"] == 1  # ab
-    assert result["pairs_found"] == 2  # ที่เหลือให้คนดู ก่อนตัดเพดาน
+    assert result["pairs_found"] == 3  # ที่เหลือให้คนดู ก่อนตัดเพดาน

@@ -1,5 +1,5 @@
 # 📊 Current Project Status (Compact Context)
-*Last Updated: 2026-11-30*
+*Last Updated: 2026-12-06*
 
 ## 🎯 Current Focus
 - **งานจริงของระบบ:** รับไฟล์รายการสินค้าใหม่ → เทียบกับสินค้าในสตอก 3,103 รายการ → **เอาเฉพาะตัวที่ยังไม่เคยมี**
@@ -15,6 +15,29 @@
 | ไฟล์สินค้าใหม่ 405 รายการ | มีในสตอกแล้ว 37 / ก้ำกึ่ง 146-147 / **ของใหม่ 221-222** (wizard ขั้นจัดหมวดตอนนี้ทำเฉพาะกลุ่มนี้แล้ว ไม่ทำทั้ง 405) |
 
 > ⚠️ ตัวเลข "72%" ที่เคยอ้างในเอกสารเก่า**ไม่เคยถูกวัดจริง** มาจาก `tests/benchmark_similarity.py` ที่ print ค่า hardcode (ลบไฟล์นั้นแล้ว) ตัวเลขข้างบนมาจาก `tests/integration/test_classification_accuracy.py` ที่วัดของจริง
+
+---
+
+## ✅ Session 6 ธ.ค. 2569 — ปิดตั๋ว 05, 06, 07 ตามมติ Swarm: แยกโมเดลตรวจซ้ำ, แก้จัดอันดับคิว & top-K, เทรน ML สด, และลบ `/file-dedup`
+
+ลงมือตามข้อเสนอที่ [`.scratch/swarm-dedup/summary.md`](../.scratch/swarm-dedup/summary.md) ครบทั้ง 3 ตั๋ว:
+- **ตั๋ว 05 (แยกโมเดลตรวจซ้ำ + top-K + preprocessing ตรงกัน):**
+  - เพิ่ม `DEDUP_EMBEDDING_MODEL_PATH` (`initialize_dedup_embedding_model` ใน `src/api/dependencies.py`, ค่าตั้งต้น `paraphrase-multilingual-MiniLM-L12-v2`, 384-dim guard) แยกจากโมเดลจัดหมวด (`minilm-thai-products-v1`) พร้อมสถานะ `dedup_embedding_model` ใน `/api/v1/health`
+  - `/scan-internal` และ `/import-dedup` (`src/api/routers/internal_match.py`) ใช้ `ThaiTextProcessor(remove_all_spaces=False)` ตรงกันและ cache เวกเตอร์ฝั่งสตอกใน RAM (`encode_dedup_texts`) · `/import-dedup` เปลี่ยนจาก `np.argmax` เป็น `select_best_import_candidate` (คัด top-20 ที่ไม่ติด `DIFFERENT` โดยให้สิทธิ์ `DUPLICATE` ก่อน — แก้กรณี `ถาดกลมเลส32cm` และ `มีด199 kw` จับตรงตัว `0.9797`/`0.9273` `duplicate`)
+  - แก้ `scripts/reembed_all_products.py` เป็น `remove_all_spaces=False` และ re-embed `products.embedding` ครบ `3,028/3,028` แถว
+  - ปรับค่าตั้งต้น `scanThreshold` เป็น `0.90` (`DeduplicationTab.tsx`, `ScanInternalRequest`) — สแกนจริงที่ `0.90` ลดคิวคนดูจาก `1,411 → 250` คู่ (`0.515s`)
+- **ตั๋ว 06 (ML ตรวจซ้ำใช้คะแนนสด + เลิกผลักคู่ลงท้ายเพดาน `limit`):**
+  - `ContinuousLearningSystem._fetch_training_data()` กรองเฉพาะคู่ `NEEDS_JUDGMENT` (`441` แถว) และคำนวณ cosine สดจาก dedup embedding model (`remove_all_spaces=False`)
+  - `/scan-internal` เรียง `PairVerdict.DUPLICATE` ขึ้นก่อน แล้วตามด้วย `-similarity` (ML แสดงเป็นป้ายข้อมูลเท่านั้น ไม่ดันคู่ซ้ำจริงตกเพดาน `limit=100`)
+  - `classifyDedupBucket` (`taxonomy-app/utils/price.ts`) ถอดกิ่ง `mlPrediction === 'similar'` ที่ `< 0.80` ออก
+  - เทรน `model_cache/feedback_model.joblib` ใหม่ 1 รอบ (`POST /api/v1/learn/retrain`): `total_samples=441`, `test_accuracy=91.01%`, `cv_mean_accuracy=90.03% ± 6.38%`, `average_confidence=87.93%` (SHA256: `3DAA960A96F04364F9F3722D503EBDF055B102DDF2D397EAD2DCE7B8032CAB1D`, `602,220` bytes)
+- **ตั๋ว 07 (ลบ dead route `/api/v1/match/file-dedup`):**
+  - ลบ `/api/v1/match/file-dedup`, `parse_csv`, `FileDeduplication*` ใน FastAPI และ `taxonomy-app/types/index.ts` (คง `ProductMatchResult` ไว้ให้ `/import-dedup`), ลบโฟลเดอร์ว่าง `taxonomy-app/supabase/functions/`, regenerate `types/fastapi.types.ts` ด้วย `openapi-typescript`, อัปเดต `docs/api/api-reference.md` และ `docs/adr/0002-numeric-veto-before-ml-matching.md` · ยืนยัน `POST /file-dedup` คืน `404`
+- **ตรวจครบทุกชุดหลังแก้:**
+  - `tests/integration/test_classification_accuracy.py` (`--source train`): **6/6 passed** (`82.2%` top-1 หมวดย่อย `489/595`, `92.3%` top-3 `549/595`, `87.4%` หมวดหลัก `520/595` — คืน `--source all` แล้ว)
+  - `pytest` ทั้งชุด (FastAPI `:8000` จริง): **231 passed**, 7 skipped, 2 deselected (`feedback_model.joblib` SHA256 ไม่เปลี่ยนระหว่างเทสต์)
+  - `npx tsc --noEmit`: เหลือ 2 error เดิมใน `synonym.integration.test.ts` (0 error ใหม่) · `npx jest --ci`: **40/44 suites / 318 tests passed** (+4 suite เดิมที่ขาด `.env.local`)
+  - Playwright `e2e/dedup-scan.spec.ts`: **3/3 passed** (`52.1s`, 375px ไม่มีแถบเลื่อน)
 
 ---
 
