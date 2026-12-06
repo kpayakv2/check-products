@@ -147,6 +147,9 @@ class InternalDuplicatePair(BaseModel):
     ml_prediction: Optional[str] = None
     confidence: Optional[float] = None
     reason: Optional[str] = None
+    agent_verdict: Optional[str] = None
+    agent_confidence: Optional[float] = None
+    agent_reason: Optional[str] = None
 
 
 class ScanInternalResponse(BaseModel):
@@ -157,6 +160,9 @@ class ScanInternalResponse(BaseModel):
     skipped_resolved: int = 0
     # ML เดาว่าคนละชิ้น — ยังอยู่ในคิว แค่ติดป้ายให้คนเห็น (ไม่ซ่อนและไม่ผลักท้ายคิว)
     ml_different_count: int = 0
+    agent_duplicate_count: int = 0
+    agent_different_count: int = 0
+    agent_uncertain_count: int = 0
     pairs_found: int
     results: List[InternalDuplicatePair]
     processing_time: float

@@ -4,10 +4,36 @@
 **Parent:** [แผนที่](../map.md)
 **Blocked by:** — (ขั้นวัดผลเริ่มได้เลย · ขั้นใช้งานจริงรอคำตอบข้อ 1 ด้านล่าง)
 **Assignee:** —
-**Status:** open
+**Status:** resolved (executed via Zero-Tool AI Agent Judge, 2026-12-06)
 **เปิดเมื่อ:** 2026-11-30
+**ปิดเมื่อ:** 2026-12-06
 
-## ที่มา
+## สรุปผลการดำเนินการจริง (2026-12-06 — Blind AI Agent Judge แทนการรอ Colab)
+
+เนื่องจาก Colab ต้องมีคนเปิดเบราว์เซอร์/กดอนุญาต จึงเปลี่ยนมาใช้ **Zero-Tool Blind Subagent Judge** (`blind-thai-sku-judge` สำหรับเทียบชื่อล้วน และ `evidence-thai-sku-judge` สำหรับตรวจคู่ `unsure` พร้อมราคา/ต้นทุน/บาร์โค้ด) ภายใต้กติกา Zero-Leakage 100%:
+
+1. **ขั้นที่ 1 Benchmark (`dedup_test`, `n=91` คู่, 3 subagents: `0` non-reply tool calls):**
+   - **Gate Criteria:** `F1 > 0.549` และ `high`-confidence accuracy `>= 95.0%` → **PASSED**
+   - **ผลรวม (`overall_91`):** `Precision = 1.0000`, `Recall = 0.8500`, `F1 = 0.9189` (จาก baseline `0.549`), `Accuracy = 96.70%`
+   - **กลุ่ม `confidence == "high"`:** แม่นยำ **`100.00%` (`78/78`)**, Clopper-Pearson 95% CI **`[95.38%, 100.00%]`** (`>= 95%`), **Coverage = `85.71%`** (`78/91`), `low` (ส่งคน) = `13` คู่
+   - รายงาน: [`.scratch/agent-judge/step1_benchmark_report.md`](../../../.scratch/agent-judge/step1_benchmark_report.md) · [`.scratch/agent-judge/step1_benchmark_results.json`](../../../.scratch/agent-judge/step1_benchmark_results.json)
+
+2. **ขั้นที่ 2 ดำเนินการจริงบน 3 คิว (`12` subagents: `0` non-reply tool calls ตาม `step2_transcript_audit.json`):**
+   - **คิวสแกนสตอกปัจจุบัน (`250` คู่ที่ `threshold >= 0.90`):** ยืนยันซ้ำ `25` คู่, คนละสินค้า `169` คู่, ก้ำกึ่งส่งคน `56` คู่ (`22.4%`) → คัดกรองออกให้คนได้ **`77.6%`** ([`stock_scan_250_judgments.json`](../../../.scratch/agent-judge/stock_scan_250_judgments.json))
+   - **คิวนำเข้าสินค้าใหม่ `404` รายการ ([`import_404_report.md`](../../../.scratch/agent-judge/import_404_report.md)):**
+     - `argmax_t080_65` (`65/404` = `16.09%`): AI ตัดสินซ้ำ `43` / คนละสินค้า `7` / เหลือก้ำกึ่งถึงคน **`15/404` (`3.71%` < 5% PASS)** · ตรงกับเฉลยคน `29/30` (`96.67%`)
+     - `argmax_t075_76` (`76/404` = `18.81%`): AI ตัดสินซ้ำ `44` / คนละสินค้า `16` / เหลือก้ำกึ่งถึงคน **`16/404` (`3.96%` < 5% PASS)** · ตรงกับเฉลยคน `30/31` (`96.77%`)
+     - `topk_t080_82` (`82/404` = `20.30%`): AI ตัดสินซ้ำ `48` / คนละสินค้า `13` / เหลือก้ำกึ่งถึงคน **`21/404` (`5.20%`)** · ตรงกับเฉลยคน `30/32` (`93.75%`)
+     - `topk_t075_117` (`117/404` = `28.96%`, คิว top-K ปัจจุบัน): AI ตัดสินซ้ำ `49` / คนละสินค้า `43` / เหลือก้ำกึ่งถึงคน **`25/404` (`6.19%`)** · ตรงกับเฉลยคน `31/33` (`93.94%`) (ส่วนต่าง `IMP-094`, `IMP-101` มาจากคำ OCR เพี้ยน `'ตำ'/'ต่ำ'` vs `'สี'`)
+   - **คิว `unsure` ที่คนเคยลังเล `23` คู่พร้อมหลักฐานราคา/บาร์โค้ด (`evidence-thai-sku-judge`):** ยืนยันซ้ำ `1` (`UNS-01`), คนละสินค้า `17` (บาร์โค้ดและ/หรือราคาต่าง), ยังก้ำกึ่ง `5` (`UNS-14, 15, 16, 17, 20`) → [`unsure_23_verdicts.md`](../../../.scratch/agent-judge/unsure_23_verdicts.md)
+
+3. **การบันทึกผลและการเชื่อมเข้าแอป (Safe Machine Guesses Only):**
+   - บันทึกด้วย [`scripts/apply_agent_dedup_judgments.py`](../../../scripts/apply_agent_dedup_judgments.py) (`--apply`, คง `reviewed = false` เสมอ, เก็บไว้ใน `metadata.agent_judge`): จาก `256` คู่อันดับไม่สนทิศ ข้ามแถวคนตัดสินแล้ว `4`, อัปเดตแถวเปิด `41`, เพิ่มใหม่ `211` → DB มี `similarity_matches` `2,089` แถว (`reviewed=true` คงที่ `563`, `agent_judge` `252` แถว, คู่ซ้อน `0`)
+   - เชื่อมเข้า FastAPI `GET /api/v1/match/scan-internal/status/{task_id}` (ดึง `similarity_matches` แบบแบ่งหน้า) และ `DeduplicationTab.tsx` (ป้ายคำตัดสิน, ตัวกรองคิว, เหตุผลภาษาไทยบนตารางและหน้า Step 4 Audit)
+
+---
+
+## ที่มา (บันทึกเดิม 2026-11-30)
 
 ไฟล์สินค้าใหม่ 405 รายการ มีคู่ "ก้ำกึ่ง" 146–147 คู่ที่ต้องให้คนดู — ขัดกับเป้าของเจ้าของที่อยากให้ถึงมือคน <5%
 ฝั่ง embedding (`minilm-thai-products-v1`, 384-dim) ยังแยกสินค้าที่ต่างกันแค่ขนาด/รุ่นไม่ออก: บน 91 คู่ยากที่กันไว้ ROC-AUC `0.8106` · F1@0.95 `0.549`

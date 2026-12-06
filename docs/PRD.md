@@ -2,100 +2,103 @@
 *(เอกสารความต้องการระบบ — ระบบจัดการหมวดหมู่สินค้าไทยและตรวจสอบความคล้ายคลึง)*
 
 **ชื่อโปรเจกต์:** Thai Product Taxonomy Manager & Similarity Checker (ระบบจัดการหมวดหมู่สินค้าไทยและตรวจสอบความคล้ายคลึง)  
-**สถานะ:** ฉบับปรับปรุงสำหรับ Repository (Production Local Dev)  
-**วันที่ปรับปรุงล่าสุด:** 28 มิถุนายน 2026
+**สถานะ:** ฉบับปรับปรุงให้ตรงกับสถาปัตยกรรมจริง (Production Local Dev)  
+**วันที่ปรับปรุงล่าสุด:** 6 ธันวาคม 2026
 
 ---
 
 ## 1. ภาพรวมโครงการ (Project Overview)
-วัตถุประสงค์เพื่อสร้างระบบจัดการโครงสร้างหมวดหมู่สินค้าไทย (Thai Product Taxonomy) และการจับคู่ความคล้ายคลึงของสินค้า (Deduplication / Similarity Matching) เพื่อตรวจหาความซ้ำซ้อนในคลังข้อมูลเดิม (Internal Catalog Audit) รองรับการประมวลผลขนาดใหญ่สูงสุด 10,000 SKU
-* **ความแม่นยำเป้าหมาย (Accuracy / F1-score):** ห้าม regress จาก baseline ที่วัดได้จริงในเทสต์ — ตัวเลขปัจจุบันและเกณฑ์อยู่ที่ [AGENTS.md](../AGENTS.md) กฎเหล็กข้อ 6 (เดิมเอกสารนี้เขียน "≥72%" ซึ่งเป็นตัวเลข hardcode ปลอมที่ไม่เคยวัดจริง)
-* **สถาปัตยกรรมการประมวลผล:** ไฮบริด (Hybrid Algorithm) แบ่งเป็น Keyword Match 60% และ Embedding Semantic Match 40%
-* **รูปแบบการติดตั้ง:** รันเป็นระบบ Local Production บน Windows (Win32) รองรับการเข้าถึงผ่าน LAN ในออฟฟิศ (IP Server: `192.168.1.80`)
+วัตถุประสงค์เพื่อสร้างระบบจัดการโครงสร้างหมวดหมู่สินค้าไทย (Thai Product Taxonomy) และการจับคู่ความคล้ายคลึงของสินค้า (Deduplication / Similarity Matching) เพื่อตรวจหาความซ้ำซ้อนในคลังข้อมูลเดิม (Internal Catalog Audit), คัดกรองสินค้านำเข้าเฉพาะตัวใหม่, และส่งออกไฟล์นำเข้าเครื่องขายหน้าร้าน (POS Export) รองรับการขยายสู่ระดับ 10,000+ SKU
+* **ความแม่นยำเป้าหมาย (Accuracy):** ห้าม regress จาก baseline ที่วัดได้จริงใน `tests/integration/test_classification_accuracy.py` — ปัจจุบัน Hybrid 60/40 วัดได้ **82.2%** top-1 หมวดย่อย (`489/595`), **92.3%** top-3, และ **87.4%** หมวดหลัก (ดู [AGENTS.md](../AGENTS.md) กฎเหล็กข้อ 6)
+* **สถาปัตยกรรมการประมวลผล:** ไฮบริด (Hybrid Algorithm) แบ่งเป็น Keyword Match 60% และ Embedding Semantic Match 40% ร่วมกับ Numeric Identity Rules (`classify_pair`), Stage-2 `RandomForestClassifier` (16 features), และ AI Agent Judge (`reviewed=false`, `metadata.agent_judge`)
+* **รูปแบบการติดตั้ง:** รันเป็นระบบ Local Production บน Windows (Win32) รองรับการเข้าถึงผ่าน LAN ในออฟฟิศ (ผ่าน Next.js reverse proxy พอร์ต 3000)
 
 ---
 
 ## 2. ขอบเขตการทำงาน (Scope & Use Cases)
 1. **ระบบจัดการโครงสร้างหมวดหมู่ (Taxonomy Management):**
-   * ผู้ใช้สามารถเพิ่ม ลบ หรือแก้ไขโครงสร้างหมวดหมู่สินค้า (Taxonomy Tree) ผ่าน Next.js UI
-   * กำหนดและจัดการคำสำคัญ (Keywords) และกฎสำหรับจับคู่คำสำคัญ (Keyword Rules) ในแต่ละหมวดหมู่
+   * ผู้ใช้สามารถเพิ่ม ลบ หรือแก้ไขโครงสร้างหมวดหมู่สินค้า (Taxonomy Tree) และคำพ้อง (Synonyms) ผ่าน Next.js UI + Service-Role API Routes (`/api/taxonomy*`, `/api/synonyms*`)
+   * กำหนดและจัดการคำสำคัญ (Keywords) และกฎสำหรับจับคู่คำสำคัญ (`keyword_rules` รวมถึง `mined_legacy` และ `auto_learned`) ในแต่ละหมวดหมู่
 2. **ระบบวิเคราะห์แนะนำหมวดหมู่สินค้าแบบไฮบริด (Hybrid Classification):**
-   * วิเคราะห์หาหมวดหมู่ที่เหมาะสมที่สุดให้กับชื่อสินค้าไทยผ่าน Supabase Edge Function (`hybrid-classification-local`)
-   * ผสมคะแนนจากการจับคู่คำสำคัญ (Keyword Rules) 60% และการเปรียบเทียบความคล้ายเชิงความหมายด้วย Vector Embeddings 40%
-3. **ระบบตรวจสอบและยุบรวมสินค้าซ้ำ (Product Deduplication & Catalog Audit):**
-   * ตรวจสอบสินค้าที่ชื่อคล้ายคลึงกันในระบบเพื่อระบุคู่สินค้าที่ซ้ำซ้อน (Deduplication) โดยใช้ค่า Cosine Distance และแสดงผลบน Audit UI
-   * แปลงชื่อสินค้าภาษาไทยเป็น Vector ขนาด 384 มิติ ด้วยโมเดล `paraphrase-multilingual-MiniLM-L12-v2` แล้วเปรียบเทียบในฐานข้อมูลด้วยดัชนี HNSW (pgvector)
+   * วิเคราะห์หาหมวดหมู่ที่เหมาะสมที่สุดให้กับชื่อสินค้าไทยผ่าน **FastAPI AI Engine** (`POST /api/classify/category`, `POST /api/classify/batch`) *(ยกเลิก Supabase Edge Function `hybrid-classification-local` แล้วใน commit `c46dcc9f`)*
+   * ผสมคะแนนจากการจับคู่คำสำคัญ (Keyword Rules) 60% และการเปรียบเทียบความคล้ายเชิงความหมายด้วย Vector Embeddings (384-dim `model_cache/minilm-thai-products-v1` via `EMBEDDING_MODEL_PATH`) 40%
+3. **ระบบตรวจสอบและยุบรวมสินค้าซ้ำ (Product Deduplication, Catalog Audit & AI Agent Judge):**
+   * ตรวจสอบสินค้าที่ชื่อคล้ายคลึงกันทั้งตอนนำเข้า (`POST /api/v1/match/import-dedup`) และสแกนภายในคลัง (`POST /api/v1/match/scan-internal`) ด้วยโมเดลตรวจซ้ำเฉพาะทาง 384-dim (`DEDUP_EMBEDDING_MODEL_PATH`, ค่าตั้งต้น `paraphrase-multilingual-MiniLM-L12-v2`) โดยคำนวณ vectorized cosine similarity ใน **Python RAM** ร่วมกับกฎแยกตัวเลข SKU (`src/core/product_identity.py`)
+   * บันทึกคู่สินค้าไม่สนทิศทางลง `similarity_matches` (`idx_similarity_matches_unordered_pair`, ADR 0003) และรองรับผลวินิจฉัยจาก **AI Agent Judge** ใน `metadata.agent_judge` โดยคง `reviewed = false` จนกว่ามนุษย์จะยืนยัน
 4. **ลูปการเรียนรู้ป้อนกลับจากมนุษย์ (ML Feedback Loop System):**
-   * เมื่อผู้ใช้กดยืนยันหรือแก้ไขการแนะนำหมวดหมู่ผ่านหน้า UI ระบบจะบันทึกผลการตัดสินใจลงในฐานข้อมูล Supabase (`similarity_matches` / `feedback` table)
-   * ระบบนำข้อมูล Feedback ดังกล่าวไป Retrain โมเดล RandomForestClassifier (15 features) ผ่าน FastAPI Backend เพื่อใช้ปรับความเชื่อมั่น (Confidence) ใน Stage-2 Inference ของระบบตรวจจับสินค้าซ้ำ
+   * เมื่อผู้ใช้กดยืนยันหรือแก้ไขหมวดหมู่ผ่านหน้า Data Quality (`Verify` / `Recheck`) ระบบจะอัปเดต `products`, บันทึก `review_history`, และสอนคีย์เวิร์ดเข้า `POST /api/v1/learn/verify`
+   * เมื่อผู้ใช้ตัดสินคู่ซ้ำ (`POST /api/similarity/resolve` หรือ `Verify` ด่าน 1) ระบบจะบันทึกคำตัดสินลง `similarity_matches` / `human_feedback` และนำไป Retrain โมเดล `RandomForestClassifier` (**16 features**) ผ่าน `POST /api/v1/learn/retrain` เพื่อใช้ประเมินใน Stage-2 Inference ของระบบตรวจจับสินค้าซ้ำ
+5. **การส่งออกเข้าเครื่อง POS (POS Export):**
+   * ส่งออกสินค้าใหม่จาก Import Wizard ที่ยืนยันหมวดแล้ว (`status = 'approved'`) และมีราคาขาย (`round(price) > 0`) ผ่าน `GET/POST /api/pos-export` และแท็บที่ 5 ของ `/data-quality` เป็นไฟล์ Tab-delimited 9 คอลัมน์ (CRLF, UTF-8 no BOM, ออก `sku` อัตโนมัติตาม prefix หมวดหลัก)
 
 ---
 
 ## 3. สถาปัตยกรรมระบบ (System Architecture)
-ระบบใช้สถาปัตยกรรมที่รวมศูนย์ตรรกะไว้บนฐานข้อมูลเป็นหลัก (Supabase-First Architecture) โดยรันผ่านบริการโลคอลบน Windows (Win32):
+ระบบแยกหน้าที่ระหว่าง Next.js Reverse Proxy/Admin Gate, Supabase Local (DB & Storage), และ FastAPI AI Engine บน Windows (Win32):
 
 ```
-[ Next.js Frontend UI (Port 3000) ]
-        │ (เรียกใช้ Supabase JS Client / Edge Functions)
+[ Next.js Frontend UI & API Routes (Port 3000) ]
+        │  ├── Edge Middleware (middleware.ts: Cookie Gate)
+        │  ├── /api/fastapi/*  ──▶ FastAPI AI Engine (127.0.0.1:8000)
+        │  └── /api/supabase/* ──▶ Supabase Gateway (127.0.0.1:54331)
         ▼
-[ Supabase Local (Port 54331) ] ── (pgvector/HNSW Index ใน PostgreSQL)
-        │
-        ▼ (ร้องขอผ่าน Http Client / host.docker.internal)
-[ FastAPI AI Engine (Port 8000) ] (รันโลคอล แปลงข้อจำเป็น Vector 384-dim)
+[ Supabase Local (Gateway 54331 / PostgreSQL 54325) ] ── (pgvector ivfflat + Storage `uploads`)
+        ▲
+[ FastAPI AI Engine (127.0.0.1:8000) ]
+   ├── Model 1: minilm-thai-products-v1 (384-dim, Classification)
+   ├── Model 2: paraphrase-multilingual-MiniLM-L12-v2 (384-dim, Dedup in Python RAM)
+   └── Numeric Rules (classify_pair) + Stage-2 RandomForest (16 features)
 ```
 
-* **Frontend UI (Next.js):** 
-  * รันที่โฟลเดอร์ `/taxonomy-app` (Port 3000)
-  * ใช้ relative URL สำหรับ Supabase connection เสมอ เพื่อไม่ให้ติดปัญหา CORS เมื่อเข้าใช้งานผ่าน LAN
-* **Primary Backend & Orchestrator (Supabase Local):**
-  * รันผ่าน Docker Compose ของ Supabase Local (Port 54331)
-  * ~~จัดการสิทธิ์การเข้าถึงข้อมูลผ่าน Row Level Security (RLS) ทั้งหมด 18 policies~~
-    > ⚠️ **แก้ข้อมูล 2026-08-30:** ตอนนี้มี 56 policies ไม่ใช่ 18 และ **42 ข้อไม่มีทางเป็นจริงได้** เพราะอ้าง `auth.role()` / `auth.uid()` ของระบบล็อกอินที่ไม่เคยถูกสร้าง (`auth.users` มี 0 แถว) ด่านกันสิทธิ์จริงคือ `taxonomy-app/middleware.ts` ชั้นเดียว และการเขียนข้อมูลทั้งหมดผ่าน service role ซึ่งข้าม RLS — รายละเอียดใน `CLAUDE.md` → Authentication
-  * รัน Edge Function `hybrid-classification-local` สำหรับรันโค้ดไฮบริดและประสานงานระหว่าง FastAPI และ PostgreSQL
-* **AI Worker (FastAPI Python Engine):**
-  * รันที่โฟลเดอร์ `/src/api` (Port 8000)
-  * ทำหน้าที่ทำความสะอาดชื่อสินค้าไทย (Text Preprocessing) และคำนวณ Vector Embedding ขนาด 384 มิติ เท่านั้น (ห้ามบรรจุ Business Decision Logic หรือประเมินสิทธิ์ผู้ใช้ที่นี่)
+* **Frontend UI & Admin API Layer (Next.js 14):**
+  * รันที่โฟลเดอร์ `/taxonomy-app` (Port 3000) และใช้ Relative Path (`/api/fastapi`, `/api/supabase`) เพื่อให้เครื่องในวง LAN เข้าใช้งานได้โดยไม่ติด CORS
+  * **Authentication & Access Control:** ใช้รหัสผ่านสำนักงานร่วมกันผ่าน `/unlock` (`sha256(INTERNAL_API_SECRET)` ใน `middleware.ts`) — ไม่มีระบบผู้ใช้รายบุคคล (`auth.users` มี 0 แถว) `middleware.ts` กันทุก non-GET `/api/*`, หน้าเว็บ (ยกเว้น `/unlock`), และ `GATED_READ_PATHS` (`settings`, `import/history`, `pos-export`, `recheck`) ส่วน `GET /api/supabase/*` ยังเปิดผ่านได้ (Known Issue `F-001` — ดู [`AGENTS.md`](../AGENTS.md))
+* **Database & Storage (Supabase Local):**
+  * รันผ่าน Docker Compose ของ Supabase Local (Gateway Port `54331`, Postgres Port `54325`) โดยถอด Edge Functions ออกทั้งหมดแล้ว (`edge_runtime` ปิดอยู่)
+  * **RLS:** ใน `public` มี 56 policies โดย **42 ข้อไม่มีทางเป็นจริงได้** เพราะอ้าง `auth.role()` / `auth.uid()` ของระบบล็อกอินที่ไม่มีอยู่ การเขียนข้อมูลทั้งหมดจึงทำผ่าน `supabaseAdmin` (service role) ใน Next.js API Routes เท่านั้น
+  * **Vector Index:** `pg_indexes` ปัจจุบันใช้ **`ivfflat`** (`products_embedding_idx lists=100`, `taxonomy_nodes_embedding_idx lists=20`) — ยังไม่มี `HNSW` index และฝั่ง dedup (`/scan-internal`, `/import-dedup`) คำนวณ cosine similarity ใน Python RAM โดยตรง
+* **AI Engine (FastAPI Python):**
+  * รันที่โฟลเดอร์ `/src/api` (Port 8000, bind `0.0.0.0` รองรับ LAN — Known Issue `F-002`)
+  * บรรจุทั้ง Text Preprocessing (`ThaiTextProcessor`), Vector Embedding 2 โมเดล, Hybrid Classification (`classify.py`), Deduplication + Numeric Rules (`internal_match.py`), และ Continuous Learning (`learn.py`)
 
 ---
 
 ## 4. โครงสร้างข้อมูลที่สำคัญ (Core Database Schema)
-ระบบใช้ Supabase PostgreSQL เป็น Single Source of Truth เพียงแหล่งเดียว (ไม่มีการใช้ SQLite/human_feedback.db):
+ระบบใช้ Supabase PostgreSQL เป็น Single Source of Truth เพียงแหล่งเดียว (ไม่มี SQLite/human_feedback.db):
 
-* **ตาราง `taxonomy_nodes` (โครงสร้างหมวดหมู่):**
-  * `id`: SERIAL / UUID (PK)
-  * `name_th`: VARCHAR (ชื่อหมวดหมู่ภาษาไทย)
-  * `keywords`: VARCHAR[] (คำสำคัญประจำหมวดหมู่)
-  * `embedding`: VECTOR(384) (ค่าเวกเตอร์ของหมวดหมู่)
+* **ตาราง `taxonomy_nodes` (โครงสร้างหมวดหมู่ — 134 โหนด):**
+  * `id`: `UUID` (PK), `parent_id`: `UUID` (FK), `level`: `INTEGER`
+  * `name_th`: `TEXT` (ชื่อหมวดหมู่ภาษาไทย), `keywords`: `TEXT[]`, `embedding`: `VECTOR(384)` (dัชนี `ivfflat`)
 * **ตาราง `products` (ข้อมูลสินค้า):**
-  * `id`: UUID (PK)
-  * `name`: VARCHAR (ชื่อสินค้าภาษาไทย)
-  * `category_id`: UUID (FK ไปยัง taxonomy_nodes)
-  * `is_duplicate`: BOOLEAN (ระบุว่าตัวนี้ซ้ำกับตัวอื่นหรือไม่)
-  * `duplicate_of_id`: UUID (FK ชี้ไปยังสินค้าหลักที่เป็นตัวหลักในกรณีซ้ำ)
-  * `embedding`: VECTOR(384) (ค่าเวกเตอร์ของสินค้า)
+  * `id`: `UUID` (PK), `name_th`: `TEXT`, `sku`: `TEXT` (UNIQUE), `category_id`: `UUID` (FK → `taxonomy_nodes`)
+  * `status`: `TEXT` (`approved`, `pending_review_category`, `pending_review_dedup`, `rejected`, `duplicate`, `draft`)
+  * `price`: `NUMERIC`, `barcode`: `TEXT`, `unit_name`: `TEXT`, `vat_flag`: `TEXT` (default `'V'`), `pos_exported_at`: `TIMESTAMPTZ`
+  * `metadata`: `JSONB` (`source`, `dedup_bucket`, `clean_name`, ...), `embedding`: `VECTOR(384)` (ดัชนี `ivfflat`)
+* **ตาราง `similarity_matches` (คู่สินค้าซ้ำและผลตัดสิน):**
+  * `id`: `UUID` (PK), `product_a_id`: `UUID` (FK), `product_b_id`: `UUID` (FK) — บังคับคู่ไม่สนทิศทางด้วย `idx_similarity_matches_unordered_pair`
+  * `similarity_score`: `DOUBLE PRECISION`, `match_type`: `TEXT`, `algorithm`: `TEXT`, `is_duplicate`: `BOOLEAN`
+  * `reviewed`: `BOOLEAN` (**สงวน `true` เฉพาะการตัดสินโดยมนุษย์เท่านั้น**), `metadata`: `JSONB` (เก็บ `resolved_action`, `history`, และ `agent_judge`)
 * **ตาราง `keyword_rules` (กฎการจับคู่หมวดหมู่):**
-  * `id`: SERIAL (PK)
-  * `pattern`: VARCHAR (คำสำคัญ/Pattern ที่ค้นหา)
-  * `category_id`: UUID (FK ไปยังหมวดหมู่ที่ต้องการจับคู่)
+  * `id`: `UUID` (PK), `category_id`: `UUID` (FK), `keywords`: `TEXT[]`, `match_type`: `TEXT` (`mined_legacy`, `contains`, `auto_learned`, ...)
 
 ---
 
 ## 5. ความต้องการที่ไม่ใช่ฟังก์ชัน (Non-Functional Requirements - NFR)
 * **NFR1 (Windows Local Network Support):**
-  * ฝั่ง Python/FastAPI bind/connect ผ่าน `127.0.0.1` เสมอ ไม่ใช่ `localhost` (ปัญหา socket บน Win32) — แต่ URL ฝั่ง browser (`.env.local` ของ Next.js) ต้องเป็น `localhost:3000` ไม่ใช่ `127.0.0.1` เพราะเบราว์เซอร์ถือเป็นคนละ origin กัน (คุกกี้/CORS พังถ้าสลับ) รายละเอียดเต็มดู `AGENTS.md` § Windows/PowerShell — **ไม่ใช่กฎเดียวกันทั้งหมด อย่าใช้ 127.0.0.1 ทุกที่แบบเหมารวม**
-  * หน้าจอ Next.js ต้องเชื่อมโยงแบบ Relative Path (ไม่มีการระบุโดเมนตรงๆ) เพื่อเปิดให้ผู้ใช้ในวง LAN เข้าถึงผ่าน `http://192.168.1.80:3000` ได้ทันที
+  * ฝั่ง Python/FastAPI bind/connect ผ่าน `127.0.0.1` เสมอ ไม่ใช่ `localhost` (ปัญหา socket บน Win32; server bind `0.0.0.0` ได้สำหรับ LAN) — ส่วน URL ฝั่ง browser ของ Next.js ใช้ `http://localhost:3000` และ Relative Path (`/api/fastapi`, `/api/supabase`) เพื่อรองรับเครื่องอื่นในวง LAN ดู [`AGENTS.md`](../AGENTS.md) § Windows / PowerShell
 * **NFR2 (Resource Management):**
-  * จำกัดการประมวลผลและการใช้ RAM โลคอลให้เหมาะสม (RAM ของ database docker container ไม่เกิน 1GB และ FastAPI Python Engine ไม่เกิน 512MB)
+  * เดิมตั้งเป้าหมาย FastAPI ไว้ `<= 512 MB` แต่ระบบจริงปัจจุบันโหลดโมเดล 384-dim พร้อมกัน **2 ตัว** ทำให้ใช้ RAM จริงราว **1.89 GB Working Set / 2.35 GB Private** (วัดจริง 2026-12-06) + พื้นที่ `scans`/matrices ใน Python RAM สำหรับ dedup (หากขยายถึง 10,000+ SKU ควรย้ายมาใช้ `pgvector` HNSW index แทนการคูณเมทริกซ์ใน RAM)
 * **NFR3 (Clean PC & Persistence):**
-  * ห้ามเก็บไฟล์อัปโหลดหรือข้อมูลฐานข้อมูลไว้ในระดับ Container ชั่วคราว (ต้อง Map Docker volume ไปเก็บในโฮสต์ภายนอกเพื่อให้ข้อมูลไม่สูญหาย)
-* **NFR4 (Smart Testing Enforcement):**
-  * โค้ดทั้งหมดต้องผ่านการทดสอบตาม Smart Testing Matrix ทั้ง 5 ขั้นตอน (Sequential Thinking, Postgres checks, Puppeteer visual verification, Log verification, Memory leak check) ก่อน commit เสมอ
+  * เก็บข้อมูลฐานข้อมูลผ่าน Docker volume และสำรองข้อมูลด้วย `scripts/backup_db.ps1` (ครอบคลุม Postgres dump + secrets + `model_cache/`)
+* **NFR4 (Testing & Verification Enforcement):**
+  * ใช้ `pytest` (Backend + accuracy gate), `tsc --noEmit --incremental false` + `jest --ci` (Frontend + mechanical rule tests), และ **Playwright** (`taxonomy-app/e2e/`) แทน Puppeteer
 
 ---
 
 ## 6. เครื่องมือพัฒนาและซอฟต์แวร์ (Tech Stack & Development Tools)
-* **Frontend:** Next.js (React), Supabase JS Client, CSS Vanilla/Tailwind (Tailwind จำกัดเฉพาะใน `/taxonomy-app` เท่านั้น)
-* **Backend Engine:** Python 3.10+ (FastAPI, Sentence-Transformers, Pytest)
-* **Database:** Supabase Local Docker CLI (PostgreSQL 17 + pgvector extension)
-* **AI Model:** `paraphrase-multilingual-MiniLM-L12-v2` (384 Dimensions)
-* **Testing:** Pytest (Backend API), Jest/Playwright (Frontend/UI testing)
+* **Frontend:** Next.js 14 (React 18), TypeScript (Two-Pillar SSOT via ADR 0004), Supabase JS Client, Tailwind CSS (จำกัดเฉพาะใน `/taxonomy-app` เท่านั้น)
+* **Backend Engine:** Python 3.14 (`.venv`), FastAPI, Sentence-Transformers, Scikit-learn (`RandomForestClassifier`), Pytest
+* **Database:** Supabase Local Docker CLI (PostgreSQL 17 + `pgvector` extension, `ivfflat` indexes)
+* **AI Models (384-dim):** `model_cache/minilm-thai-products-v1` (Classification) + `paraphrase-multilingual-MiniLM-L12-v2` (Deduplication)
+* **Testing:** Pytest (Backend API), Jest + TypeScript (Frontend/Rules), Playwright (E2E UI)
+* **Canonical Rules:** [`AGENTS.md`](../AGENTS.md) (Single Canonical Rule File — `CLAUDE.md` imports `@AGENTS.md`)

@@ -533,6 +533,12 @@ export interface components {
             confidence?: number | null;
             /** Reason */
             reason?: string | null;
+            /** Agent Verdict */
+            agent_verdict?: string | null;
+            /** Agent Confidence */
+            agent_confidence?: number | null;
+            /** Agent Reason */
+            agent_reason?: string | null;
         };
         /**
          * LearnVerifyRequest
@@ -624,6 +630,21 @@ export interface components {
              * @default 0
              */
             ml_different_count: number;
+            /**
+             * Agent Duplicate Count
+             * @default 0
+             */
+            agent_duplicate_count: number;
+            /**
+             * Agent Different Count
+             * @default 0
+             */
+            agent_different_count: number;
+            /**
+             * Agent Uncertain Count
+             * @default 0
+             */
+            agent_uncertain_count: number;
             /** Pairs Found */
             pairs_found: number;
             /** Results */

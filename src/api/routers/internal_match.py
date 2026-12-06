@@ -76,6 +76,70 @@ def annotate_identity(matches: List[ProductMatchResult]) -> List[ProductMatchRes
 PRODUCTS_FETCH_PAGE_SIZE = 1000
 
 
+def fetch_similarity_match_state(
+    supabase, page_size: int = PRODUCTS_FETCH_PAGE_SIZE
+) -> Tuple[set, Dict[Tuple[str, str], dict]]:
+    """Fetch all reviewed pairs and machine agent_judge metadata without PostgREST's 1,000-row cap."""
+    reviewed_pairs: set = set()
+    agent_judgments: Dict[Tuple[str, str], dict] = {}
+
+    probe = supabase.table("similarity_matches").select("product_a_id, product_b_id, reviewed, metadata")
+    if hasattr(probe, "order") and hasattr(probe, "range"):
+        offset = 0
+        while True:
+            res = (
+                supabase.table("similarity_matches")
+                .select("product_a_id, product_b_id, reviewed, metadata")
+                .order("id")
+                .range(offset, offset + page_size - 1)
+                .execute()
+            )
+            rows = res.data or []
+            if not rows:
+                break
+            for m in rows:
+                a_id, b_id = m.get("product_a_id"), m.get("product_b_id")
+                if not a_id or not b_id:
+                    continue
+                pair = tuple(sorted([a_id, b_id]))
+                if m.get("reviewed") is True:
+                    reviewed_pairs.add(pair)
+                meta = m.get("metadata")
+                if isinstance(meta, dict) and isinstance(meta.get("agent_judge"), dict):
+                    agent_judgments[pair] = meta["agent_judge"]
+            offset += len(rows)
+            if len(rows) < page_size:
+                break
+        return reviewed_pairs, agent_judgments
+
+    # Compatibility fallback for minimal unit-test stubs implementing only .select().eq().execute()
+    reviewed_res = (
+        supabase.table("similarity_matches")
+        .select("product_a_id, product_b_id")
+        .eq("reviewed", True)
+        .execute()
+    )
+    if reviewed_res.data:
+        for m in reviewed_res.data:
+            pair = tuple(sorted([m["product_a_id"], m["product_b_id"]]))
+            reviewed_pairs.add(pair)
+    return reviewed_pairs, agent_judgments
+
+
+def _agent_fields_for_pair(
+    agent_judgments: Dict[Tuple[str, str], dict], id_a: str, id_b: str
+) -> dict:
+    judge = agent_judgments.get(tuple(sorted([id_a, id_b])))
+    if not judge:
+        return {"agent_verdict": None, "agent_confidence": None, "agent_reason": None}
+    score = judge.get("confidence_score")
+    return {
+        "agent_verdict": judge.get("verdict"),
+        "agent_confidence": round(float(score), 4) if score is not None else None,
+        "agent_reason": judge.get("reason"),
+    }
+
+
 def fetch_all_approved_products(supabase, columns: str, page_size: int = PRODUCTS_FETCH_PAGE_SIZE) -> list:
     """ดึงสินค้าที่ status='approved' ทั้งหมด แบ่งหน้าด้วย .range()
 
@@ -252,18 +316,8 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
         cat_res = supabase.table("taxonomy_nodes").select("id, name_th").execute()
         category_mapping = {cat["id"]: cat["name_th"] for cat in cat_res.data}
         
-        # 1.5 Fetch reviewed matches to prevent showing them again
-        reviewed_res = supabase.table("similarity_matches")\
-                               .select("product_a_id, product_b_id")\
-                               .eq("reviewed", True)\
-                               .execute()
-        
-        reviewed_pairs = set()
-        if reviewed_res.data:
-            for m in reviewed_res.data:
-                # Sort IDs to guarantee consistent lookup keys (a_id < b_id)
-                pair = tuple(sorted([m["product_a_id"], m["product_b_id"]]))
-                reviewed_pairs.add(pair)
+        # 1.5 Fetch all similarity_matches state (reviewed=true exclusions + agent_judge verdicts)
+        reviewed_pairs, agent_judgments = fetch_similarity_match_state(supabase)
         
         # 2. Fetch all Approved Products in pages (แบ่งหน้า — ดู fetch_all_approved_products)
         SCAN_TASKS[task_id]["message"] = "กำลังดาวน์โหลดรายการสินค้าที่ได้รับการอนุมัติ..."
@@ -288,6 +342,9 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                     "candidates_found": 0,
                     "skipped_resolved": 0,
                     "ml_different_count": 0,
+                    "agent_duplicate_count": 0,
+                    "agent_different_count": 0,
+                    "agent_uncertain_count": 0,
                     "pairs_found": 0,
                     "results": [],
                     "processing_time": round(time.time() - start_time, 3),
@@ -392,7 +449,8 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                             "similarity": round(sim, 4),
                             "ml_prediction": ml_pred_str,
                             "confidence": round(conf, 4),
-                            "reason": reason_str
+                            "reason": reason_str,
+                            **_agent_fields_for_pair(agent_judgments, ids[i], ids[j]),
                         })
             except Exception as e:
                 logger.exception("Batch ML Inference failed. Falling back to non-ML scan.")
@@ -420,7 +478,8 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                         "similarity": round(sim, 4),
                         "ml_prediction": "similar",
                         "confidence": round(sim, 4),
-                        "reason": reason_str
+                        "reason": reason_str,
+                        **_agent_fields_for_pair(agent_judgments, ids[i], ids[j]),
                     })
         else:
             # Non-ML fallback / model not trained
@@ -446,7 +505,8 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                     "similarity": round(sim, 4),
                     "ml_prediction": "similar",
                     "confidence": round(sim, 4),
-                    "reason": reason_str
+                    "reason": reason_str,
+                    **_agent_fields_for_pair(agent_judgments, ids[i], ids[j]),
                 })
             
         # ตั๋ว 06 (ทางเลือก ค): เลิกเรียงแบบ binary ที่ผลักคู่ ML='different' ลงท้ายคิวเพดาน limit
@@ -470,6 +530,9 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                 "candidates_found": len(i_indices),
                 "skipped_resolved": skipped_resolved,
                 "ml_different_count": sum(p["ml_prediction"] == "different" for p in duplicate_pairs),
+                "agent_duplicate_count": sum(p.get("agent_verdict") == "duplicate" for p in duplicate_pairs),
+                "agent_different_count": sum(p.get("agent_verdict") == "different" for p in duplicate_pairs),
+                "agent_uncertain_count": sum(p.get("agent_verdict") == "uncertain" for p in duplicate_pairs),
                 "pairs_found": len(duplicate_pairs),
                 "results": results,
                 "processing_time": round(processing_time, 3),

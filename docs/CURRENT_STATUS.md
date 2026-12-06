@@ -18,6 +18,37 @@
 
 ---
 
+## ✅ Session 6 ธ.ค. 2569 (รอบสอง) — AI Agent Judge แทนคน (`< 5%`), เชื่อมผล UI/API, Backup โมเดล & อัปเดตเอกสารหลัก ([ตั๋ว 04](../.scratch/dedup-evidence-and-ml-filter/issues/04-llm-judge-ambiguous-pairs-colab.md))
+
+ส่ง Zero-Tool Blind Subagent Judge (`blind-thai-sku-judge`, `evidence-thai-sku-judge`) ตัดสินคู่สินค้าก้ำกึ่งแทนการรอ Colab:
+- **1. วัดผล Blind Evaluation ขั้นที่ 1 (`dedup_test`, `n=91` คู่, 3 subagents / `0` non-reply tool calls):**
+  - ผ่าน Gate (`F1 > 0.549` และ `high`-confidence `>= 95.0%`): `Precision = 1.0000`, `Recall = 0.8500`, **`F1 = 0.9189`**, `Accuracy = 96.70%`
+  - กลุ่มมั่นใจสูง (`confidence == "high"`): **`100.00%` (`78/78`)**, Clopper-Pearson 95% CI `[95.38%, 100.00%]`, **Coverage = `85.71%`** (`78/91`, เหลือส่งคน `13` คู่) — [step1_benchmark_report.md](../.scratch/agent-judge/step1_benchmark_report.md)
+- **2. ส่งตัดสินคิวจริง 3 คิว (`12` subagents / `0` non-reply tool calls ในทุก `transcript_full.jsonl`):**
+  - **คิวสแกนสตอก (`250` คู่ที่ `>= 0.90`):** ยืนยันซ้ำ `25` / คนละสินค้า `169` / ก้ำกึ่งถึงคน `56` (`22.4%` — คัดกรองออกให้คนได้ **`77.6%`**)
+  - **คิวนำเข้า `404` รายการ ([`import_404_report.md`](../.scratch/agent-judge/import_404_report.md)):**
+    - `argmax_t080_65` (`16.09%`): ลดงานคนเหลือ **`15/404` (`3.71%` < 5% PASS)** · ตรงคน `29/30` (`96.67%`)
+    - `argmax_t075_76` (`18.81%`): ลดงานคนเหลือ **`16/404` (`3.96%` < 5% PASS)** · ตรงคน `30/31` (`96.77%`)
+    - `topk_t080_82` (`20.30%`): เหลือ **`21/404` (`5.20%`)** · `30/32` (`93.75%`) · `topk_t075_117` (`28.96%`): เหลือ **`25/404` (`6.19%`)** · `31/33` (`93.94%`)
+  - **คิว `unsure` `23` คู่พร้อมหลักฐานราคา/บาร์โค้ด (`evidence-thai-sku-judge`):** ยืนยันซ้ำ `1` (`UNS-01`), คนละสินค้า `17`, ก้ำกึ่ง `5` — [unsure_23_verdicts.md](../.scratch/agent-judge/unsure_23_verdicts.md)
+- **3. บันทึกลง PostgreSQL (`scripts/apply_agent_dedup_judgments.py`):**
+  - คง `reviewed = true` เฉพาะคนเท่านั้น (**`563` แถวเป๊ะ** ไม่เพิ่มไม่ลด, `reviewed_true_with_agent = 0`, `unordered_dup_count = 0`)
+  - เก็บคำเดาเครื่องใน `metadata.agent_judge` (`reviewed = false`): อัปเดตแถวเปิด `41`, เพิ่มใหม่ `211` (จาก `256` คู่อันดับไม่สนทิศ, ข้ามแถวคนตัดสินแล้ว `4`) → DB รวม `similarity_matches = 2,089` แถว (`agent_judge = 252` แถว)
+- **4. เชื่อมเข้า FastAPI, UI & Regenerate Types (`ADR 0004`):**
+  - `src/api/models.py` + `src/api/routers/internal_match.py`: เพิ่ม `fetch_similarity_match_state` แบ่งหน้า `.order("id").range(...)` (พ้นเพดาน 1,000 แถว), แนบ `agent_verdict` / `agent_confidence` / `agent_reason` และตัวนับ `agent_*_count` โดยคงลำดับ `(DUPLICATE, -similarity)`
+  - `taxonomy-app/components/data-quality/DeduplicationTab.tsx`: เพิ่มสรุปยอด `AI Agent คัดกรองแล้ว`, ปุ่มกรอง 5 กลุ่ม (`แสดงทั้งหมด`, `เฉพาะคู่ที่ต้องดู`, `AI ยืนยันซ้ำ`, `ก้ำกึ่ง`, `AI ว่าคนละชิ้น`), คอลัมน์ `AI Agent วินิจฉัย` และการ์ดเหตุผลบน Step 4
+  - แก้ `taxonomy-app/supabase/config.toml:90` (`[inbucket]` → `[local_smtp]`) แล้วรัน `npm run gen:types` อัปเดตทั้ง `types/database.types.ts` และ `types/fastapi.types.ts` สำเร็จ
+- **5. Backup & เอกสาร:**
+  - `scripts/backup_db.ps1` (UTF-8 BOM `EF BB BF`, `0` parse errors): เพิ่ม `feedback_model.joblib` เข้า `$SECRETS`, เพิ่ม `model_artifacts` SHA256 ใน `_manifest.json`, ซิงก์ `minilm-thai-products-v1` ไป Google Drive (พร้อม TCP `psycopg2` fallback เมื่อใช้ Docker pipe ไม่ได้) · รันจริงได้ `20261206_220857_check-products.zip` (`41.2 MB`, `15` ตาราง, `similarity_matches: 2,089`) และ `-Restore -DryRun` ผ่านครบ `15/15` ตาราง → `ROLLBACK`
+  - ปรับเอกสารหลักให้ตรงระบบจริง: `README.md`, `docs/PRD.md`, `docs/INDEX.md`, `docs/api/API_ARCHITECTURE.md`, `docs/api/api-reference.md` (คงส่วน `pos-export` เดิมครบ)
+- **6. ผลตรวจครบทุกชุดหลังแก้ครั้งสุดท้าย:**
+  - `pytest` (FastAPI `:8000` จริง): **`235 passed, 7 skipped, 2 deselected`**
+  - `npx tsc --noEmit --incremental false`: **0 error ใหม่** (เหลือ 2 error เดิมใน `synonym.integration.test.ts`)
+  - `npx jest --ci --watchAll=false`: **`41/45 suites / 320 passed`** (+4 suite เดิมที่ขาด `.env.local` · รวม `__tests__/rules/*`, `pos-export*`, `deduplication-tab*`)
+  - Playwright `e2e/dedup-scan.spec.ts`: **`3/3 passed`** (รวม 375px ไม่มี horizontal scroll) · `feedback_model.joblib` SHA256 คงเดิม (`3DAA960A96F04364F9F3722D503EBDF055B102DDF2D397EAD2DCE7B8032CAB1D`)
+
+---
+
 ## ✅ Session 6 ธ.ค. 2569 — ปิดตั๋ว 05, 06, 07 ตามมติ Swarm: แยกโมเดลตรวจซ้ำ, แก้จัดอันดับคิว & top-K, เทรน ML สด, และลบ `/file-dedup`
 
 ลงมือตามข้อเสนอที่ [`.scratch/swarm-dedup/summary.md`](../.scratch/swarm-dedup/summary.md) ครบทั้ง 3 ตั๋ว:

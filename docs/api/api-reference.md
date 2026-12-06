@@ -1,6 +1,6 @@
 # 🔌 API Reference (Single Source of Truth)
 
-**อัปเดตล่าสุด:** 2026-10-12
+**อัปเดตล่าสุด:** 2026-12-06
 **Project Constitution:** อ้างอิงตาม [AGENTS.md](../../AGENTS.md) และ [ADR 0004](../adr/0004-two-pillar-single-source-of-truth-types.md)
 
 ระบบ API ของโปรเจกต์แบ่งออกเป็น 2 เสาหลัก:
@@ -54,7 +54,7 @@
 
 ### 2. หมวด Vector Embeddings (`src/api/routers/embed.py`)
 
-โมเดลที่ใช้งานคือ `paraphrase-multilingual-MiniLM-L12-v2` ให้ Vector ขนาด **384 มิติ**
+โมเดลที่ใช้งานเป็นเวกเตอร์ขนาด **384 มิติ** ทั้งคู่: จำแนกหมวดหมู่ใช้ `EMBEDDING_MODEL_PATH` (`model_cache/minilm-thai-products-v1`) และตรวจซ้ำใช้ `DEDUP_EMBEDDING_MODEL_PATH` (`paraphrase-multilingual-MiniLM-L12-v2`)
 
 #### `POST /api/embed`
 สร้าง Vector สำหรับข้อความเดี่ยว
@@ -176,6 +176,9 @@
     "candidates_found": 7866,
     "skipped_resolved": 6455,
     "ml_different_count": 1298,
+    "agent_duplicate_count": 25,
+    "agent_different_count": 169,
+    "agent_uncertain_count": 56,
     "pairs_found": 1411,
     "results": [
       {
@@ -190,7 +193,10 @@
         "similarity": 0.985,
         "ml_prediction": "similar",
         "confidence": 0.985,
-        "reason": "ความคล้าย 98.5%"
+        "reason": "ความคล้าย 98.5%",
+        "agent_verdict": "duplicate",
+        "agent_confidence": 0.97,
+        "agent_reason": "ชื่อ รุ่น และสีตรงกัน ต่างแค่ตัวพิมพ์เล็ก-ใหญ่"
       }
     ],
     "processing_time": 1.25,
@@ -202,7 +208,8 @@
 ```
 - `result` เป็น `ScanInternalResponse` (Pydantic) — ชั้นของคิว: `candidates_found` (คะแนน ≥ threshold) → ตัด `skipped_resolved` (คนตัดสินแล้ว หรือกฎตัวเลขว่าคนละสินค้า) → `pairs_found` (เหลือให้คนดู) → ตัดที่ `limit` → `results`
 - **ML ไม่ซ่อนคู่และไม่ผลักคู่ตกเพดาน** (ตั๋ว 02 + ตั๋ว 06, 2026-12-06): คู่ที่ ML เดาว่าคนละชิ้นยังอยู่ใน `results` นับไว้ใน `ml_different_count` และติดป้ายข้อมูลเท่านั้น โดยเรียงคู่ที่กฎตัวเลขยืนยันว่า `DUPLICATE` ขึ้นก่อน แล้วเรียงตาม `similarity` จากมากไปน้อย
-- ตัวอย่างคิวก่อนเปลี่ยนโมเดล (2026-11-30 กับ `minilm-thai-products-v1` ที่ 0.90) เหลือ `1,411` คู่; หลังแยกใช้ `paraphrase-multilingual-MiniLM-L12-v2` (ตั๋ว 05, 2026-12-06) คิวที่ 0.90 ลดเหลือราว `250` คู่
+- **AI Agent Judge (`metadata.agent_judge`):** ดึงข้อมูล `similarity_matches` แบบแบ่งหน้า (`.order("id").range(...)` ไม่ติดเพดาน PostgREST 1,000 แถว) แนบ `agent_verdict` (`duplicate` | `different` | `uncertain`), `agent_confidence`, และเหตุผลภาษาไทย `agent_reason` พร้อมตัวนับสรุป `agent_duplicate_count` / `agent_different_count` / `agent_uncertain_count` โดยคง `reviewed = false` ไว้ให้คนตัดสินจริงผ่าน UI
+- ตัวอย่างคิวก่อนเปลี่ยนโมเดล (2026-11-30 กับ `minilm-thai-products-v1` ที่ 0.90) เหลือ `1,411` คู่; หลังแยกใช้ `paraphrase-multilingual-MiniLM-L12-v2` (ตั๋ว 05, 2026-12-06) คิวที่ 0.90 ลดเหลือ `250` คู่ (และหลังจากส่ง AI Agent Judge คัดกรองในฐานข้อมูลแล้ว: ยืนยันซ้ำ `25` คู่, คนละสินค้า `169` คู่, ก้ำกึ่ง `56` คู่)
 
 #### `POST /api/v1/match/import-dedup`
 ตรวจจับความซ้ำซ้อนของสินค้านำเข้าเทียบกับฐานข้อมูลสินค้าจริง
@@ -245,7 +252,7 @@
 
 ## 🛡️ เสาหลักที่ 2: Next.js API Routes (`http://localhost:3000/api`)
 
-ทุก Route ได้รับการปกป้องโดย `middleware.ts` (ยกเว้น `/unlock`) และส่งคืน JSON Envelope: `{ success: boolean, data?: T, error?: string, message?: string }`
+`middleware.ts` บังคับ Session Cookie สำหรับทุก non-GET Route ภายใต้ `/api/*` (ยกเว้น `/api/unlock` และ `/api/lock`) รวมถึง GET Route ที่ใช้ Service Role (`GATED_READ_PATHS` เช่น `/api/recheck`, `/api/import/history`, `/api/pos-export`) ส่วน GET ทั่วไปที่เหลือยังเปิดอ่านอยู่ (ดู Known Unresolved Issue 5 ใน `AGENTS.md`) · Route ปกติส่งคืน JSON Envelope: `{ success: boolean, data?: T, error?: string, message?: string }`
 
 | Route Path | Methods | หน้าที่และความรับผิดชอบ |
 |---|---|---|
@@ -261,12 +268,18 @@
 | `/api/similarity/resolve` | POST | จัดการคู่สินค้าซ้ำ (Action: `merge` หรือ `keep_both`) |
 | `/api/recheck` | GET, POST | ดึงคู่สินค้าสำหรับตรวจซ้ำ (Recheck) และบันทึกผลการยืนยัน |
 | `/api/verify` | POST | ยืนยันการจัดหมวดหมู่สินค้าและส่งต่อการเรียนรู้ไปยัง FastAPI `/learn/verify` |
-| `/api/pos-export` | POST | Export ข้อมูลสินค้าที่อนุมัติแล้วในรูปแบบ POS พร้อมบันทึกประวัติ |
+| `/api/pos-export` | GET, POST | พรีวิว (GET) และ export (POST) สินค้าใหม่ที่ยืนยันหมวดแล้วและมีราคา เป็นไฟล์ POS |
 | `/api/settings` | GET, POST | อ่านและบันทึกการตั้งค่าระบบลงในตาราง `system_settings` |
 
 ---
 
 ### รายละเอียด Route สำคัญ
+
+#### `GET` / `POST /api/pos-export`
+คิวคือสินค้าที่ `metadata.source='import_wizard'`, `metadata.dedup_bucket='new'` และ `pos_exported_at` ว่าง · **พร้อมส่ง** เมื่อ `status='approved'` และราคาปัดเป็นจำนวนเต็มแล้วมากกว่า 0 · สถานะ `rejected`/`duplicate` ไม่นับ
+
+- `GET` (ต้อง unlock) คืน `{success, data: {total, issues, preview, blocked}}` และซ้ำคีย์เดียวกันไว้ชั้นบนสุด · `total`/`preview` นับเฉพาะรายการพร้อมส่ง · `blocked = {total, unconfirmed, missing_price}` (หนึ่งรายการติดได้ทั้งสองเหตุ)
+- `POST` รับ `{mark_exported?: boolean}` (ค่าตั้งต้น `true`) คืนไฟล์ `text/plain` · ออก `sku` และตั้ง `pos_exported_at` เฉพาะรายการพร้อมส่ง · ไม่มีรายการพร้อมส่งตอบ `409` พร้อมเหตุผล
 
 #### `POST /api/similarity/resolve`
 จัดการสะสางคู่สินค้าที่ซ้ำซ้อนภายในคลังสินค้า (Merge หรือ Keep Both) ตาม [ADR 0003](../adr/0003-unordered-product-pairs.md)

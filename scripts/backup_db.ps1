@@ -42,6 +42,10 @@ $CONTAINER  = "supabase_db_$PROJECT_ID"
 # ปิด trigger ตอน restore เพื่อไม่ให้ audit_* เขียน audit_logs ซ้ำ และ updated_at ถูกทับ
 $DB_USER    = "supabase_admin"
 $DB_NAME    = "postgres"
+$DB_HOST    = "127.0.0.1"
+$DB_PORT    = 54325
+$DB_PASS    = "postgres"
+$script:USE_PYTHON_DB = $false
 
 # โฟลเดอร์เก็บ backup (อยู่บน D:\ นอก Docker ทั้งหมด)
 $BACKUP_DIR = "D:\product_checker\backups"
@@ -53,12 +57,14 @@ $CLOUD_DIR  = "D:\ไดรฟ์ของฉัน\backup-check-products"
 $CLOUD_KEEP = 5    # เก็บ zip บนคลาวด์กี่ชุดล่าสุด
 
 # ไฟล์ที่ไม่อยู่ใน git และไม่อยู่ใน DB แต่ขาดไม่ได้ตอนย้ายเครื่อง
-#   .env.local  — INTERNAL_API_SECRET (ไม่มี = ทุกปุ่มบันทึกได้ 401)
-#   .cloudflared — tunnel ของ check.smilesboo.com
+#   .env.local            — INTERNAL_API_SECRET (ไม่มี = ทุกปุ่มบันทึกได้ 401)
+#   .cloudflared          — tunnel ของ check.smilesboo.com
+#   feedback_model.joblib — โมเดล ML RandomForest สำหรับตรวจซ้ำ
 $REPO_ROOT = Split-Path $PSScriptRoot -Parent
 $SECRETS = [ordered]@{
-    "env.local"    = Join-Path $REPO_ROOT "taxonomy-app\.env.local"
-    "cloudflared"  = Join-Path $HOME ".cloudflared"
+    "env.local"             = Join-Path $REPO_ROOT "taxonomy-app\.env.local"
+    "cloudflared"           = Join-Path $HOME ".cloudflared"
+    "feedback_model.joblib" = Join-Path $REPO_ROOT "model_cache\feedback_model.joblib"
 }
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -83,18 +89,69 @@ function Write-Header {
     Write-Host ""
 }
 
+function Get-PythonExe {
+    $venvPy = Join-Path $REPO_ROOT ".venv\Scripts\python.exe"
+    if (Test-Path $venvPy) { return $venvPy }
+    return "python"
+}
+
+function Invoke-PythonDb([string]$code, [string[]]$scriptArgs = @()) {
+    $py = Get-PythonExe
+    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) "backup_py_$([guid]::NewGuid().ToString('N')).py"
+    [System.IO.File]::WriteAllText($tmp, $code, (New-Object System.Text.UTF8Encoding $false))
+    try {
+        $dsn = "postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
+        $out = & $py $tmp $dsn @scriptArgs 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "❌ Python DB fallback ล้มเหลว: $($out -join "`n")" -ForegroundColor Red
+            exit 1
+        }
+        return $out
+    } finally {
+        Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Check-Supabase {
     Write-Host "🔍 ตรวจสอบ Supabase..." -ForegroundColor Yellow
-    $result = docker ps --filter "name=$CONTAINER" --format "{{.Names}}" 2>&1
-    if (-not $result) {
-        Write-Host "❌ Supabase ไม่ได้รันอยู่!" -ForegroundColor Red
-        Write-Host "   รัน: npx supabase start  (ใน taxonomy-app/) ก่อนแล้วลองใหม่" -ForegroundColor Gray
-        exit 1
+    $result = docker ps --filter "name=$CONTAINER" --format "{{.Names}}" 2>$null
+    if ($LASTEXITCODE -eq 0 -and $result) {
+        $script:USE_PYTHON_DB = $false
+        Write-Host "✅ Supabase พร้อม ($result)" -ForegroundColor Green
+        return
     }
-    Write-Host "✅ Supabase พร้อม ($result)" -ForegroundColor Green
+
+    $py = Get-PythonExe
+    $probe = & $py -c "import psycopg2; c=psycopg2.connect('postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/${DB_NAME}', connect_timeout=4); cur=c.cursor(); cur.execute('SELECT current_user, usesuper FROM pg_user WHERE usename = current_user'); print(cur.fetchone()); c.close()" 2>$null
+    if ($LASTEXITCODE -eq 0 -and $probe) {
+        $script:USE_PYTHON_DB = $true
+        Write-Host "✅ Supabase พร้อมผ่าน TCP ${DB_HOST}:${DB_PORT} (โหมด fallback ไม่ใช้ Docker pipe)" -ForegroundColor Green
+        return
+    }
+
+    Write-Host "❌ Supabase ไม่ได้รันอยู่!" -ForegroundColor Red
+    Write-Host "   รัน: npx supabase start  (ใน taxonomy-app/) ก่อนแล้วลองใหม่" -ForegroundColor Gray
+    exit 1
 }
 
 function Invoke-Psql([string]$sql) {
+    if ($script:USE_PYTHON_DB) {
+        $pyCode = @'
+import sys, psycopg2
+dsn, sql = sys.argv[1], sys.argv[2]
+conn = psycopg2.connect(dsn, connect_timeout=10)
+try:
+    cur = conn.cursor()
+    cur.execute(sql)
+    for row in cur.fetchall():
+        print("" if len(row) == 1 and row[0] is None else "|".join("" if v is None else str(v) for v in row))
+    conn.commit()
+finally:
+    conn.close()
+'@
+        return Invoke-PythonDb $pyCode @($sql)
+    }
+
     $out = docker exec $CONTAINER psql -U $DB_USER -d $DB_NAME -At -v ON_ERROR_STOP=1 -c $sql 2>&1
     if ($LASTEXITCODE -ne 0) {
         Write-Host "❌ psql ล้มเหลว: $out" -ForegroundColor Red
@@ -135,23 +192,80 @@ function Do-Backup {
     $counts    = Get-RowCounts
     $migration = Get-MigrationVersion
 
-    # dump ใน container แล้ว docker cp ออกมา — ไม่ผ่าน pipe ของ PowerShell
-    # ซึ่งอาจแปลง encoding จนภาษาไทยเพี้ยน
-    docker exec $CONTAINER pg_dump -U $DB_USER -d $DB_NAME `
-        --data-only --schema=public --disable-triggers --no-owner `
-        -f /tmp/backup_data.sql 2>&1 | Where-Object { $_ -notmatch "circular foreign-key|detail: taxonomy_nodes|hint:" }
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "❌ pg_dump ล้มเหลว" -ForegroundColor Red
-        exit 1
+    if ($script:USE_PYTHON_DB) {
+        $dumpCode = @'
+import sys, psycopg2
+dsn, data_file = sys.argv[1], sys.argv[2]
+conn = psycopg2.connect(dsn, connect_timeout=15)
+conn.set_session(readonly=True)
+try:
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT table_name
+        FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+        ORDER BY table_name
+    """)
+    tables = [r[0] for r in cur.fetchall()]
+    with open(data_file, "w", encoding="utf-8", newline="\n") as f:
+        f.write("--\n-- PostgreSQL database dump (TCP fallback)\n--\n\n")
+        f.write("SET statement_timeout = 0;\nSET lock_timeout = 0;\nSET client_encoding = 'UTF8';\n")
+        f.write("SET standard_conforming_strings = on;\nSELECT pg_catalog.set_config('search_path', '', false);\n")
+        f.write("SET check_function_bodies = false;\nSET row_security = off;\n\n")
+        for tbl in tables:
+            cur.execute("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = %s
+                ORDER BY ordinal_position
+            """, (tbl,))
+            cols = [f'"{c[0]}"' for c in cur.fetchall()]
+            col_list = ", ".join(cols)
+            f.write(f'SET SESSION AUTHORIZATION DEFAULT;\nALTER TABLE public."{tbl}" DISABLE TRIGGER ALL;\n')
+            f.write(f'COPY public."{tbl}" ({col_list}) FROM stdin;\n')
+            cur.copy_expert(f'COPY public."{tbl}" ({col_list}) TO STDOUT', f)
+            f.write("\\.\n")
+            f.write(f'ALTER TABLE public."{tbl}" ENABLE TRIGGER ALL;\n\n')
+finally:
+    conn.close()
+'@
+        $null = Invoke-PythonDb $dumpCode @($dataFile)
+    } else {
+        # dump ใน container แล้ว docker cp ออกมา — ไม่ผ่าน pipe ของ PowerShell
+        # ซึ่งอาจแปลง encoding จนภาษาไทยเพี้ยน
+        docker exec $CONTAINER pg_dump -U $DB_USER -d $DB_NAME `
+            --data-only --schema=public --disable-triggers --no-owner `
+            -f /tmp/backup_data.sql 2>&1 | Where-Object { $_ -notmatch "circular foreign-key|detail: taxonomy_nodes|hint:" }
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "❌ pg_dump ล้มเหลว" -ForegroundColor Red
+            exit 1
+        }
+        docker cp "${CONTAINER}:/tmp/backup_data.sql" $dataFile | Out-Null
+        docker exec $CONTAINER rm -f /tmp/backup_data.sql
     }
-    docker cp "${CONTAINER}:/tmp/backup_data.sql" $dataFile | Out-Null
-    docker exec $CONTAINER rm -f /tmp/backup_data.sql
+
+    $modelArtifacts = [ordered]@{}
+    $artifactPaths = [ordered]@{
+        "feedback_model.joblib"                     = Join-Path $REPO_ROOT "model_cache\feedback_model.joblib"
+        "minilm-thai-products-v1/model.safetensors" = Join-Path $REPO_ROOT "model_cache\minilm-thai-products-v1\model.safetensors"
+    }
+    foreach ($item in $artifactPaths.GetEnumerator()) {
+        if (Test-Path $item.Value) {
+            $fi = Get-Item $item.Value
+            $sha = (Get-FileHash $item.Value -Algorithm SHA256).Hash
+            $modelArtifacts[$item.Key] = [ordered]@{
+                size_bytes = [int64]$fi.Length
+                sha256     = $sha
+            }
+        }
+    }
 
     [ordered]@{
         created_at        = (Get-Date).ToString("o")
         migration_version = $migration
         row_counts        = $counts
-    } | ConvertTo-Json | Set-Content -Path $manifestFile -Encoding utf8
+        model_artifacts   = $modelArtifacts
+    } | ConvertTo-Json -Depth 4 | Set-Content -Path $manifestFile -Encoding utf8
 
     Write-Host ""
     $counts.GetEnumerator() | ForEach-Object {
@@ -213,6 +327,37 @@ function Copy-ToCloud([string]$dataFile, [string]$manifestFile) {
         $old | Remove-Item -Force
         Write-Host "  🗑️  ลบ zip เก่าบนคลาวด์ (เก็บ $CLOUD_KEEP ชุดล่าสุด): $($old.Count) ไฟล์" -ForegroundColor Gray
     }
+
+    # ซิงก์โฟลเดอร์โมเดลจัดหมวดเฉพาะเมื่อปลายทางยังไม่มีหรือขนาด/eval_report.json เปลี่ยน (ไม่ยัดซ้ำใน zip)
+    $localModelDir = Join-Path $REPO_ROOT "model_cache\minilm-thai-products-v1"
+    if (Test-Path $localModelDir) {
+        $cloudModelDir = Join-Path $CLOUD_DIR "models\minilm-thai-products-v1"
+        $needSync = $false
+        if (-not (Test-Path $cloudModelDir)) {
+            $needSync = $true
+        } else {
+            $localSafe = Join-Path $localModelDir "model.safetensors"
+            $cloudSafe = Join-Path $cloudModelDir "model.safetensors"
+            if ((Test-Path $localSafe) -and (-not (Test-Path $cloudSafe) -or (Get-Item $localSafe).Length -ne (Get-Item $cloudSafe).Length)) {
+                $needSync = $true
+            }
+            $localEval = Join-Path $localModelDir "eval_report.json"
+            $cloudEval = Join-Path $cloudModelDir "eval_report.json"
+            if ((Test-Path $localEval) -and (-not (Test-Path $cloudEval) -or (Get-FileHash $localEval -Algorithm SHA256).Hash -ne (Get-FileHash $cloudEval -Algorithm SHA256).Hash)) {
+                $needSync = $true
+            }
+        }
+
+        if ($needSync) {
+            $modelsRoot = Split-Path $cloudModelDir -Parent
+            if (-not (Test-Path $modelsRoot)) { New-Item -ItemType Directory -Path $modelsRoot -Force | Out-Null }
+            if (Test-Path $cloudModelDir) { Remove-Item $cloudModelDir -Recurse -Force }
+            Copy-Item $localModelDir $cloudModelDir -Recurse -Force
+            Write-Host "  🧠 ซิงก์โมเดล minilm-thai-products-v1 → $cloudModelDir" -ForegroundColor Green
+        } else {
+            Write-Host "  ⏭️  โมเดลบนคลาวด์ตรงกับเครื่องแล้ว ($cloudModelDir) — ข้ามการซิงก์" -ForegroundColor Gray
+        }
+    }
     Write-Host "✅ วางใน Google Drive แล้ว — โปรแกรม Drive จะอัปโหลดเอง (ดูสถานะที่ไอคอน Drive ใน taskbar)" -ForegroundColor Green
 }
 
@@ -234,8 +379,36 @@ function Expand-CloudZip([string]$zipFile) {
         } elseif ($DryRun) {
             Write-Host "  🧪 จะคืน $($entry.Value) (DryRun — ไม่ได้ copy)" -ForegroundColor Gray
         } else {
+            $parent = Split-Path $entry.Value -Parent
+            if ($parent -and -not (Test-Path $parent)) {
+                New-Item -ItemType Directory -Path $parent -Force | Out-Null
+            }
             Copy-Item $src $entry.Value -Recurse
             Write-Host "  🔑 คืน $($entry.Value)" -ForegroundColor Green
+        }
+    }
+
+    $localModelDir = Join-Path $REPO_ROOT "model_cache\minilm-thai-products-v1"
+    $localSafetensors = Join-Path $localModelDir "model.safetensors"
+    if (Test-Path $localSafetensors) {
+        Write-Host "  ⏭️  มี $localSafetensors อยู่แล้ว — ไม่ทับ" -ForegroundColor Gray
+    } else {
+        $cloudModelDir = Join-Path $CLOUD_DIR "models\minilm-thai-products-v1"
+        $colabModelDir = Join-Path (Split-Path $CLOUD_DIR -Parent) "colab-check-products\models\minilm-thai-products-v1"
+        $modelSrc = @($cloudModelDir, $colabModelDir) | Where-Object { Test-Path (Join-Path $_ "model.safetensors") } | Select-Object -First 1
+        if ($modelSrc) {
+            if ($DryRun) {
+                Write-Host "  🧪 จะคืน $localModelDir จาก $modelSrc (DryRun — ไม่ได้ copy)" -ForegroundColor Gray
+            } else {
+                $modelParent = Split-Path $localModelDir -Parent
+                if ($modelParent -and -not (Test-Path $modelParent)) {
+                    New-Item -ItemType Directory -Path $modelParent -Force | Out-Null
+                }
+                Copy-Item $modelSrc $localModelDir -Recurse -Force
+                Write-Host "  🧠 คืน $localModelDir จาก $modelSrc" -ForegroundColor Green
+            }
+        } else {
+            Write-Host "  ⚠️  ไม่พบ model_cache\minilm-thai-products-v1 ใน $cloudModelDir หรือ $colabModelDir" -ForegroundColor Yellow
         }
     }
     Write-Host "  ⚠️  .cloudflared\config.yml อ้าง path เต็ม C:\Users\<ชื่อ>\... — ถ้าชื่อผู้ใช้ Windows เปลี่ยน ต้องแก้ credentials-file" -ForegroundColor Yellow
@@ -324,13 +497,88 @@ function Do-Restore {
         exit 1
     }
 
-    # ทั้งหมดใน transaction เดียว: ถ้าโหลดพังหรือจำนวนแถวไม่ตรง → ROLLBACK อัตโนมัติ
-    $tableList = ($current.Keys | ForEach-Object { "public.`"$_`"" }) -join ", "
-    $expectedRows = ($expected | ForEach-Object { "('$($_.Name)', $($_.Value))" }) -join ",`n  "
-    $checkRows = ($expected | ForEach-Object { "select '$($_.Name)', count(*) from public.`"$($_.Name)`"" }) -join "`n  union all "
-    $finish = if ($DryRun) { "ROLLBACK;" } else { "COMMIT;" }
+    Write-Host "  → กำลังโหลดข้อมูล..." -ForegroundColor Gray
+    if ($script:USE_PYTHON_DB) {
+        $py = Get-PythonExe
+        $tmpRestore = Join-Path ([System.IO.Path]::GetTempPath()) "restore_py_$TIMESTAMP.py"
+        $restoreCode = @'
+import io, json, re, sys, psycopg2
+dsn, data_file, manifest_file, dry_run_flag = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+manifest = json.loads(open(manifest_file, "r", encoding="utf-8-sig").read())
+expected = {k: int(v) for k, v in manifest["row_counts"].items()}
 
-    $wrapper = @"
+conn = psycopg2.connect(dsn, connect_timeout=15)
+conn.autocommit = False
+try:
+    cur = conn.cursor()
+    cur.execute("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name")
+    tables = [r[0] for r in cur.fetchall()]
+    for t in tables:
+        cur.execute(f'ALTER TABLE public."{t}" DISABLE TRIGGER ALL')
+    tbl_list = ", ".join(f'public."{t}"' for t in tables)
+    cur.execute(f"TRUNCATE {tbl_list} RESTART IDENTITY CASCADE")
+    cur.execute("SET standard_conforming_strings = on")
+    cur.execute("SET row_security = off")
+
+    copy_header = None
+    copy_buf = []
+    with open(data_file, "r", encoding="utf-8", errors="strict") as f:
+        for line in f:
+            if copy_header is not None:
+                if line.rstrip("\r\n") == "\\.":
+                    payload = io.StringIO("".join(copy_buf))
+                    cur.copy_expert(copy_header, payload)
+                    copy_header = None
+                    copy_buf = []
+                else:
+                    copy_buf.append(line)
+            else:
+                stripped = line.strip()
+                if stripped.startswith("COPY ") and stripped.endswith("FROM stdin;"):
+                    copy_header = stripped[:-1].replace("FROM stdin", "FROM STDIN")
+                    copy_buf = []
+
+    for t in tables:
+        cur.execute(f'ALTER TABLE public."{t}" ENABLE TRIGGER ALL')
+
+    mismatches = []
+    for name in sorted(expected.keys()):
+        cur.execute(f'SELECT count(*) FROM public."{name}"')
+        actual = int(cur.fetchone()[0])
+        want = expected[name]
+        print(f"ROW|{name}|{want}|{actual}")
+        if actual != want:
+            mismatches.append(f"{name} ({want} vs {actual})")
+
+    if mismatches:
+        conn.rollback()
+        print("ERROR: row count mismatch: " + ", ".join(mismatches))
+        sys.exit(1)
+
+    if dry_run_flag:
+        conn.rollback()
+    else:
+        conn.commit()
+except Exception as exc:
+    conn.rollback()
+    print(f"ERROR: {exc}")
+    sys.exit(1)
+finally:
+    conn.close()
+'@
+        [System.IO.File]::WriteAllText($tmpRestore, $restoreCode, (New-Object System.Text.UTF8Encoding $false))
+        $dsn = "postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
+        $out = & $py $tmpRestore $dsn $dataFile $manifestFile $(if ($DryRun) { "1" } else { "0" }) 2>&1
+        $exit = $LASTEXITCODE
+        Remove-Item $tmpRestore -Force -ErrorAction SilentlyContinue
+    } else {
+        # ทั้งหมดใน transaction เดียว: ถ้าโหลดพังหรือจำนวนแถวไม่ตรง → ROLLBACK อัตโนมัติ
+        $tableList = ($current.Keys | ForEach-Object { "public.`"$_`"" }) -join ", "
+        $expectedRows = ($expected | ForEach-Object { "('$($_.Name)', $($_.Value))" }) -join ",`n  "
+        $checkRows = ($expected | ForEach-Object { "select '$($_.Name)', count(*) from public.`"$($_.Name)`"" }) -join "`n  union all "
+        $finish = if ($DryRun) { "ROLLBACK;" } else { "COMMIT;" }
+
+        $wrapper = @"
 \set ON_ERROR_STOP on
 BEGIN;
 TRUNCATE $tableList RESTART IDENTITY CASCADE;
@@ -355,18 +603,18 @@ END
 `$`$;
 $finish
 "@
-    $wrapperFile = Join-Path ([System.IO.Path]::GetTempPath()) "restore_wrapper_$TIMESTAMP.sql"
-    # psql อ่าน BOM เป็นข้อความ — เขียนแบบไม่มี BOM (Windows PowerShell 5.1 ไม่มี -Encoding utf8NoBOM)
-    [System.IO.File]::WriteAllText($wrapperFile, $wrapper, (New-Object System.Text.UTF8Encoding $false))
+        $wrapperFile = Join-Path ([System.IO.Path]::GetTempPath()) "restore_wrapper_$TIMESTAMP.sql"
+        # psql อ่าน BOM เป็นข้อความ — เขียนแบบไม่มี BOM (Windows PowerShell 5.1 ไม่มี -Encoding utf8NoBOM)
+        [System.IO.File]::WriteAllText($wrapperFile, $wrapper, (New-Object System.Text.UTF8Encoding $false))
 
-    docker cp $dataFile "${CONTAINER}:/tmp/restore_data.sql" | Out-Null
-    docker cp $wrapperFile "${CONTAINER}:/tmp/restore_wrapper.sql" | Out-Null
-    Remove-Item $wrapperFile -Force
+        docker cp $dataFile "${CONTAINER}:/tmp/restore_data.sql" | Out-Null
+        docker cp $wrapperFile "${CONTAINER}:/tmp/restore_wrapper.sql" | Out-Null
+        Remove-Item $wrapperFile -Force
 
-    Write-Host "  → กำลังโหลดข้อมูล..." -ForegroundColor Gray
-    $out = docker exec $CONTAINER psql -U $DB_USER -d $DB_NAME -At -q -f /tmp/restore_wrapper.sql 2>&1
-    $exit = $LASTEXITCODE
-    docker exec $CONTAINER rm -f /tmp/restore_data.sql /tmp/restore_wrapper.sql
+        $out = docker exec $CONTAINER psql -U $DB_USER -d $DB_NAME -At -q -f /tmp/restore_wrapper.sql 2>&1
+        $exit = $LASTEXITCODE
+        docker exec $CONTAINER rm -f /tmp/restore_data.sql /tmp/restore_wrapper.sql
+    }
 
     $rows = @($out | Where-Object { "$_" -like 'ROW|*' })
     foreach ($r in $rows) {
