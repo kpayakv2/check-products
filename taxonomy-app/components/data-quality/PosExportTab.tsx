@@ -14,12 +14,16 @@ import {
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { POS_EXPORT_HEADERS, type PosExportIssues, type PosExportRow } from '@/utils/pos-export'
+import type { PosExportBlocked } from '@/types'
 
 interface ExportPreview {
   total: number
   issues: PosExportIssues
   preview: PosExportRow[]
+  blocked: PosExportBlocked
 }
+
+const NOTHING_BLOCKED: PosExportBlocked = { total: 0, unconfirmed: 0, missing_price: 0 }
 
 /** สิ่งที่ค้างไว้หลังโหลดสำเร็จ — การ์ดสรุปต้องอยู่ต่อจนคนกดปิดเอง */
 interface ExportResult {
@@ -28,6 +32,7 @@ interface ExportResult {
   exportedAt: Date
   blob: Blob
   missingPrice: number
+  stillBlocked: number
 }
 
 /** ช่องบังคับทั้ง 6 ของ POS — ขาดช่องไหน POS ไม่รับไฟล์ */
@@ -149,9 +154,8 @@ const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visibl
 /**
  * ส่งออกสินค้าใหม่ที่ยังไม่มีในสตอก เป็นไฟล์ .txt ที่ POS นำเข้าได้
  *
- * เตือนจำนวนแถวที่ยังไม่มีรหัสสินค้า/ราคาก่อนโหลด เพราะสองช่องนั้น
- * ยังว่างทั้งตารางจนกว่าจะ map คอลัมน์ตอน import รอบหน้า
- * (ดู docs/specs/2026-09-06-pos-export.md หัวข้อข้อจำกัด)
+ * ส่งได้เฉพาะรายการที่ยืนยันหมวดแล้วและมีราคาขาย ที่เหลือแสดงจำนวนพร้อมเหตุผล
+ * (ดู docs/specs/2026-09-06-pos-export.md หัวข้อแก้ไข 2026-12-05)
  *
  * POST เขียนฐานข้อมูลถาวร (ออกรหัสสินค้า + ตีว่าส่งออกแล้ว) และย้อนไม่ได้
  * จึงมีกล่องยืนยันคั่นไว้อีกชั้น ปุ่ม pos-export-download เปิดกล่อง
@@ -184,7 +188,12 @@ export default function PosExportTab() {
       const response = await fetch('/api/pos-export')
       const payload = await response.json()
       if (!payload.success) throw new Error(payload.error || 'โหลดข้อมูลไม่สำเร็จ')
-      setData({ total: payload.total, issues: payload.issues, preview: payload.preview })
+      setData({
+        total: payload.total,
+        issues: payload.issues,
+        preview: payload.preview,
+        blocked: payload.blocked ?? NOTHING_BLOCKED,
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'โหลดข้อมูลไม่สำเร็จ')
     } finally {
@@ -227,6 +236,7 @@ export default function PosExportTab() {
         exportedAt: now,
         blob,
         missingPrice: summary?.missingPrice ?? data?.issues.missingPrice ?? 0,
+        stillBlocked: data?.blocked.total ?? 0,
       })
       setData(null)
       return true
@@ -321,7 +331,9 @@ export default function PosExportTab() {
                 ส่งออกเรียบร้อย {result.total.toLocaleString()} รายการ
               </h3>
               <p className="text-sm text-slate-500">
-                คิวหน้านี้ว่างแล้ว รายการทั้งหมดถูกตีว่าส่งออกแล้ว
+                {result.stillBlocked > 0
+                  ? `ยังมีอีก ${result.stillBlocked.toLocaleString()} รายการรอข้อมูลให้ครบ`
+                  : 'คิวหน้านี้ว่างแล้ว รายการทั้งหมดถูกตีว่าส่งออกแล้ว'}
               </p>
             </div>
           </div>
@@ -465,19 +477,61 @@ export default function PosExportTab() {
   const gaps = MANDATORY_FIELDS.filter(({ key }) => issues[key] > 0)
   const readyCount = MANDATORY_FIELDS.length - gaps.length
 
-  // ---------- State 2: ไม่มีอะไรค้าง ----------
+  const blocked = data.blocked
+  const blockedBox = blocked.total > 0 && (
+    <div
+      data-testid="pos-export-blocked"
+      className="flex gap-3 p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-800"
+    >
+      <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600" />
+      <div className="min-w-0 space-y-1">
+        <p className="font-black text-amber-900">
+          ยังส่งไม่ได้ {blocked.total.toLocaleString()} รายการ
+        </p>
+        {blocked.unconfirmed > 0 && (
+          <p className="break-words">
+            ยังไม่ยืนยันหมวด {blocked.unconfirmed.toLocaleString()} รายการ — ยืนยันได้ที่แท็บ
+            ตรวจสอบหมวดหมู่ (Verify)
+          </p>
+        )}
+        {blocked.missing_price > 0 && (
+          <p className="break-words">
+            ไม่มีราคาขาย {blocked.missing_price.toLocaleString()} รายการ
+          </p>
+        )}
+        <p className="text-xs text-amber-700">
+          รายการเหล่านี้ค้างอยู่ในคิว ไม่ถูกออกรหัสและไม่อยู่ในไฟล์ (บางรายการติดทั้งสองข้อ)
+        </p>
+      </div>
+    </div>
+  )
+
+  // ---------- State 2: ไม่มีอะไรให้ส่ง ----------
   if (total === 0) {
     return (
       <div data-testid="pos-export-tab" className="thai-text space-y-4">
         {header}
         {errorBox}
+        {blockedBox}
         <div
-          data-testid="pos-export-empty"
+          data-testid={blocked.total > 0 ? 'pos-export-nothing-ready' : 'pos-export-empty'}
           className="flex flex-col items-center gap-3 py-14 px-4 bg-white border border-slate-200 rounded-xl text-center"
         >
-          <CheckCircle2 className="w-9 h-9 text-emerald-500" />
-          <p className="font-black text-slate-700">ส่งออกครบแล้ว ไม่มีรายการค้าง</p>
-          <p className="text-xs text-slate-400">มีของใหม่เมื่อไหร่จะขึ้นที่นี่เอง</p>
+          {blocked.total > 0 ? (
+            <>
+              <AlertTriangle className="w-9 h-9 text-amber-500" />
+              <p className="font-black text-slate-700">ยังไม่มีรายการที่พร้อมส่ง</p>
+              <p className="text-xs text-slate-400">
+                เติมข้อมูลให้ครบแล้วรายการจะขึ้นที่นี่เอง
+              </p>
+            </>
+          ) : (
+            <>
+              <CheckCircle2 className="w-9 h-9 text-emerald-500" />
+              <p className="font-black text-slate-700">ส่งออกครบแล้ว ไม่มีรายการค้าง</p>
+              <p className="text-xs text-slate-400">มีของใหม่เมื่อไหร่จะขึ้นที่นี่เอง</p>
+            </>
+          )}
           <button
             data-testid="pos-export-download"
             disabled
@@ -502,6 +556,7 @@ export default function PosExportTab() {
     <div data-testid="pos-export-tab" className="thai-text space-y-4">
       {header}
       {errorBox}
+      {blockedBox}
 
       <AnimatePresence initial={false}>
         {gaps.length > 0 && (
@@ -533,7 +588,7 @@ export default function PosExportTab() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* ยอดรวม */}
         <div className="p-5 bg-white border border-slate-200 rounded-xl" data-testid="pos-export-total">
-          <p className="text-sm font-bold text-slate-500">รอส่งออกเข้า POS</p>
+          <p className="text-sm font-bold text-slate-500">พร้อมส่งเข้า POS</p>
           <p className="flex items-baseline gap-2 mt-1">
             <span className="text-5xl font-black text-slate-800 tabular-nums">
               {total.toLocaleString()}
@@ -614,7 +669,10 @@ export default function PosExportTab() {
               <span className="shrink-0 w-5 h-5 rounded-lg bg-slate-100 text-slate-600 font-black flex items-center justify-center tabular-nums">
                 2
               </span>
-              <span>ล้างรายการทั้งหมดออกจากคิวหน้านี้ (ตีว่าส่งออกแล้ว)</span>
+              <span>
+                ล้าง <span className="tabular-nums">{total.toLocaleString()}</span>{' '}
+                รายการนี้ออกจากคิว (ตีว่าส่งออกแล้ว)
+              </span>
             </li>
             {gaps.length > 0 && (
               <li className="flex gap-2 p-2 -mx-2 rounded-lg bg-amber-50 text-amber-900">

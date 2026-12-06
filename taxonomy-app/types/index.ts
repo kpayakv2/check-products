@@ -321,6 +321,16 @@ export interface ExportableProduct {
   category?: TaxonomyNodeLite | null
 }
 
+/**
+ * รายการที่รอส่งเข้า POS แต่ยังส่งไม่ได้ — หนึ่งรายการติดได้ทั้งสองเหตุ
+ * `total` จึงอาจน้อยกว่า unconfirmed + missing_price
+ */
+export interface PosExportBlocked {
+  total: number
+  unconfirmed: number
+  missing_price: number
+}
+
 export interface PosExportRow {
   itemGroup: string
   subGroup1: string

@@ -12,6 +12,7 @@ import {
   type TaxonomyNodeLite,
 } from '@/utils/pos-export'
 import { allocateItemIds } from '@/utils/pos-item-id'
+import type { PosExportBlocked } from '@/types'
 
 const PREVIEW_LIMIT = 50
 
@@ -20,7 +21,17 @@ export const dynamic = 'force-dynamic'
 
 interface ExportProductRow extends ExportableProduct {
   id: string
+  status: string | null
 }
+
+/** คนยืนยันหมวดแล้ว — /api/verify เซ็ตค่านี้ตอนกดยืนยัน */
+const isConfirmed = (product: ExportProductRow) => product.status === 'approved'
+
+/** ยังรอคนตรวจอยู่ ของที่ถูกปัดตกแล้ว (rejected / duplicate) ไม่ใช่ของที่รอส่ง */
+const isAwaitingReview = (product: ExportProductRow) => !!product.status?.startsWith('pending')
+
+/** ไฟล์ POS ใช้ราคาจำนวนเต็ม ค่าที่ปัดแล้วไม่ถึง 1 บาทจึงถือว่ายังไม่มีราคา */
+const hasPrice = (product: ExportProductRow) => Math.round(product.price ?? 0) > 0
 
 /**
  * ขนาดหน้าที่ไล่ดึงทีละรอบ — เท่ากับ `max_rows` ใน supabase/config.toml
@@ -63,29 +74,42 @@ async function fetchAllRows<T>(buildQuery: () => RangeableQuery): Promise<T[]> {
 }
 
 /**
- * ดึงสินค้าที่ยังไม่ได้ส่งเข้า POS พร้อมแปลงเป็นแถวของไฟล์
+ * ดึงสินค้าที่ยังไม่ได้ส่งเข้า POS แล้วแปลง "ตัวที่พร้อม" เป็นแถวของไฟล์
  *
- * คัดด้วย metadata ไม่ใช่ status เพราะ /api/verify เซ็ต status เป็น 'approved'
- * ตอนคนกดยืนยันหมวด ซึ่งเป็นค่าเดียวกับสตอกเดิม 3,103 รายการ
- * metadata.source เป็นตัวเดียวที่ยังแยก 'import_wizard' ออกจาก 'legacy_labelled' ได้
+ * หาของใหม่ด้วย metadata เพราะ status = 'approved' เป็นค่าเดียวกับสตอกเดิม
+ * 3,103 รายการ metadata.source เป็นตัวเดียวที่ยังแยก 'import_wizard' ออกจาก
+ * 'legacy_labelled' ได้ ส่วน status ใช้แค่บอกว่าคนยืนยันหมวดแล้วหรือยัง
+ *
+ * พร้อม = ยืนยันหมวดแล้วและมีราคาขาย (เจ้าของงานตัดสิน 2026-12-05) ตัวที่ไม่พร้อม
+ * ถูกนับไว้ใน blocked และต้องไม่ถูกออกรหัสหรือตีว่าส่งออก จึงคัดในหน่วยความจำ
+ * แทนการกรองที่ query ซึ่งจะทำให้นับตัวที่ติดไม่ได้
  */
 async function loadExportRows(): Promise<{
   ids: string[]
   rows: PosExportRow[]
   assignedSkus: Map<string, string>
+  blocked: PosExportBlocked
 }> {
   // ต้องไล่ทีละหน้า ไม่ใช่ยิงรวดเดียว — คิวเกิน 1,000 เมื่อไหร่ ไฟล์จะขาดแถว
   // และ total ที่โชว์บนหน้าจอจะน้อยกว่าของจริงโดยไม่มี error ให้จับ
-  const list = await fetchAllRows<ExportProductRow>(() =>
+  const queue = await fetchAllRows<ExportProductRow>(() =>
     supabaseAdmin
       .from('products')
-      .select('id, name_th, sku, barcode, unit_name, vat_flag, price, category_id')
+      .select('id, name_th, sku, barcode, unit_name, vat_flag, price, category_id, status')
       .eq('metadata->>source', 'import_wizard')
       .eq('metadata->>dedup_bucket', 'new')
       .is('pos_exported_at', null)
       .order('name_th')
       .order('id')
   )
+
+  const candidates = queue.filter((product) => isConfirmed(product) || isAwaitingReview(product))
+  const list = candidates.filter((product) => isConfirmed(product) && hasPrice(product))
+  const blocked: PosExportBlocked = {
+    total: candidates.length - list.length,
+    unconfirmed: candidates.filter((product) => !isConfirmed(product)).length,
+    missing_price: candidates.filter((product) => !hasPrice(product)).length,
+  }
 
   // taxonomy มีแค่ 134 โหนด แต่ไล่ทีละหน้าเหมือนกัน เผื่อวันหนึ่งโตเกิน max_rows
   // ดึงมาทั้งก้อนแล้วไล่สายในหน่วยความจำ ถูกกว่ายิงหา parent ทีละรายการ
@@ -128,16 +152,17 @@ async function loadExportRows(): Promise<{
       )
     ),
     assignedSkus,
+    blocked,
   }
 }
 
 /**
  * GET /api/pos-export
- * ยอดรวม + จำนวนช่องที่ยังขาด + ตัวอย่างแถวแรก ๆ ให้ดูก่อนกดโหลด
+ * ยอดที่พร้อมส่ง + จำนวนช่องที่ยังขาด + ตัวอย่างแถวแรก ๆ + จำนวนที่ยังส่งไม่ได้
  */
 export async function GET(_request: NextRequest): Promise<NextResponse> {
   return withErrorHandling(async () => {
-    const { rows } = await loadExportRows()
+    const { rows, blocked } = await loadExportRows()
 
     const total = rows.length
     const issues = countPosExportIssues(rows)
@@ -149,10 +174,12 @@ export async function GET(_request: NextRequest): Promise<NextResponse> {
         total,
         issues,
         preview,
+        blocked,
       },
       total,
       issues,
       preview,
+      blocked,
     })
   })
 }
@@ -182,13 +209,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const raw = await request.json().catch(() => ({}))
     const { mark_exported: markExported } = ExportRequestSchema.parse(raw)
 
-    const { ids, rows, assignedSkus } = await loadExportRows()
+    const { ids, rows, assignedSkus, blocked } = await loadExportRows()
 
     if (rows.length === 0) {
-      return NextResponse.json(
-        { success: false, error: 'ไม่มีสินค้าที่รอส่งเข้า POS' },
-        { status: 409 }
-      )
+      const error =
+        blocked.total > 0
+          ? `ไม่มีสินค้าที่พร้อมส่งเข้า POS — ยังส่งไม่ได้ ${blocked.total} รายการ ` +
+            `(ยังไม่ยืนยันหมวด ${blocked.unconfirmed} · ไม่มีราคา ${blocked.missing_price})`
+          : 'ไม่มีสินค้าที่รอส่งเข้า POS'
+      return NextResponse.json({ success: false, error }, { status: 409 })
     }
 
     const fileText = buildPosExportFile(rows)

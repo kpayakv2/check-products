@@ -78,6 +78,7 @@ const PRODUCTS = [
     vat_flag: 'V',
     price: 45,
     category_id: 'sub',
+    status: 'approved',
   },
   {
     id: 'p2',
@@ -86,8 +87,9 @@ const PRODUCTS = [
     barcode: null,
     unit_name: null,
     vat_flag: 'V',
-    price: null,
+    price: 30,
     category_id: 'sub',
+    status: 'approved',
   },
 ]
 
@@ -140,10 +142,10 @@ describe('GET /api/pos-export', () => {
 
     expect(body.success).toBe(true)
     expect(body.total).toBe(2)
-    // รหัสถูกออกให้แล้วตอน preview หน่วยตกเป็น ชิ้น เหลือแค่ราคาที่ยังไม่มี
+    // รหัสถูกออกให้แล้วตอน preview หน่วยตกเป็น ชิ้น จึงไม่เหลือช่องบังคับที่ขาด
     expect(body.issues).toEqual({
       missingItemId: 0, missingBarcode: 0, missingItemName: 0,
-      missingUnitName: 0, missingItemGroup: 0, missingPrice: 1,
+      missingUnitName: 0, missingItemGroup: 0, missingPrice: 0,
     })
   })
 
@@ -202,6 +204,7 @@ describe('ไล่ดึงทีละหน้า (max_rows = 1000)', () => {
       vat_flag: 'V',
       price: 10,
       category_id: 'sub',
+      status: 'approved',
     }))
 
   const selectsOn = (table: string) =>
@@ -371,6 +374,7 @@ describe('POST /api/pos-export', () => {
       vat_flag: 'V',
       price: 10,
       category_id: 'sub',
+      status: 'approved',
     }))
     queues['products.select'] = [
       { data: bulk, error: null },
@@ -436,6 +440,94 @@ describe('POST /api/pos-export', () => {
     const body = await response.json()
     expect(body.success).toBe(false)
     expect(body.error).toContain('ไม่มีสินค้า')
+  })
+})
+
+/**
+ * คำตัดสินเจ้าของงาน 2026-12-05: ส่งเข้า POS ได้เฉพาะรายการที่คนยืนยันหมวดแล้ว
+ * (status = approved) และมีราคาขาย — ที่เหลือต้องค้างในคิว ห้ามถูกออกรหัสหรือ
+ * ตีว่าส่งออก
+ */
+describe('ส่งออกเฉพาะรายการที่พร้อม', () => {
+  const product = (id: string, status: string, price: number | null) => ({
+    id,
+    name_th: `สินค้า ${id}`,
+    sku: null,
+    barcode: null,
+    unit_name: null,
+    vat_flag: 'V',
+    price,
+    category_id: 'sub',
+    status,
+  })
+
+  const MIXED = [
+    product('ready', 'approved', 20),
+    product('unconfirmed', 'pending_review_category', 20),
+    product('no-price', 'approved', null),
+    product('zero-price', 'approved', 0),
+    product('both', 'pending_review_category', null),
+    product('rejected', 'rejected', 20),
+  ]
+
+  beforeEach(() => {
+    queues['products.select'] = [
+      { data: MIXED, error: null },
+      { data: EXISTING_SKUS, error: null },
+    ]
+  })
+
+  const get = async () => {
+    const { GET } = await import('@/app/api/pos-export/route')
+    return (await GET(new NextRequest('http://127.0.0.1:3000/api/pos-export'))).json()
+  }
+
+  const post = async () => {
+    const { POST } = await import('@/app/api/pos-export/route')
+    return POST(
+      new NextRequest('http://127.0.0.1:3000/api/pos-export', { method: 'POST', body: '{}' })
+    )
+  }
+
+  it('ยอดรวมและตัวอย่างนับเฉพาะรายการที่ยืนยันหมวดแล้วและมีราคา', async () => {
+    const body = await get()
+
+    expect(body.total).toBe(1)
+    expect(body.preview.map((r: { itemName: string }) => r.itemName)).toEqual(['สินค้า ready'])
+  })
+
+  it('บอกว่าติดอยู่กี่รายการเพราะอะไร โดยไม่นับของที่ถูกปัดตกแล้ว', async () => {
+    const body = await get()
+
+    expect(body.blocked).toEqual({ total: 4, unconfirmed: 2, missing_price: 3 })
+    expect(body.data.blocked).toEqual(body.blocked)
+  })
+
+  it('ไฟล์ รหัสใหม่ และเครื่องหมายส่งออก แตะเฉพาะรายการที่พร้อม', async () => {
+    const response = await post()
+    const lines = (await response.text()).split('\r\n').filter(Boolean)
+    expect(lines).toHaveLength(2) // หัวตาราง + 1 สินค้า
+
+    const updates = calls.filter((c) => c.op === 'update')
+    const touched = updates.flatMap((c) =>
+      c.filters.flatMap((f) => (f.column === 'id' ? ([] as unknown[]).concat(f.value) : []))
+    )
+    expect(touched).toEqual(['ready', 'ready']) // ออกรหัส 1 ครั้ง + ตีว่าส่งออก 1 ครั้ง
+  })
+
+  it('ไม่มีรายการพร้อมเลยตอบ 409 พร้อมเหตุผล และไม่เขียนอะไร', async () => {
+    queues['products.select'] = [
+      { data: [MIXED[4]], error: null },
+      { data: EXISTING_SKUS, error: null },
+    ]
+
+    const response = await post()
+    const body = await response.json()
+
+    expect(response.status).toBe(409)
+    expect(body.error).toContain('ยังไม่ยืนยันหมวด 1')
+    expect(body.error).toContain('ไม่มีราคา 1')
+    expect(calls.some((c) => c.op === 'update')).toBe(false)
   })
 })
 

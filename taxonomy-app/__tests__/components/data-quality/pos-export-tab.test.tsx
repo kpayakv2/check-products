@@ -155,3 +155,50 @@ it('กดโหลดแล้วยิง POST ไปที่ /api/pos-export
     )
   })
 })
+
+const BLOCKED = { total: 303, unconfirmed: 303, missing_price: 303 }
+
+it('บอกจำนวนรายการที่ยังส่งไม่ได้และติดเพราะอะไร', async () => {
+  mockGet({ success: true, total: 1, issues: EMPTY_ISSUES, preview: [previewRow], blocked: BLOCKED })
+  render(<PosExportTab />)
+
+  const box = await screen.findByTestId('pos-export-blocked')
+  expect(box).toHaveTextContent('ยังส่งไม่ได้ 303 รายการ')
+  expect(box).toHaveTextContent('ยังไม่ยืนยันหมวด 303')
+  expect(box).toHaveTextContent('ไม่มีราคาขาย 303')
+})
+
+it('ไม่มีรายการพร้อมแต่ยังมีของติดอยู่ ต้องไม่บอกว่าส่งออกครบแล้ว', async () => {
+  mockGet({ success: true, total: 0, issues: EMPTY_ISSUES, preview: [], blocked: BLOCKED })
+  render(<PosExportTab />)
+
+  expect(await screen.findByTestId('pos-export-nothing-ready')).toBeInTheDocument()
+  expect(screen.getByTestId('pos-export-blocked')).toHaveTextContent('303')
+  expect(screen.queryByTestId('pos-export-empty')).not.toBeInTheDocument()
+  expect(screen.getByTestId('pos-export-download')).toBeDisabled()
+})
+
+it('ส่งออกแล้วแต่ยังมีของติดอยู่ การ์ดสรุปต้องไม่บอกว่าคิวว่าง', async () => {
+  const fetchMock = jest.fn()
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        success: true, total: 1, issues: EMPTY_ISSUES, preview: [previewRow], blocked: BLOCKED,
+      }),
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      blob: async () => new Blob(['header\r\nrow\r\n'], { type: 'text/plain' }),
+    })
+  global.fetch = fetchMock as unknown as typeof fetch
+  global.URL.createObjectURL = jest.fn(() => 'blob:fake')
+  global.URL.revokeObjectURL = jest.fn()
+
+  render(<PosExportTab />)
+  await userEvent.click(await screen.findByTestId('pos-export-download'))
+  await userEvent.click(await screen.findByTestId('pos-export-confirm'))
+
+  const success = await screen.findByTestId('pos-export-success')
+  expect(success).toHaveTextContent('ยังมีอีก 303 รายการรอข้อมูลให้ครบ')
+  expect(success).not.toHaveTextContent('คิวหน้านี้ว่างแล้ว')
+})
