@@ -176,9 +176,9 @@
     "candidates_found": 7866,
     "skipped_resolved": 6455,
     "ml_different_count": 1298,
-    "agent_duplicate_count": 25,
-    "agent_different_count": 169,
-    "agent_uncertain_count": 56,
+    "agent_duplicate_count": 24,
+    "agent_different_count": 168,
+    "agent_uncertain_count": 58,
     "pairs_found": 1411,
     "results": [
       {
@@ -209,7 +209,7 @@
 - `result` เป็น `ScanInternalResponse` (Pydantic) — ชั้นของคิว: `candidates_found` (คะแนน ≥ threshold) → ตัด `skipped_resolved` (คนตัดสินแล้ว หรือกฎตัวเลขว่าคนละสินค้า) → `pairs_found` (เหลือให้คนดู) → ตัดที่ `limit` → `results`
 - **ML ไม่ซ่อนคู่และไม่ผลักคู่ตกเพดาน** (ตั๋ว 02 + ตั๋ว 06, 2026-12-06): คู่ที่ ML เดาว่าคนละชิ้นยังอยู่ใน `results` นับไว้ใน `ml_different_count` และติดป้ายข้อมูลเท่านั้น โดยเรียงคู่ที่กฎตัวเลขยืนยันว่า `DUPLICATE` ขึ้นก่อน แล้วเรียงตาม `similarity` จากมากไปน้อย
 - **AI Agent Judge (`metadata.agent_judge`):** ดึงข้อมูล `similarity_matches` แบบแบ่งหน้า (`.order("id").range(...)` ไม่ติดเพดาน PostgREST 1,000 แถว) แนบ `agent_verdict` (`duplicate` | `different` | `uncertain`), `agent_confidence`, และเหตุผลภาษาไทย `agent_reason` พร้อมตัวนับสรุป `agent_duplicate_count` / `agent_different_count` / `agent_uncertain_count` โดยคง `reviewed = false` ไว้ให้คนตัดสินจริงผ่าน UI
-- ตัวอย่างคิวก่อนเปลี่ยนโมเดล (2026-11-30 กับ `minilm-thai-products-v1` ที่ 0.90) เหลือ `1,411` คู่; หลังแยกใช้ `paraphrase-multilingual-MiniLM-L12-v2` (ตั๋ว 05, 2026-12-06) คิวที่ 0.90 ลดเหลือ `250` คู่ (และหลังจากส่ง AI Agent Judge คัดกรองในฐานข้อมูลแล้ว: ยืนยันซ้ำ `25` คู่, คนละสินค้า `169` คู่, ก้ำกึ่ง `56` คู่)
+- ตัวอย่างคิวก่อนเปลี่ยนโมเดล (2026-11-30 กับ `minilm-thai-products-v1` ที่ 0.90) เหลือ `1,411` คู่; หลังแยกใช้ `paraphrase-multilingual-MiniLM-L12-v2` (ตั๋ว 05, 2026-12-06) คิวที่ 0.90 ลดเหลือ `250` คู่ (และหลังจากส่ง AI Agent Judge คัดกรองในฐานข้อมูลแล้ว: ยืนยันซ้ำ `24` คู่, คนละสินค้า `168` คู่, ก้ำกึ่ง `58` คู่)
 
 #### `POST /api/v1/match/import-dedup`
 ตรวจจับความซ้ำซ้อนของสินค้านำเข้าเทียบกับฐานข้อมูลสินค้าจริง
