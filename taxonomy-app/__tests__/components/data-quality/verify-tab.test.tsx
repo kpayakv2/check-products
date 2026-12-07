@@ -12,10 +12,18 @@ const products = [
     name_th: 'ปากกาลูกลื่น สีน้ำเงิน',
     status: 'pending_review_dedup',
     confidence_score: 0.8,
+    price: 25,
+    cost: 12,
+    barcode: '8850001112223',
+    unit_name: 'ด้าม',
+    category_id: '22222222-2222-4222-8222-222222222222',
     metadata: { duplicate_of: 'ปากกาลูกลื่น น้ำเงิน', similarity_score: 0.93, clean_name: 'ปากกาลูกลื่น' },
     created_at: '2026-08-01T00:00:00Z'
   }
 ]
+
+let mockCount = 1
+const rangeCalls: Array<[number, number]> = []
 
 const taxonomy = [{ id: '22222222-2222-4222-8222-222222222222', name_th: 'เครื่องเขียน' }]
 
@@ -25,8 +33,12 @@ jest.mock('@/utils/supabase', () => {
       eq: () => chain,
       order: () => chain,
       limit: () => chain,
+      range: (from: number, to: number) => {
+        rangeCalls.push([from, to])
+        return chain
+      },
       then: (resolve: (value: unknown) => unknown) => {
-        if (options?.head) return Promise.resolve({ count: 1 }).then(resolve)
+        if (options?.head) return Promise.resolve({ count: mockCount }).then(resolve)
         if (table === 'taxonomy_nodes') return Promise.resolve({ data: taxonomy }).then(resolve)
         return Promise.resolve({ data: products }).then(resolve)
       }
@@ -64,6 +76,8 @@ const verifyCalls = () => fetchMock.mock.calls.filter(call => String(call[0]).in
 const bodyOf = (index: number) => JSON.parse(String((verifyCalls()[index][1] as RequestInit).body))
 
 beforeEach(() => {
+  mockCount = 1
+  rangeCalls.length = 0
   toastError.mockClear()
   mockFetch({ ok: true, body: { success: true } })
 })
@@ -116,12 +130,62 @@ describe('ด่าน 2 ยืนยันหมวดหมู่', () => {
   })
 
   it('ไม่ยิงคำขอเมื่อยังไม่ได้เลือกหมวดหมู่ (เดิมส่งค่าว่างไปเงียบ ๆ)', async () => {
+    const originalCat = products[0].category_id
+    products[0].category_id = '' as unknown as string
+    try {
+      render(<VerifyTab />)
+      await openCategoryTab()
+
+      fireEvent.click(await screen.findByTestId('confirm-category-btn'))
+
+      await waitFor(() => expect(toastError).toHaveBeenCalled())
+      expect(verifyCalls()).toHaveLength(0)
+    } finally {
+      products[0].category_id = originalCat
+    }
+  })
+
+  it('ส่งค่าที่แก้ไข inline (ราคา หน่วยนับ บาร์โค้ด) ไปพร้อมการยืนยัน', async () => {
     render(<VerifyTab />)
     await openCategoryTab()
 
-    fireEvent.click(await screen.findByTestId('confirm-category-btn'))
+    fireEvent.change(await screen.findByTestId(`verify-price-${products[0].id}`), { target: { value: '39' } })
+    fireEvent.change(screen.getByTestId(`verify-unit-${products[0].id}`), { target: { value: 'กล่อง' } })
+    fireEvent.change(screen.getByTestId(`verify-barcode-${products[0].id}`), { target: { value: '8859999999999' } })
+    fireEvent.click(screen.getByTestId('confirm-category-btn'))
 
-    await waitFor(() => expect(toastError).toHaveBeenCalled())
-    expect(verifyCalls()).toHaveLength(0)
+    await waitFor(() => expect(verifyCalls().length).toBe(1))
+    expect(bodyOf(0)).toMatchObject({
+      action: 'confirm_category',
+      category_id: taxonomy[0].id,
+      price: 39,
+      unit_name: 'กล่อง',
+      barcode: '8859999999999'
+    })
+  })
+
+  it('รองรับ batch approve รายการที่เลือก', async () => {
+    render(<VerifyTab />)
+    await openCategoryTab()
+
+    fireEvent.click(await screen.findByTestId(`select-product-${products[0].id}`))
+    fireEvent.click(screen.getByTestId('batch-approve-btn'))
+
+    await waitFor(() => expect(verifyCalls().length).toBe(1))
+    expect(bodyOf(0)).toMatchObject({
+      action: 'batch_confirm_category',
+      items: [{ product_id: products[0].id, category_id: taxonomy[0].id }]
+    })
+  })
+
+  it('รองรับการเปลี่ยนหน้าด้วย pagination (.range)', async () => {
+    mockCount = 25
+    render(<VerifyTab />)
+
+    fireEvent.click(await screen.findByTestId('verify-next-page'))
+
+    await waitFor(() => {
+      expect(rangeCalls.some(([from, to]) => from === 20 && to === 39)).toBe(true)
+    })
   })
 })

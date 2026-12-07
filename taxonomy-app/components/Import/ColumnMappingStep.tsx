@@ -33,8 +33,14 @@ export interface ColumnMapping {
   model_index?: number
   price?: string
   price_index?: number
+  cost?: string
+  cost_index?: number
+  barcode?: string
+  barcode_index?: number
   sku?: string
   sku_index?: number
+  unit_name?: string
+  unit_name_index?: number
   category?: string
   category_index?: number
   confidence?: string
@@ -71,16 +77,40 @@ const SYSTEM_FIELDS: FieldDefinition[] = [
     label: 'ราคาขาย', 
     icon: CircleDollarSignIcon, 
     required: false, 
-    description: 'ราคาสินค้าต่อหน่วย',
-    thaiKeywords: ['ราคา', 'price', 'เงิน', 'บาท']
+    description: 'ราคาขายต่อหน่วย (บาท)',
+    thaiKeywords: ['ราคาขาย', 'selling_price', 'selling price', 'price', 'ราคา', 'เงิน', 'บาท']
+  },
+  { 
+    key: 'cost', 
+    label: 'ราคาทุน', 
+    icon: CircleDollarSignIcon, 
+    required: false, 
+    description: 'ต้นทุนสินค้าต่อหน่วย (ใช้เทียบหลักฐาน)',
+    thaiKeywords: ['ราคาทุน', 'ต้นทุน', 'cost', 'ทุน']
+  },
+  { 
+    key: 'barcode', 
+    label: 'บาร์โค้ด (Barcode)', 
+    icon: FingerprintIcon, 
+    required: false, 
+    description: 'บาร์โค้ดสินค้า (เช่น EAN-13, EAN-8 หรือรหัสบาร์โค้ด 8–14 หลัก) สำหรับจับคู่ตรงเป๊ะ',
+    thaiKeywords: ['barcode', 'บาร์โค้ด', 'ean']
   },
   { 
     key: 'sku', 
-    label: 'รหัสสินค้า/Barcode', 
+    label: 'รหัสสินค้า (SKU)', 
     icon: FingerprintIcon, 
     required: false, 
-    description: 'รหัส SKU, บาร์โค้ด หรือรหัสอ้างอิงอื่นๆ',
-    thaiKeywords: ['รหัส', 'barcode', 'sku', 'id']
+    description: 'รหัสสินค้า / Item ID',
+    thaiKeywords: ['sku', 'รหัสสินค้า', 'itemid', 'item id', 'item_id']
+  },
+  { 
+    key: 'unit_name', 
+    label: 'หน่วยนับ', 
+    icon: TagIcon, 
+    required: false, 
+    description: 'หน่วยขาย เช่น ชิ้น, กล่อง, คู่',
+    thaiKeywords: ['หน่วยนับ', 'หน่วยขาย', 'unit_name', 'unit name', 'unit', 'หน่วย']
   },
   { 
     key: 'description', 
@@ -141,27 +171,55 @@ export default function ColumnMappingStep({
     setError(null)
 
     try {
-      const text = await file.text()
-      // ต้อง parse ทั้งไฟล์ — object นี้ถูกส่งต่อไปใช้เป็นข้อมูลจริงตลอด pipeline
-      // ไม่ใช่แค่พรีวิว เดิมจำกัด maxRows: 10 ทำให้ไฟล์ 405 รายการเหลือแค่ 10 เงียบๆ
-      // (ตารางพรีวิวด้านล่างตัดเหลือ 5 แถวเองอยู่แล้วด้วย .slice(0, 5))
-      const parsed = parseCSV(text)
+      let parsed: ParsedCSV
+      if (file.name.toLowerCase().endsWith('.xlsx')) {
+        const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/fastapi'
+        const formData = new FormData()
+        formData.append('file', file)
+        const response = await fetch(`${apiBase}/api/v1/import/parse-spreadsheet`, {
+          method: 'POST',
+          body: formData,
+        })
+        if (!response.ok) {
+          const payload = await response.json().catch(() => null)
+          throw new Error(payload?.detail || `ไม่สามารถอ่านไฟล์ Excel ได้ (${response.status})`)
+        }
+        const payload = await response.json()
+        parsed = {
+          headers: Array.isArray(payload.headers) ? payload.headers : [],
+          rows: Array.isArray(payload.rows) ? payload.rows : [],
+          totalCount: Number(payload.total_rows ?? payload.rows?.length ?? 0),
+        }
+      } else {
+        const text = await file.text()
+        // ต้อง parse ทั้งไฟล์ — object นี้ถูกส่งต่อไปใช้เป็นข้อมูลจริงตลอด pipeline
+        // ไม่ใช่แค่พรีวิว เดิมจำกัด maxRows: 10 ทำให้ไฟล์ 405 รายการเหลือแค่ 10 เงียบๆ
+        // (ตารางพรีวิวด้านล่างตัดเหลือ 5 แถวเองอยู่แล้วด้วย .slice(0, 5))
+        parsed = parseCSV(text)
+      }
       const validation = validateCSV(parsed)
 
       setPreview(parsed)
       setValidation(validation)
 
-      // Auto-detect mapping
+      // Auto-detect mapping — เรียงลำดับฟิลด์เฉพาะเจาะจงก่อน และไม่จับคอลัมน์เดียวซ้ำหลายฟิลด์
       const autoMapping: Record<string, string> = {}
-      
-      SYSTEM_FIELDS.forEach(field => {
-        const foundHeader = parsed.headers.find(header => {
+      const claimedHeaders = new Set<string>()
+      const detectionOrder: FieldDefinition[] = [
+        ...SYSTEM_FIELDS.filter((f) => f.key === 'cost' || f.key === 'barcode' || f.key === 'unit_name'),
+        ...SYSTEM_FIELDS.filter((f) => f.key !== 'cost' && f.key !== 'barcode' && f.key !== 'unit_name'),
+      ]
+
+      detectionOrder.forEach((field) => {
+        const foundHeader = parsed.headers.find((header) => {
+          if (claimedHeaders.has(header)) return false
           const lower = header.toLowerCase()
-          return field.thaiKeywords.some(kw => lower.includes(kw.toLowerCase()))
+          return field.thaiKeywords.some((kw) => lower.includes(kw.toLowerCase()))
         })
-        
+
         if (foundHeader) {
           autoMapping[field.key] = foundHeader
+          claimedHeaders.add(foundHeader)
         }
       })
 

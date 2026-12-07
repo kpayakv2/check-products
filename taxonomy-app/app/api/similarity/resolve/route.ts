@@ -52,6 +52,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     console.info('Resolving duplicate pair', { action, id_a, id_b, keep_id })
 
     let remove_id: string | undefined
+    let transferredBarcodes: string[] = []
 
     if (action === 'merge') {
       if (!keep_id) {
@@ -63,12 +64,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
       remove_id = keep_id === id_a ? id_b : id_a
 
-      // Soft delete: Update the duplicate product status to 'duplicate'
+      // Soft delete: Update the duplicate product status to 'duplicate' and read any barcodes to preserve
       const { data: updatedRows, error: updateError } = await supabaseAdmin
         .from('products')
         .update({ status: 'duplicate' })
         .eq('id', remove_id)
-        .select('id')
+        .select('id, barcode, metadata')
 
       if (updateError) {
         console.error('Failed to update duplicate product status', updateError)
@@ -83,6 +84,98 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           { success: false, error: `ไม่พบสินค้าที่ต้องการลบ (ID: ${remove_id})` },
           { status: 404 }
         )
+      }
+
+      const removedRow = updatedRows[0] as {
+        id: string
+        barcode?: string | null
+        metadata?: Record<string, unknown> | null
+      }
+      const removedMeta =
+        removedRow.metadata && typeof removedRow.metadata === 'object' && !Array.isArray(removedRow.metadata)
+          ? removedRow.metadata
+          : null
+
+      const removedBarcodes: string[] = []
+      const seenRemoved = new Set<string>()
+      const addRemovedBarcode = (val: unknown) => {
+        if (typeof val !== 'string') return
+        const trimmed = val.trim()
+        if (!trimmed || seenRemoved.has(trimmed)) return
+        seenRemoved.add(trimmed)
+        removedBarcodes.push(trimmed)
+      }
+      addRemovedBarcode(removedRow.barcode)
+      if (Array.isArray(removedMeta?.alt_barcodes)) {
+        for (const alt of removedMeta.alt_barcodes) {
+          addRemovedBarcode(alt)
+        }
+      }
+
+      if (removedBarcodes.length > 0) {
+        const { data: keptRows, error: keptSelectError } = await supabaseAdmin
+          .from('products')
+          .select('id, barcode, metadata')
+          .eq('id', keep_id)
+          .limit(1)
+
+        if (keptSelectError) {
+          console.error('Failed to query kept product for barcode transfer', keptSelectError)
+        } else if (keptRows && keptRows.length > 0) {
+          const keptRow = keptRows[0] as {
+            id: string
+            barcode?: string | null
+            metadata?: Record<string, unknown> | null
+          }
+          const keptMeta =
+            keptRow.metadata && typeof keptRow.metadata === 'object' && !Array.isArray(keptRow.metadata)
+              ? { ...keptRow.metadata }
+              : {}
+          const primaryBarcode = typeof keptRow.barcode === 'string' ? keptRow.barcode.trim() : ''
+          const existingAlts = Array.isArray(keptMeta.alt_barcodes)
+            ? keptMeta.alt_barcodes
+                .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+                .map((v) => v.trim())
+            : []
+
+          let nextPrimary: string | null = primaryBarcode || null
+          let toMergeIntoAlt = [...removedBarcodes]
+          if (!nextPrimary && toMergeIntoAlt.length > 0) {
+            nextPrimary = toMergeIntoAlt[0]
+            toMergeIntoAlt = toMergeIntoAlt.slice(1)
+            transferredBarcodes.push(nextPrimary)
+          }
+
+          const nextAlts = [...existingAlts]
+          const altSet = new Set(existingAlts)
+          for (const bc of toMergeIntoAlt) {
+            if (bc !== nextPrimary && !altSet.has(bc)) {
+              altSet.add(bc)
+              nextAlts.push(bc)
+              transferredBarcodes.push(bc)
+            }
+          }
+
+          if (transferredBarcodes.length > 0) {
+            const keepUpdate: Record<string, unknown> = {}
+            if (nextPrimary && nextPrimary !== (keptRow.barcode ?? null)) {
+              keepUpdate.barcode = nextPrimary
+            }
+            if (nextAlts.length > existingAlts.length) {
+              keepUpdate.metadata = { ...keptMeta, alt_barcodes: nextAlts }
+            }
+            if (Object.keys(keepUpdate).length > 0) {
+              const { error: keepUpdateError } = await supabaseAdmin
+                .from('products')
+                .update(keepUpdate)
+                .eq('id', keep_id)
+                .select('id')
+              if (keepUpdateError) {
+                console.error('Failed to transfer barcodes to kept product', keepUpdateError)
+              }
+            }
+          }
+        }
       }
     }
 
@@ -135,9 +228,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       if (action === 'merge') {
         updatedMetadata.keep_product_id = keep_id
         updatedMetadata.removed_product_id = remove_id
+        if (transferredBarcodes.length > 0) {
+          updatedMetadata.transferred_barcodes = transferredBarcodes
+        }
       } else {
         delete updatedMetadata.keep_product_id
         delete updatedMetadata.removed_product_id
+        delete updatedMetadata.transferred_barcodes
       }
 
       if (existingHistory.length > 0) {
@@ -180,6 +277,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       if (action === 'merge') {
         newMetadata.keep_product_id = keep_id
         newMetadata.removed_product_id = remove_id
+        if (transferredBarcodes.length > 0) {
+          newMetadata.transferred_barcodes = transferredBarcodes
+        }
       }
 
       if (ml_prediction !== undefined) {

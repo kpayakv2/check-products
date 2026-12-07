@@ -38,7 +38,10 @@ const ItemSchema = z.object({
   // คนกดตัดสินเองในขั้นรีวิวของ wizard — ไม่ส่งมาแปลว่าเครื่องตัดสิน (ดู pairs ด้านล่าง)
   reviewed_by_user: z.boolean().optional(),
   sku: z.string().optional(),
+  barcode: z.string().optional(),
   price: z.coerce.number().optional(),
+  cost: z.coerce.number().optional(),
+  unit_name: z.string().optional(),
 })
 
 // ไอดีประจำหนึ่งรอบ wizard — ไม่บังคับเป็น uuid เพราะฝั่งเบราว์เซอร์มีทางสำรอง
@@ -190,8 +193,11 @@ async function commitDedup(body: z.infer<typeof DedupCommitSchema>) {
 
   const rows = items.map((item, index) => ({
     name_th: item.name_th,
-    sku: item.sku || null,
+    sku: item.sku?.trim() || null,
+    barcode: item.barcode?.trim() || null,
     price: item.price ?? null,
+    cost: item.cost ?? null,
+    unit_name: item.unit_name?.trim() || null,
     embedding: embeddings[index],
     status: BUCKET_STATUS[item.bucket],
     confidence_score: item.similarity,

@@ -59,14 +59,27 @@ export default function RecheckTab() {
     fetchItems()
   }, [fetchItems])
 
-  // รายชื่อหมวดสำหรับ dropdown "เลือกหมวดอื่น" — โหลดครั้งเดียว
+  // รายชื่อหมวดย่อยสำหรับ dropdown "เลือกหมวดอื่น" — แสดงเป็น "หมวดหลัก > หมวดย่อย"
   useEffect(() => {
     supabase
       .from('taxonomy_nodes')
       .select('id, name_th, parent_id')
-      .eq('level', 1)
       .order('name_th')
-      .then(({ data }) => setTaxonomy(data ?? []))
+      .then(({ data }) => {
+        const nodes = data ?? []
+        const byId = new Map(nodes.map((node) => [node.id, node]))
+        const subCategories = nodes
+          .filter((node) => node.parent_id !== null)
+          .map((node) => {
+            const parentName = node.parent_id ? byId.get(node.parent_id)?.name_th : undefined
+            return {
+              ...node,
+              name_th: parentName ? `${parentName} > ${node.name_th}` : node.name_th,
+            }
+          })
+          .sort((a, b) => a.name_th.localeCompare(b.name_th, 'th'))
+        setTaxonomy(subCategories)
+      })
   }, [])
 
   const decide = async (

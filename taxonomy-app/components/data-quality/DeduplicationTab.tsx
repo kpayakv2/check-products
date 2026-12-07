@@ -12,11 +12,12 @@ import {
   DatabaseIcon,
   SlidersIcon,
   Tag,
-  Zap
+  Zap,
+  AlertTriangle
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { toast } from 'react-hot-toast'
-import { FOCUS_RING } from '@/components/ui/Modal'
+import Modal, { FOCUS_RING } from '@/components/ui/Modal'
 import type { SimilarityResolveInput, InternalDuplicatePair, ScanInternalResponse } from '@/types'
 
 interface WorkflowStep {
@@ -27,8 +28,46 @@ interface WorkflowStep {
   count?: number
 }
 
-type InternalPair = InternalDuplicatePair
+type InternalPair = InternalDuplicatePair & {
+  price_a?: number | null
+  price_b?: number | null
+  cost_a?: number | null
+  cost_b?: number | null
+  barcode_a?: string | null
+  barcode_b?: string | null
+  warnings_a?: string[]
+  warnings_b?: string[]
+}
 type AgentFilter = 'all' | 'actionable' | 'duplicate' | 'uncertain' | 'different'
+
+function formatMoney(v?: number | null): string {
+  if (v === null || v === undefined || Number.isNaN(v)) return '—'
+  return `${v.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ฿`
+}
+
+function formatWarningLabel(code: string): string {
+  if (code === 'cost_exceeds_price') return 'ต้นทุนสูงกว่าราคาขาย'
+  if (code === 'barcode_suspect') return 'บาร์โค้ดผิดรูปแบบ/สั้นผิดปกติ'
+  if (code === 'barcode_non_ean13') return 'บาร์โค้ดไม่ใช่ EAN-13'
+  return code
+}
+
+function getMergeConflictReasons(pair: InternalPair): string[] {
+  const reasons: string[] = []
+  const barcodeA = pair.barcode_a?.trim()
+  const barcodeB = pair.barcode_b?.trim()
+  if (barcodeA && barcodeB && barcodeA !== barcodeB) {
+    reasons.push(`บาร์โค้ดต่างกัน (${barcodeA} ≠ ${barcodeB})`)
+  }
+  if (
+    pair.price_a !== null && pair.price_a !== undefined &&
+    pair.price_b !== null && pair.price_b !== undefined &&
+    pair.price_a !== pair.price_b
+  ) {
+    reasons.push(`ราคาขายต่างกัน (${formatMoney(pair.price_a)} ≠ ${formatMoney(pair.price_b)})`)
+  }
+  return reasons
+}
 
 export default function DeduplicationTab({ onComplete }: { onComplete?: () => void }) {
   // Common states
@@ -51,6 +90,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
   const [resolvedCount, setResolvedCount] = useState({ merged: 0, kept: 0 })
   const [scanSummary, setScanSummary] = useState<ScanInternalResponse | null>(null)
   const [agentFilter, setAgentFilter] = useState<AgentFilter>('all')
+  const [pendingMergeSide, setPendingMergeSide] = useState<'a' | 'b' | null>(null)
 
   const filteredPairs = useMemo(() => {
     if (agentFilter === 'all') return internalPairs
@@ -132,7 +172,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
     }
     
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/fastapi'
       const response = await fetch(`${apiBase}/api/v1/match/scan-internal`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -222,7 +262,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
   const triggerMLRetrain = useCallback(async () => {
     setLoading(true)
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/fastapi'
       const response = await fetch(`${apiBase}/api/v1/learn/retrain`, {
         method: 'POST',
       })
@@ -293,13 +333,23 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
     }
   }, [auditList, internalCurrentIndex])
 
+  const requestMerge = useCallback((keepSide: 'a' | 'b') => {
+    const pair = auditList[internalCurrentIndex]
+    if (!pair) return
+    if (getMergeConflictReasons(pair).length > 0) {
+      setPendingMergeSide(keepSide)
+      return
+    }
+    void resolveInternalPair('merge', keepSide)
+  }, [auditList, internalCurrentIndex, resolveInternalPair])
+
   // Keyboard shortcuts listener for Internal Catalog Review
   useEffect(() => {
     if (currentStep !== 4 || !auditList[internalCurrentIndex]) return
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Avoid triggering when loading or when user is typing in inputs or textareas
-      if (loading) return
+      // Avoid triggering when loading, confirming modal, or typing in inputs/textareas
+      if (loading || pendingMergeSide !== null) return
       
       if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
         return
@@ -310,19 +360,19 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
 
       if (code === 'KeyA' || code === 'ArrowLeft' || key === 'a' || key === 'ฟ' || key === 'ฤ') {
         e.preventDefault()
-        resolveInternalPair('merge', 'a')
+        requestMerge('a')
       } else if (code === 'KeyD' || code === 'ArrowRight' || key === 'd' || key === 'ก' || key === 'ฏ') {
         e.preventDefault()
-        resolveInternalPair('merge', 'b')
+        requestMerge('b')
       } else if (code === 'KeyS' || code === 'ArrowDown' || key === 's' || key === 'ห' || key === 'ฆ') {
         e.preventDefault()
-        resolveInternalPair('keep_both')
+        void resolveInternalPair('keep_both')
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [currentStep, internalPairs, internalCurrentIndex, loading, resolveInternalPair])
+  }, [currentStep, auditList, internalCurrentIndex, loading, pendingMergeSide, requestMerge, resolveInternalPair])
 
   return (
     <div className="h-full bg-gray-50 font-sans flex flex-col overflow-hidden">
@@ -801,6 +851,10 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                        name_th: auditList[internalCurrentIndex].name_a, 
                        sku: auditList[internalCurrentIndex].sku_a,
                        category: auditList[internalCurrentIndex].category_a,
+                       price: auditList[internalCurrentIndex].price_a,
+                       cost: auditList[internalCurrentIndex].cost_a,
+                       barcode: auditList[internalCurrentIndex].barcode_a,
+                       warnings: auditList[internalCurrentIndex].warnings_a,
                        color: 'indigo', 
                        side: 'a' as const
                      },
@@ -809,6 +863,10 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                        name_th: auditList[internalCurrentIndex].name_b, 
                        sku: auditList[internalCurrentIndex].sku_b,
                        category: auditList[internalCurrentIndex].category_b,
+                       price: auditList[internalCurrentIndex].price_b,
+                       cost: auditList[internalCurrentIndex].cost_b,
+                       barcode: auditList[internalCurrentIndex].barcode_b,
+                       warnings: auditList[internalCurrentIndex].warnings_b,
                        color: 'emerald', 
                        side: 'b' as const
                      }
@@ -818,11 +876,35 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                            <span className="text-xs font-black uppercase tracking-[0.2em]">{item.type}</span>
                            <span className="text-xs font-black bg-white/20 px-3 py-1 rounded-lg">SKU: {item.sku}</span>
                         </div>
-                        <div className="p-10 flex flex-col justify-between h-[220px]">
+                        <div className="p-8 flex flex-col justify-between min-h-[240px] gap-4">
                            <p className="text-xl font-black text-slate-800 thai-text leading-relaxed tracking-tight">
                               {item.name_th}
                            </p>
-                           <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                           <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 border border-slate-100 p-3 text-xs">
+                              <div>
+                                 <span className="block text-slate-500 font-bold">ราคาขาย</span>
+                                 <span className="font-black text-slate-900">{formatMoney(item.price)}</span>
+                              </div>
+                              <div>
+                                 <span className="block text-slate-500 font-bold">ต้นทุน</span>
+                                 <span className="font-black text-slate-900">{formatMoney(item.cost)}</span>
+                              </div>
+                              <div>
+                                 <span className="block text-slate-500 font-bold">บาร์โค้ด</span>
+                                 <span className="font-mono font-bold text-slate-800 break-all">{item.barcode || '—'}</span>
+                              </div>
+                           </div>
+                           {item.warnings && item.warnings.length > 0 && (
+                             <div className="flex flex-wrap gap-1.5">
+                               {item.warnings.map((w) => (
+                                 <span key={w} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                   {formatWarningLabel(w)}
+                                 </span>
+                               ))}
+                             </div>
+                           )}
+                           <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                               <span className="flex items-center gap-1.5 text-xs font-bold text-slate-500 uppercase tracking-wider">
                                  <Tag className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                  {item.category}
@@ -886,12 +968,29 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                      สามารถใช้ปุ่มลัดคีย์บอร์ด [A] [S] [D] หรือปุ่มลูกศร [←] [↓] [→] เพื่อทำงานได้รวดเร็วยิ่งขึ้น
                    </p>
 
+                   {getMergeConflictReasons(auditList[internalCurrentIndex]).length > 0 && (
+                     <div
+                       role="alert"
+                       data-testid="merge-conflict-banner"
+                       className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 flex items-start gap-3 text-left max-w-2xl mx-auto"
+                     >
+                       <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                       <div className="space-y-1">
+                         <p className="font-black">ข้อมูลราคาหรือบาร์โค้ดไม่ตรงกัน — ควรตรวจสอบก่อนกดยุบรวม</p>
+                         <p className="font-semibold text-amber-800">
+                           {getMergeConflictReasons(auditList[internalCurrentIndex]).join(' · ')}
+                         </p>
+                       </div>
+                     </div>
+                   )}
+
                    <div className="flex flex-col md:flex-row justify-center items-center gap-6">
                       {/* Merge A (Keep Left) */}
                       <button 
                          type="button"
+                         disabled={loading}
                          aria-label="ยุบรวมโดยเก็บฝั่งซ้าย สินค้า A"
-                         onClick={() => resolveInternalPair('merge', 'a')}
+                         onClick={() => requestMerge('a')}
                          className={`w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/10 px-8 py-4 rounded-[20px] font-black text-xs transition-all hover:scale-105 flex items-center justify-center gap-3 ${FOCUS_RING}`}
                       >
                          <div className="flex items-center gap-1 bg-white/15 px-2 py-0.5 rounded text-xs font-mono border border-white/20 select-none">
@@ -905,6 +1004,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                       {/* Keep Both / Different */}
                       <button 
                          type="button"
+                         disabled={loading}
                          aria-label="ระบุว่าเป็นคนละสินค้า เก็บทั้งสองรายการ"
                          onClick={() => resolveInternalPair('keep_both')}
                          className={`w-full md:w-auto bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 px-8 py-4 rounded-[20px] font-black text-xs transition-all hover:scale-105 flex items-center justify-center gap-3 ${FOCUS_RING}`}
@@ -920,8 +1020,9 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                       {/* Merge B (Keep Right) */}
                       <button 
                          type="button"
+                         disabled={loading}
                          aria-label="ยุบรวมโดยเก็บฝั่งขวา สินค้า B"
-                         onClick={() => resolveInternalPair('merge', 'b')}
+                         onClick={() => requestMerge('b')}
                          className={`w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-500/10 px-8 py-4 rounded-[20px] font-black text-xs transition-all hover:scale-105 flex items-center justify-center gap-3 ${FOCUS_RING}`}
                       >
                          <div className="flex items-center gap-1 bg-white/15 px-2 py-0.5 rounded text-xs font-mono border border-white/20 select-none">
@@ -934,6 +1035,70 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                    </div>
                 </div>
               </div>
+            )}
+
+            {auditList[internalCurrentIndex] && (
+              <Modal
+                isOpen={pendingMergeSide !== null}
+                onClose={() => setPendingMergeSide(null)}
+                title="ยืนยันการยุบรวมสินค้าที่มีข้อมูลต่างกัน"
+                titleId="merge-confirm-title"
+                dataTestId="merge-confirm-modal"
+                maxWidth="max-w-lg"
+              >
+                <div className="space-y-4 text-sm text-slate-700">
+                  <div className="flex items-start gap-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-amber-900">
+                    <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="space-y-1 text-xs">
+                      <p className="font-bold">พบความแตกต่างระหว่างสินค้า A และ B:</p>
+                      <ul className="list-disc pl-4 space-y-0.5">
+                        {getMergeConflictReasons(auditList[internalCurrentIndex]).map((reason) => (
+                          <li key={reason}>{reason}</li>
+                        ))}
+                      </ul>
+                      <p className="text-amber-800 pt-1">
+                        หากยืนยันยุบรวม ระบบจะเก็บบาร์โค้ดฝั่งที่ถูกยุบเป็นบาร์โค้ดสำรองให้ตัวหลักโดยอัตโนมัติ
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3 space-y-1">
+                      <p className="font-black text-indigo-700">ฝั่ง A {pendingMergeSide === 'a' ? '(จะเก็บไว้)' : '(จะยุบทิ้ง)'}</p>
+                      <p className="font-bold text-slate-900">{auditList[internalCurrentIndex].name_a}</p>
+                      <p>ราคา: {formatMoney(auditList[internalCurrentIndex].price_a)} · ทุน: {formatMoney(auditList[internalCurrentIndex].cost_a)}</p>
+                      <p className="font-mono">บาร์โค้ด: {auditList[internalCurrentIndex].barcode_a || '—'}</p>
+                    </div>
+                    <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-3 space-y-1">
+                      <p className="font-black text-emerald-700">ฝั่ง B {pendingMergeSide === 'b' ? '(จะเก็บไว้)' : '(จะยุบทิ้ง)'}</p>
+                      <p className="font-bold text-slate-900">{auditList[internalCurrentIndex].name_b}</p>
+                      <p>ราคา: {formatMoney(auditList[internalCurrentIndex].price_b)} · ทุน: {formatMoney(auditList[internalCurrentIndex].cost_b)}</p>
+                      <p className="font-mono">บาร์โค้ด: {auditList[internalCurrentIndex].barcode_b || '—'}</p>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setPendingMergeSide(null)}
+                      className={`px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs hover:bg-slate-50 ${FOCUS_RING}`}
+                    >
+                      ยกเลิก
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="confirm-merge-anyway"
+                      disabled={loading}
+                      onClick={() => {
+                        const side = pendingMergeSide
+                        setPendingMergeSide(null)
+                        if (side) void resolveInternalPair('merge', side)
+                      }}
+                      className={`px-4 py-2 rounded-xl bg-amber-600 text-white font-bold text-xs hover:bg-amber-700 ${FOCUS_RING}`}
+                    >
+                      ยืนยันยุบรวม
+                    </button>
+                  </div>
+                </div>
+              </Modal>
             )}
 
              {/* Step 5: Audit Complete Summary */}

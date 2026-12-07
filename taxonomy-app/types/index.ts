@@ -84,6 +84,7 @@ export interface Product {
   model?: string | null
   sku?: string | null
   price?: number | null
+  cost?: number | null
   barcode?: string | null
   unit_name?: string | null
   vat_flag?: string | null

@@ -293,6 +293,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/import/parse-spreadsheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Parse Spreadsheet
+         * @description Parse an uploaded .xlsx file (<= 10 MB) and return headers/rows from its first sheet.
+         */
+        post: operations["parse_spreadsheet_api_v1_import_parse_spreadsheet_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -358,6 +378,14 @@ export interface components {
             model: string;
             /** Processing Time */
             processing_time: number;
+        };
+        /** Body_parse_spreadsheet_api_v1_import_parse_spreadsheet_post */
+        Body_parse_spreadsheet_api_v1_import_parse_spreadsheet_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /**
          * CategoryRequest
@@ -494,6 +522,11 @@ export interface components {
              */
             products: string[];
             /**
+             * Barcodes
+             * @description Optional barcodes aligned with products for exact EAN-13 matching before embedding
+             */
+            barcodes?: (string | null)[] | null;
+            /**
              * Threshold
              * @description Similarity threshold
              * @default 0.75
@@ -539,6 +572,22 @@ export interface components {
             agent_confidence?: number | null;
             /** Agent Reason */
             agent_reason?: string | null;
+            /** Price A */
+            price_a?: number | null;
+            /** Price B */
+            price_b?: number | null;
+            /** Cost A */
+            cost_a?: number | null;
+            /** Cost B */
+            cost_b?: number | null;
+            /** Barcode A */
+            barcode_a?: string | null;
+            /** Barcode B */
+            barcode_b?: string | null;
+            /** Warnings A */
+            warnings_a?: string[];
+            /** Warnings B */
+            warnings_b?: string[];
         };
         /**
          * LearnVerifyRequest
@@ -571,6 +620,16 @@ export interface components {
             oldProductId?: string | null;
             /** Oldprice */
             oldPrice?: number | null;
+            /** Oldbarcode */
+            oldBarcode?: string | null;
+            /** Oldcost */
+            oldCost?: number | null;
+            /**
+             * Matchedby
+             * @default embedding
+             * @enum {string}
+             */
+            matchedBy: "barcode_exact" | "embedding";
             /** Similarity */
             similarity: number;
             /** Confidence */
@@ -681,6 +740,22 @@ export interface components {
             result?: components["schemas"]["ScanInternalResponse"] | null;
             /** Error */
             error?: string | null;
+        };
+        /**
+         * SpreadsheetParseResponse
+         * @description Parsed spreadsheet payload matching frontend ParsedCSV structure.
+         */
+        SpreadsheetParseResponse: {
+            /** Headers */
+            headers: string[];
+            /** Rows */
+            rows: {
+                [key: string]: string;
+            }[];
+            /** Total Rows */
+            total_rows: number;
+            /** Sheet Name */
+            sheet_name: string;
         };
         /**
          * SystemHealth
@@ -1114,6 +1189,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchCategoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parse_spreadsheet_api_v1_import_parse_spreadsheet_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_parse_spreadsheet_api_v1_import_parse_spreadsheet_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpreadsheetParseResponse"];
                 };
             };
             /** @description Validation Error */

@@ -1,8 +1,7 @@
 /**
- * middleware กั้นเฉพาะ non-GET เพราะตอนออกแบบไว้ ทุกเส้นทาง GET อ่านได้แค่ข้อมูลสาธารณะ
- * แต่ตอนนี้มี route ที่อ่านผ่าน service role ข้าม RLS ไปแล้ว (`/api/settings`,
- * `/api/import/history`) — ปล่อย GET ไว้เท่ากับเปิดข้อมูลที่ตั้งใจปิดจาก anon ให้ใครก็ได้
- * ในวง LAN อ่านได้ เทสต์ชุดนี้ล็อกว่าเส้นทางกลุ่มนั้นต้องปลดล็อกก่อนเท่านั้น
+ * middleware ต้องกั้นทุกคำขอใต้ /api/* (ทั้ง GET และ non-GET รวมถึง proxy rewrites
+ * /api/supabase/* และ /api/fastapi/*) ยกเว้นเฉพาะ /api/unlock และ /api/lock
+ * เพื่อปิดช่องโหว่ F-001 (อ่าน DB ผ่านเน็ตโดยไม่ปลดล็อก)
  *
  * @jest-environment node
  */
@@ -10,7 +9,7 @@ import { NextRequest } from 'next/server'
 
 jest.mock('@/utils/internal-auth', () => ({
   SESSION_COOKIE_NAME: 'internal_session',
-  isValidSessionCookie: jest.fn(async (value?: string) => value === 'good-cookie')
+  isValidSessionCookie: jest.fn(async (value?: string) => value === 'good-cookie'),
 }))
 
 import { middleware } from '@/middleware'
@@ -21,22 +20,27 @@ const request = (path: string, init?: { method?: string; cookie?: string }) => {
   return req
 }
 
-describe('middleware', () => {
-  it('ปล่อย GET ของข้อมูลทั่วไปผ่านเหมือนเดิม', async () => {
-    const response = await middleware(request('/api/products'))
-    expect(response.status).toBe(200)
+describe('middleware — /api/* gate (F-001)', () => {
+  it.each([
+    '/api/products',
+    '/api/settings',
+    '/api/import/history',
+    '/api/pos-export',
+    '/api/recheck',
+    '/api/supabase/rest/v1/products',
+    '/api/fastapi/api/v1/health',
+  ])('กั้น GET %s เมื่อยังไม่ได้ปลดล็อก (คืน 401)', async (path) => {
+    const response = await middleware(request(path))
+    expect(response.status).toBe(401)
   })
 
-  it.each(['/api/settings', '/api/import/history', '/api/recheck'])(
-    'กั้น GET %s ที่อ่านผ่าน service role ข้าม RLS',
-    async (path) => {
-      const response = await middleware(request(path))
-      expect(response.status).toBe(401)
-    }
-  )
-
-  it('ยอมให้อ่านเมื่อปลดล็อกแล้ว', async () => {
-    const response = await middleware(request('/api/settings', { cookie: 'good-cookie' }))
+  it.each([
+    '/api/products',
+    '/api/settings',
+    '/api/supabase/rest/v1/products',
+    '/api/fastapi/api/v1/health',
+  ])('ยอมให้ GET %s ผ่านเมื่อมี good-cookie', async (path) => {
+    const response = await middleware(request(path, { cookie: 'good-cookie' }))
     expect(response.status).toBe(200)
   })
 
@@ -57,9 +61,7 @@ describe('middleware', () => {
 })
 
 /**
- * เดิมหน้าเว็บ (ต่างจาก /api/*) เข้าได้เสมอไม่ว่าจะปลดล็อกหรือยัง เพราะ matcher
- * ครอบแค่ /api/:path* — ผลคือเปิดเว็บครั้งแรกแล้วเห็นข้อมูลได้เลยโดยไม่ต้องกรอกรหัส
- * ตอนนี้เปลี่ยนให้หน้าเว็บก็ต้องปลดล็อกก่อนเหมือน API ยกเว้นหน้า /unlock เอง
+ * หน้าเว็บ (ไม่ใช่ /api/*) ต้องปลดล็อกก่อนเข้าใช้งานเช่นกัน ยกเว้นหน้า /unlock
  */
 describe('middleware — หน้าเว็บ (ไม่ใช่ API)', () => {
   it('เด้งไป /unlock เมื่อเข้าหน้าเว็บโดยยังไม่ได้ปลดล็อก', async () => {

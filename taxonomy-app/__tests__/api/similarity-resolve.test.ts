@@ -14,7 +14,8 @@ type DbCall = {
 
 let calls: DbCall[] = []
 let existingMatch: any = null
-let productUpdateResult = { data: [{ id: '22222222-2222-2222-2222-222222222222' }], error: null as any }
+let keptProductRow: any = null
+let productUpdateResult: { data: any[]; error: any } = { data: [{ id: '22222222-2222-2222-2222-222222222222' }], error: null }
 let matchUpdateResult = { data: null, error: null as any }
 let matchInsertResult = { data: null, error: null as any }
 
@@ -51,6 +52,9 @@ jest.mock('@/utils/supabase-admin', () => ({
         },
         limit: async (n: number) => {
           calls.push({ table, op: 'select', filters: { ...currentFilters, limit: n } })
+          if (table === 'products') {
+            return { data: keptProductRow ? [keptProductRow] : [], error: null }
+          }
           return { data: existingMatch ? [existingMatch] : [], error: null }
         },
         then: (resolve: (val: any) => any) => {
@@ -87,6 +91,7 @@ const post = (body: Record<string, unknown>) =>
 beforeEach(() => {
   calls = []
   existingMatch = null
+  keptProductRow = null
   productUpdateResult = { data: [{ id: '22222222-2222-2222-2222-222222222222' }], error: null }
   matchUpdateResult = { data: null, error: null }
   matchInsertResult = { data: null, error: null }
@@ -349,5 +354,69 @@ describe('POST /api/similarity/resolve', () => {
       id_b: idB
     })
     expect(res2.status).toBe(400)
+  })
+
+  it('merge โอนบาร์โค้ดฝั่งที่ถูกยุบ (barcode + alt_barcodes) ไปเก็บใน kept.metadata.alt_barcodes โดยไม่ทับ barcode หลัก', async () => {
+    productUpdateResult = {
+      data: [{ id: idB, barcode: '42429357', metadata: { alt_barcodes: ['8850000000999', '8850000000111'] } }],
+      error: null
+    }
+    keptProductRow = {
+      id: idA,
+      barcode: '8850000000111',
+      metadata: { source: 'legacy_labelled', alt_barcodes: ['8850000000888'] }
+    }
+
+    const res = await post({
+      action: 'merge',
+      id_a: idA,
+      id_b: idB,
+      keep_id: idA,
+      similarity: 0.96
+    })
+    expect(res.status).toBe(200)
+
+    const prodUpdates = calls.filter((c) => c.table === 'products' && c.op === 'update')
+    expect(prodUpdates).toHaveLength(2)
+    expect(prodUpdates[0]?.filters?.id).toBe(idB)
+    expect(prodUpdates[1]?.filters?.id).toBe(idA)
+    expect(prodUpdates[1]?.payload?.barcode).toBeUndefined()
+    expect(prodUpdates[1]?.payload?.metadata).toEqual({
+      source: 'legacy_labelled',
+      alt_barcodes: ['8850000000888', '42429357', '8850000000999']
+    })
+
+    const matchInsert = calls.find((c) => c.table === 'similarity_matches' && c.op === 'insert')
+    expect(matchInsert?.payload?.metadata?.transferred_barcodes).toEqual(['42429357', '8850000000999'])
+  })
+
+  it('merge เมื่อ kept product ยังไม่มี barcode หลัก: โปรโมต barcode แรกของฝั่งที่ถูกยุบเป็นหลักและที่เหลือเป็น alt_barcodes', async () => {
+    productUpdateResult = {
+      data: [{ id: idB, barcode: '8851111111111', metadata: { alt_barcodes: ['42429357'] } }],
+      error: null
+    }
+    keptProductRow = {
+      id: idA,
+      barcode: null,
+      metadata: { source: 'legacy_labelled' }
+    }
+
+    const res = await post({
+      action: 'merge',
+      id_a: idA,
+      id_b: idB,
+      keep_id: idA,
+      similarity: 0.95
+    })
+    expect(res.status).toBe(200)
+
+    const prodUpdates = calls.filter((c) => c.table === 'products' && c.op === 'update')
+    expect(prodUpdates).toHaveLength(2)
+    expect(prodUpdates[1]?.filters?.id).toBe(idA)
+    expect(prodUpdates[1]?.payload?.barcode).toBe('8851111111111')
+    expect(prodUpdates[1]?.payload?.metadata).toEqual({
+      source: 'legacy_labelled',
+      alt_barcodes: ['42429357']
+    })
   })
 })

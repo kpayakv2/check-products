@@ -109,7 +109,7 @@ export default function UploadAndMappingStep({
                   ลากไฟล์มาวางที่นี่ หรือ <span className="text-indigo-400 font-bold underline underline-offset-4 decoration-indigo-400/30 cursor-pointer">คลิกเพื่อเบราว์เซอร์</span>
                 </p>
                 <p className="text-sm text-slate-400 font-mono">
-                  Supports .CSV, .XLSX up to 50MB
+                  Supports .CSV, .TXT, .TSV, .XLSX up to 10MB
                 </p>
               </div>
             </div>
@@ -117,8 +117,8 @@ export default function UploadAndMappingStep({
             <input
               id="file-upload-input"
               type="file"
-              accept=".csv,.xlsx"
-              aria-label="อัปโหลดไฟล์ CSV หรือ XLSX"
+              accept=".csv,.txt,.tsv,.xlsx"
+              aria-label="อัปโหลดไฟล์ CSV, TXT, TSV หรือ XLSX"
               onChange={handleFileUpload}
               className={`absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20 ${FOCUS_RING}`}
             />

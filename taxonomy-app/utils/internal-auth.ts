@@ -13,6 +13,24 @@
  */
 
 export const SESSION_COOKIE_NAME = 'internal_session'
+export const MIN_SECRET_LENGTH = 16
+
+const DISALLOWED_SECRETS = new Set(['dev-secret-do-not-use-in-prod'])
+
+/**
+ * Return the configured shared secret only if it is present, not a known dev fallback,
+ * and meets the minimum length requirement.
+ */
+export function getConfiguredSecret(): string | null {
+  const raw = process.env.INTERNAL_API_SECRET
+  if (!raw) return null
+
+  const trimmed = raw.trim()
+  if (trimmed.length < MIN_SECRET_LENGTH || DISALLOWED_SECRETS.has(trimmed)) {
+    return null
+  }
+  return raw
+}
 
 async function sha256Hex(input: string): Promise<string> {
   const data = new TextEncoder().encode(input)
@@ -44,7 +62,7 @@ export function constantTimeEqual(a: string, b: string): boolean {
 }
 
 export async function isValidSessionCookie(cookieValue: string | undefined | null): Promise<boolean> {
-  const secret = process.env.INTERNAL_API_SECRET
+  const secret = getConfiguredSecret()
   if (!secret || !cookieValue) return false
 
   const expected = await computeSessionToken(secret)

@@ -16,6 +16,35 @@ interface DataCleaningStepProps {
   onBack: () => void
 }
 
+const trimOrUndefined = (raw: unknown): string | undefined => {
+  if (typeof raw !== 'string') return undefined
+  const trimmed = raw.trim()
+  return trimmed ? trimmed : undefined
+}
+
+const buildCleanedItem = (
+  row: Record<string, string>,
+  mapping: ColumnMapping,
+  cleanedText?: string
+): WizardItem => {
+  const originalName = row[mapping.product_name]
+  const resolvedName = cleanedText || originalName
+  return {
+    ...row,
+    _original_name: originalName,
+    _cleaned_name: resolvedName,
+    _is_changed: originalName !== resolvedName,
+    price: mapping.price ? parsePrice(row[mapping.price]) : undefined,
+    cost: mapping.cost ? parsePrice(row[mapping.cost]) : undefined,
+    sku: mapping.sku ? trimOrUndefined(row[mapping.sku]) : undefined,
+    barcode: mapping.barcode ? trimOrUndefined(row[mapping.barcode]) : undefined,
+    unit_name: mapping.unit_name ? trimOrUndefined(row[mapping.unit_name]) : undefined,
+    brand: mapping.brand ? trimOrUndefined(row[mapping.brand]) : undefined,
+    model: mapping.model ? trimOrUndefined(row[mapping.model]) : undefined,
+    description: mapping.description ? trimOrUndefined(row[mapping.description]) : undefined,
+  }
+}
+
 export default function DataCleaningStep({
   parsedData,
   columnMapping,
@@ -36,8 +65,8 @@ export default function DataCleaningStep({
       const productNameCol = columnMapping.product_name
       const rawTexts = parsedData.rows.map(row => String(row[productNameCol] || ''))
 
-      // Use absolute path for API
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
+      // Use relative proxy path or NEXT_PUBLIC_API_URL
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || '/api/fastapi'
       const response = await fetch(`${apiUrl}/api/v1/clean`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -47,18 +76,9 @@ export default function DataCleaningStep({
       if (!response.ok) throw new Error('Failed to clean data')
       
       const data = await response.json()
-      
-      const priceCol = columnMapping.price
-      const mergedResults = parsedData.rows.map((row, i) => {
-        const cleanedText = data.results[i]?.cleaned || row[productNameCol]
-        return {
-          ...row,
-          _original_name: row[productNameCol],
-          _cleaned_name: cleanedText,
-          _is_changed: row[productNameCol] !== cleanedText,
-          price: priceCol ? parsePrice(row[priceCol]) : undefined
-        }
-      })
+      const mergedResults = parsedData.rows.map((row, i) =>
+        buildCleanedItem(row, columnMapping, data.results[i]?.cleaned)
+      )
 
       setCleanedResults(mergedResults)
       setStats({
@@ -67,15 +87,7 @@ export default function DataCleaningStep({
       })
     } catch (error) {
       console.error("Cleaning error:", error)
-      // Fallback
-      const priceCol = columnMapping.price
-      const mergedResults = parsedData.rows.map(row => ({
-        ...row,
-        _original_name: row[columnMapping.product_name],
-        _cleaned_name: row[columnMapping.product_name],
-        _is_changed: false,
-        price: priceCol ? parsePrice(row[priceCol]) : undefined
-      }))
+      const mergedResults = parsedData.rows.map(row => buildCleanedItem(row, columnMapping))
       setCleanedResults(mergedResults)
       setStats({ total: mergedResults.length, changed: 0 })
     } finally {

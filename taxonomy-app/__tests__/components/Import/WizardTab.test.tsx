@@ -19,7 +19,8 @@ jest.mock('@/components/Layout/Header', () => () => null)
 jest.mock('@/components/Import/StorageImport', () => () => null)
 
 const mockCleaned: WizardItem[] = [{ _cleaned_name: 'ปากกาลูกลื่น', price: 15 }]
-const mockDeduped: WizardItem[] = [{ _cleaned_name: 'ปากกาลูกลื่น', price: 15, _bucket: 'new', _source: 'backend' }]
+const defaultDeduped: WizardItem[] = [{ _cleaned_name: 'ปากกาลูกลื่น', price: 15, _bucket: 'new', _source: 'backend' }]
+let mockDeduped: WizardItem[] = defaultDeduped
 const mockCategorized: WizardItem[] = [{
   _cleaned_name: 'ปากกาลูกลื่น',
   _bucket: 'new',
@@ -97,6 +98,7 @@ const runToDedup = async () => {
 describe('WizardTab — กันบันทึกซ้ำและรายงานผลตามจริง', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockDeduped = defaultDeduped
     mockCommit()
   })
 
@@ -181,5 +183,47 @@ describe('WizardTab — กันบันทึกซ้ำและราย�
     await waitFor(() => {
       expect(screen.getByTestId('save-error')).toHaveTextContent('จับคู่สินค้ากับรายการที่บันทึกไว้ไม่ได้')
     })
+  })
+
+  it('ส่ง sku, barcode, price, cost, unit_name ไปกับ /api/import/commit', async () => {
+    mockDeduped = [{
+      _cleaned_name: 'ปากกาลูกลื่น',
+      price: 25,
+      cost: 12,
+      sku: 'SKU-99',
+      barcode: '8850001234567',
+      unit_name: 'ด้าม',
+      _bucket: 'new',
+      _source: 'backend'
+    }]
+
+    render(<WizardTab />)
+    await runToDedup()
+
+    const [dedupCall] = commitCalls()
+    expect(dedupCall.items[0]).toMatchObject({
+      name_th: 'ปากกาลูกลื่น',
+      price: 25,
+      cost: 12,
+      sku: 'SKU-99',
+      barcode: '8850001234567',
+      unit_name: 'ด้าม'
+    })
+  })
+
+  it('เมื่อไม่มีสินค้าใหม่หลัง dedup สามารถกดดูสรุปผลการนำเข้าเพื่อไปยัง CompleteStep ได้', async () => {
+    mockDeduped = [{
+      _cleaned_name: 'ปากกาลูกลื่น',
+      _bucket: 'duplicate',
+      _source: 'backend',
+      _similarity: 0.99,
+      _matched_product_id: '55555555-5555-4555-8555-555555555555'
+    }]
+
+    render(<WizardTab />)
+    await runToDedup()
+
+    fireEvent.click(await screen.findByRole('button', { name: /ดูสรุปผลการนำเข้า/ }))
+    expect(await screen.findByTestId('save-batch')).toHaveTextContent('44444444')
   })
 })

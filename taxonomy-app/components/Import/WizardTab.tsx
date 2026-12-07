@@ -131,7 +131,11 @@ export default function WizardTab() {
             matched_product_id: item._matched_id,
             // ต้องส่งไปด้วย ไม่งั้นการตัดสินของคนในขั้นรีวิวจะถูกบันทึกเป็นของเครื่อง
             reviewed_by_user: item._reviewed_by_user === true,
+            sku: item.sku,
+            barcode: item.barcode,
             price: item.price,
+            cost: item.cost,
+            unit_name: item.unit_name,
           })),
         }),
       })
@@ -286,6 +290,29 @@ export default function WizardTab() {
               }}
               onBack={handleBack}
             />
+          ) : dedupedData.length > 0 ? (
+            <div className="p-8 text-center bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-2xl space-y-4" role="status">
+              <p className="font-bold text-xl thai-text">ไม่มีสินค้าใหม่ที่ต้องจัดหมวดหมู่</p>
+              <p className="text-sm text-indigo-800 thai-text">
+                รายการทั้งหมดถูกคัดเป็นของซ้ำหรือส่งไปรอตรวจสอบแล้ว — ไปดูสรุปผลการบันทึกได้เลย
+              </p>
+              <div className="flex justify-center gap-4 pt-2">
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className={`px-6 py-2.5 bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-900 rounded-full font-bold ${FOCUS_RING}`}
+                >
+                  ย้อนกลับ
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className={`px-8 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-full font-bold ${FOCUS_RING}`}
+                >
+                  ดูสรุปผลการนำเข้า
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="p-8 text-center bg-rose-50 text-rose-800 border border-rose-200 rounded-2xl" role="alert">
               <p className="font-bold text-xl mb-4">❌ ไม่มีข้อมูลที่ผ่านการตรวจสอบของซ้ำ</p>

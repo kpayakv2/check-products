@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field
-from typing import List, Optional, Dict, Any
+from pydantic import BaseModel, Field, model_validator
+from typing import List, Optional, Dict, Any, Literal
 from datetime import datetime
 
 
@@ -150,6 +150,14 @@ class InternalDuplicatePair(BaseModel):
     agent_verdict: Optional[str] = None
     agent_confidence: Optional[float] = None
     agent_reason: Optional[str] = None
+    price_a: Optional[float] = None
+    price_b: Optional[float] = None
+    cost_a: Optional[float] = None
+    cost_b: Optional[float] = None
+    barcode_a: Optional[str] = None
+    barcode_b: Optional[str] = None
+    warnings_a: List[str] = Field(default_factory=list)
+    warnings_b: List[str] = Field(default_factory=list)
 
 
 class ScanInternalResponse(BaseModel):
@@ -180,6 +188,9 @@ class ProductMatchResult(BaseModel):
     old_product_id: Optional[str] = Field(None, alias="oldProductId")
     # ราคาสินค้าฝั่งสต๊อกที่จับคู่ได้ — ให้ frontend เทียบกับราคาของใหม่เพื่อช่วยตัดสินใจ
     old_price: Optional[float] = Field(None, alias="oldPrice")
+    old_barcode: Optional[str] = Field(None, alias="oldBarcode")
+    old_cost: Optional[float] = Field(None, alias="oldCost")
+    matched_by: Literal["barcode_exact", "embedding"] = Field("embedding", alias="matchedBy")
     similarity: float
     confidence: float
     ml_prediction: str = Field("similar", alias="mlPrediction")  # 'similar' or 'different'
@@ -210,6 +221,18 @@ class ProductMatchResult(BaseModel):
         return self.old_price
 
     @property
+    def oldBarcode(self) -> Optional[str]:
+        return self.old_barcode
+
+    @property
+    def oldCost(self) -> Optional[float]:
+        return self.old_cost
+
+    @property
+    def matchedBy(self) -> str:
+        return self.matched_by
+
+    @property
     def mlPrediction(self) -> str:
         return self.ml_prediction
 
@@ -225,6 +248,16 @@ class ProductMatchResult(BaseModel):
 class ImportDeduplicationRequest(BaseModel):
     """Request schema for batch product deduplication against database."""
     products: List[str] = Field(..., description="List of product names to deduplicate")
+    barcodes: Optional[List[Optional[str]]] = Field(
+        None,
+        description="Optional barcodes aligned with products for exact numeric barcode matching (8-14 digits + alt_barcodes) before embedding",
+    )
     threshold: Optional[float] = Field(0.75, description="Similarity threshold")
+
+    @model_validator(mode="after")
+    def _validate_barcodes_length(self) -> "ImportDeduplicationRequest":
+        if self.barcodes is not None and len(self.barcodes) != len(self.products):
+            raise ValueError("barcodes length must match products length")
+        return self
 
 

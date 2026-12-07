@@ -20,6 +20,10 @@ export interface WizardItem {
   _cleaned_name?: string
   _is_changed?: boolean
   price?: number
+  cost?: number
+  sku?: string
+  barcode?: string
+  unit_name?: string
 
   // ขั้นตรวจของซ้ำ
   _similarity_score?: number
@@ -28,6 +32,9 @@ export interface WizardItem {
   _matched_id?: string
   _new_price?: number
   _old_price?: number
+  _old_barcode?: string | null
+  _old_cost?: number | null
+  _matched_by?: 'barcode_exact' | 'embedding'
   _price_mismatch?: boolean
   _bucket?: DedupBucket
   /** true เมื่อคนกดตัดสินเอง ไม่ใช่ค่าที่ระบบเดาให้ */

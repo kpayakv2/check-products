@@ -3,25 +3,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "graphql_public": {
-          Tables: {
-            [_ in never]: never
-          }
-          Views: {
-            [_ in never]: never
-          }
-          Functions: {
-            "graphql":
-{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
-                           }
-          }
-          Enums: {
-            [_ in never]: never
-          }
-          CompositeTypes: {
-            [_ in never]: never
-          }
-        },"public": {
+  "public": {
           Tables: {
             "audit_logs": {
                   Row: {
@@ -153,14 +135,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "barcode": string | null,"brand": string | null,"category_id": string | null,"confidence_score": number | null,"created_at": string | null,"created_by": string | null,"description": string | null,"embedding": string | null,"id": string,"import_batch_id": string | null,"keywords": (string)[] | null,"metadata": Json | null,"model": string | null,"name_en": string | null,"name_th": string,"pos_exported_at": string | null,"price": number | null,"reviewed_at": string | null,"reviewed_by": string | null,"sku": string | null,"status": string | null,"unit_name": string | null,"updated_at": string | null,"updated_by": string | null,"vat_flag": string
+                    "barcode": string | null,"brand": string | null,"category_id": string | null,"confidence_score": number | null,"cost": number | null,"created_at": string | null,"created_by": string | null,"description": string | null,"embedding": string | null,"id": string,"import_batch_id": string | null,"keywords": (string)[] | null,"metadata": Json | null,"model": string | null,"name_en": string | null,"name_th": string,"pos_exported_at": string | null,"price": number | null,"reviewed_at": string | null,"reviewed_by": string | null,"sku": string | null,"status": string | null,"unit_name": string | null,"updated_at": string | null,"updated_by": string | null,"vat_flag": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "barcode"?: string | null,"brand"?: string | null,"category_id"?: string | null,"confidence_score"?: number | null,"created_at"?: string | null,"created_by"?: string | null,"description"?: string | null,"embedding"?: string | null,"id"?: string,"import_batch_id"?: string | null,"keywords"?: (string)[] | null,"metadata"?: Json | null,"model"?: string | null,"name_en"?: string | null,"name_th": string,"pos_exported_at"?: string | null,"price"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"sku"?: string | null,"status"?: string | null,"unit_name"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null,"vat_flag"?: string
+                    "barcode"?: string | null,"brand"?: string | null,"category_id"?: string | null,"confidence_score"?: number | null,"cost"?: number | null,"created_at"?: string | null,"created_by"?: string | null,"description"?: string | null,"embedding"?: string | null,"id"?: string,"import_batch_id"?: string | null,"keywords"?: (string)[] | null,"metadata"?: Json | null,"model"?: string | null,"name_en"?: string | null,"name_th": string,"pos_exported_at"?: string | null,"price"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"sku"?: string | null,"status"?: string | null,"unit_name"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null,"vat_flag"?: string
                   }
                   Update: {
-                    "barcode"?: string | null,"brand"?: string | null,"category_id"?: string | null,"confidence_score"?: number | null,"created_at"?: string | null,"created_by"?: string | null,"description"?: string | null,"embedding"?: string | null,"id"?: string,"import_batch_id"?: string | null,"keywords"?: (string)[] | null,"metadata"?: Json | null,"model"?: string | null,"name_en"?: string | null,"name_th"?: string,"pos_exported_at"?: string | null,"price"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"sku"?: string | null,"status"?: string | null,"unit_name"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null,"vat_flag"?: string
+                    "barcode"?: string | null,"brand"?: string | null,"category_id"?: string | null,"confidence_score"?: number | null,"cost"?: number | null,"created_at"?: string | null,"created_by"?: string | null,"description"?: string | null,"embedding"?: string | null,"id"?: string,"import_batch_id"?: string | null,"keywords"?: (string)[] | null,"metadata"?: Json | null,"model"?: string | null,"name_en"?: string | null,"name_th"?: string,"pos_exported_at"?: string | null,"price"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"sku"?: string | null,"status"?: string | null,"unit_name"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null,"vat_flag"?: string
                   }
                   Relationships: [
                     {
@@ -481,11 +463,7 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "graphql_public": {
-          Enums: {
-            
-          }
-        },"public": {
+  "public": {
           Enums: {
             
           }

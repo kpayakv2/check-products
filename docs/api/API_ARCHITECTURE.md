@@ -1,6 +1,6 @@
 # 🏗️ API Architecture (Single Source of Truth)
 
-**อัปเดตล่าสุด:** 2026-12-06
+**อัปเดตล่าสุด:** 2026-12-07
 **หลักการสำคัญ:** 5-Layer Clean Architecture & Two-Pillar Types SSOT ([ADR 0004](../adr/0004-two-pillar-single-source-of-truth-types.md))
 
 ---
@@ -31,7 +31,7 @@ graph TD
     subgraph "Supabase Backend (Local Ports 54331 / 54325)"
         Gateway[API Gateway / Kong: 54331]
         Storage[Storage: uploads Bucket]
-        Postgres[(PostgreSQL 17: 54325 + pgvector ivfflat)]
+        Postgres[(PostgreSQL 17: 54325 + pgvector HNSW)]
     end
 
     Browser --> MW
@@ -65,22 +65,23 @@ graph TD
 - ป้องกันปัญหา CORS และทำให้ Client บนเครือข่ายสำนักงาน (LAN) เข้าถึง API ได้ผ่าน Port 3000 เดียว
 
 ### 2. Next.js Mutation & Boundary Layer (Layer 2 API Routes)
-- **Role:** ดูแลงานเขียนข้อมูลที่ต้องใช้สิทธิ์ผู้ดูแลระบบ (Admin Writes), งานอ่านผ่าน service role (`GATED_READ_PATHS`), การส่งออกไฟล์ POS (`/api/pos-export`), และการตรวจสอบความถูกต้องของข้อมูล (Zod Validation)
+- **Role:** ดูแลงานเขียนข้อมูลที่ต้องใช้สิทธิ์ผู้ดูแลระบบ (Admin Writes), งานอ่านผ่าน service role, การส่งออกไฟล์ POS (`/api/pos-export`), และการตรวจสอบความถูกต้องของข้อมูล (Zod Validation)
 - ใช้ `supabaseAdmin` (Service Role Key) สำหรับเขียน/แก้ไข/ลบข้อมูลเพื่อแก้ปัญหา RLS blocking และรับประกันความสม่ำเสมอ
-- ได้รับการคุ้มครองด้วย `middleware.ts` ตรวจสอบ Token Session จากคุกกี้ที่ได้จาก `/unlock`
+- ได้รับการคุ้มครองด้วย `middleware.ts` ที่บังคับ Session Cookie จาก `/unlock` สำหรับ**ทุก Request ภายใต้ `/api/*` (ทั้ง GET และ non-GET รวมถึง `/api/supabase/*` และ `/api/fastapi/*`)** ยกเว้น `/api/unlock` และ `/api/lock` โดยตรวจความแข็งแรงของ `INTERNAL_API_SECRET` (ขั้นต่ำ 16 ตัวอักษร)
 
 ### 3. AI & ML Inference Layer (FastAPI 127.0.0.1:8000)
 - **Role:** เครื่องมือคำนวณ Heavy-lifting ด้าน AI และ Machine Learning (ใช้ RAM จริง ~1.89–2.35 GB เมื่อโหลดโมเดล 384-dim ทั้ง 2 ตัวพร้อมกัน):
   - **Model A — Classification Embedding (`EMBEDDING_MODEL_PATH`):** `model_cache/minilm-thai-products-v1` (384-dim, fine-tuned) สำหรับจำแนกหมวดหมู่และ `/api/embed*`
-  - **Model B — Dedup Embedding (`DEDUP_EMBEDDING_MODEL_PATH`):** `paraphrase-multilingual-MiniLM-L12-v2` (384-dim) สำหรับ `/scan-internal` และ `/import-dedup` (in-RAM cache + `ThaiTextProcessor(remove_all_spaces=False)`)
+  - **Model B — Dedup Embedding (`DEDUP_EMBEDDING_MODEL_PATH`):** `paraphrase-multilingual-MiniLM-L12-v2` (384-dim) สำหรับ `/scan-internal` และ `/import-dedup` (in-RAM cache + `ThaiTextProcessor(remove_all_spaces=False)`) พร้อมจับคู่บาร์โค้ด EAN-13 ตรงเป๊ะก่อนเวกเตอร์และแนบหลักฐานราคา/ต้นทุน/บาร์โค้ด
+  - **Spreadsheet Import Parser:** `/api/v1/import/parse-spreadsheet` รองรับ `.xlsx` / `.xls` / `.csv` / `.tsv` สำหรับขั้นตอน mapping ของ Import Wizard
   - **Hybrid Classification Engine:** จำแนกหมวดหมู่สินค้าด้วยคะแนนผสม (Keyword Rules 60% + Cosine Vector 40%) — วัดจริงได้ **82.2%** top-1 หมวดย่อย / **92.3%** top-3
-  - **Pairwise Scan & Deduplication:** คำนวณ vectorized cosine dot-product ใน **Python RAM** ร่วมกับกฎตัวเลข `classify_pair` (`src/core/product_identity.py`), Stage-2 `RandomForestClassifier` (16 features จาก `ml_feedback_learning.py`), และแนบผล **AI Agent Judge** จาก `similarity_matches.metadata.agent_judge` (โดยคง `reviewed = false` ไว้ให้คนยืนยัน)
+  - **Pairwise Scan & Deduplication:** คำนวณ vectorized cosine dot-product แบบ chunked ใน **Python RAM** ร่วมกับกฎตัวเลข `classify_pair` (`src/core/product_identity.py`), Stage-2 `RandomForestClassifier` (16 features จาก `ml_feedback_learning.py`), และแนบผล **AI Agent Judge** จาก `similarity_matches.metadata.agent_judge` (โดยคง `reviewed = false` ไว้ให้คนยืนยัน)
   - **Continuous Learning System:** เรียนรู้คีย์เวิร์ดจากการยืนยันหมวดหมู่ของมนุษย์ (`/api/v1/learn/verify`) และเทรนโมเดล `RandomForestClassifier` ใหม่จากคู่ `NEEDS_JUDGMENT` ที่คนรีวิวแล้ว (`/api/v1/learn/retrain`)
 
 ### 4. Database & Storage Layer (Supabase / PostgreSQL 127.0.0.1:54325)
 - **Role:** แหล่งความจริงเดียวของข้อมูล (Single Source of Truth - SSOT)
-- จัดเก็บ `taxonomy_nodes`, `keyword_rules`, `products` (รวมคอลัมน์ POS Export: `barcode`, `unit_name`, `vat_flag`, `pos_exported_at`), `similarity_matches` (unordered pair unique index), `review_history`, `imports`, และ `ml_training_history`
-- ดัชนีเวกเตอร์ใน `pg_indexes` ใช้ `pgvector` **`ivfflat`** (Cosine Distance `<=>`; ยังไม่มี `HNSW` index)
+- จัดเก็บ `taxonomy_nodes`, `keyword_rules`, `products` (รวมคอลัมน์หลักฐาน/POS Export: `cost`, `price`, `barcode`, `unit_name`, `vat_flag`, `pos_exported_at`), `similarity_matches` (unordered pair unique index), `review_history`, `imports`, และ `ml_training_history`
+- ดัชนีเวกเตอร์ใน `pg_indexes` ใช้ `pgvector` **`HNSW`** (`products_embedding_idx`, `taxonomy_nodes_embedding_idx`, `m=16, ef_construction=64`, Cosine Distance `<=>`)
 - จัดเก็บไฟล์นำเข้า (CSV) ใน Storage Bucket `uploads`
 
 ### 5. Type System Infrastructure (ADR 0004)

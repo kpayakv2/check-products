@@ -248,4 +248,24 @@ describe('/api/import/commit — คู่ที่บันทึกลง simi
     expect(machine.labelled_by).toBe('machine_import')
     expect(human.labelled_by).toBe('wizard_review')
   })
+
+  it('บันทึก sku, barcode, price, cost, unit_name ลงตาราง products', async () => {
+    await commitDuplicate({
+      sku: 'SKU-001',
+      barcode: '8850001234567',
+      price: 49.5,
+      cost: 30,
+      unit_name: 'ขวด'
+    })
+
+    const insertCall = calls.find((c) => c.table === 'products' && c.op === 'insert')
+    const rows = insertCall?.payload as Array<Record<string, unknown>>
+    expect(rows[0]).toMatchObject({
+      sku: 'SKU-001',
+      barcode: '8850001234567',
+      price: 49.5,
+      cost: 30,
+      unit_name: 'ขวด'
+    })
+  })
 })

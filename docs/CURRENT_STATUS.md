@@ -18,6 +18,67 @@
 
 ---
 
+## ✅ Session 7 ธ.ค. 2569 (รอบสอง) — Domain Modeling & Go-Live Prep (`/grill-with-docs`)
+
+เตรียมระบบให้พร้อมรับไฟล์ซัพพลายเออร์จริงรอบแรกตามข้อสรุปการสัมภาษณ์ (`/grill-with-docs`):
+
+1. **Domain Glossary, ADR & PRD (`CONTEXT.md`, `ADR 0005`, `docs/PRD.md`):**
+   - `CONTEXT.md`: เพิ่มคำศัพท์มาตรฐาน 3 คำ (**บาร์โค้ดสินค้า** รองรับ EAN-13/EAN-8/รหัสหลายรูปแบบ + `alt_barcodes`, **AI Agent Judge** คง `reviewed=false`, **สินค้าพร้อมส่ง POS** เกณฑ์ `approved` + `price > 0` โดย warnings ไม่บล็อก)
+   - `docs/adr/0005-shared-office-unlock-gate.md`: บันทึกการตัดสินใจใช้รหัสผ่านกลาง `/unlock` + `supabaseAdmin` (42 RLS policies ของระบบผู้ใช้จึงไม่ได้ใช้จริงโดยตั้งใจ) แทนการสร้าง Supabase Auth
+   - `docs/PRD.md`: อัปเดตให้ตรงสถาปัตยกรรมจริง (HNSW, `F-001` แก้แล้ว + ADR 0005, `products.cost`, `.xlsx`, multi-barcode `alt_barcodes`, chunked scan `512`)
+
+2. **รองรับบาร์โค้ดหลายรูปแบบ & หลายบาร์โค้ดต่อ 1 SKU (`alt_barcodes`):**
+   - Backend `/import-dedup` (`src/api/routers/internal_match.py`, `src/api/models.py`): เปลี่ยน `_normalize_ean13` เป็น `_normalize_match_barcode` (`^\d{8,14}$` รองรับ EAN-8, UPC-12, EAN-13, GTIN-14) และอ่าน `metadata.alt_barcodes` จากสินค้าสตอก (`matchedBy='barcode_exact'`)
+   - Warning (`scripts/backfill_product_evidence.py --apply`): เปลี่ยนจาก `barcode_non_ean13` เป็น `barcode_suspect` (เตือนเฉพาะ `< 5` หลัก หรือรูปแบบ `E+` จาก Excel) → อัปเดต `177` แถว (`barcode_non_ean13=0`, `barcode_suspect=13`, `cost_exceeds_price=18`, backup `.scratch/ticket01/backfill_warnings_refresh_backup.json`)
+   - Merge Route (`taxonomy-app/app/api/similarity/resolve/route.ts`): เมื่อกด merge ระบบโอนบาร์โค้ดฝั่งที่ถูกยุบ (`barcode` + `alt_barcodes`) ไปเก็บใน `kept.metadata.alt_barcodes` (หรือโปรโมตเป็นหลักถ้าตัวหลักยังว่าง) พร้อมอัปเดตข้อความ UI (`DeduplicationStep.tsx`, `ColumnMappingStep.tsx`, `DeduplicationTab.tsx`)
+
+3. **Data Operations & Retrain ML พร้อม Go-Live:**
+   - **Undo 11 คู่ราคาเท่ากันที่ EAN-13 ต่างกัน (`scripts/undo_risky_merges_batch.py --mode same-price --apply`):** เปิดคืนครบ `11` คู่ (`reopened_matches=11`, `restored_products=10`, backup `.scratch/ticket01/undo_11_same_price_backup.json`) → `products`: `approved=3,058`, `duplicate=45`; `similarity_matches`: `reviewed=true` เหลือ **`529`**, `resolved_action='merge'` = `46`, `LEAST/GREATEST` = `0`
+   - **Archive ชุดทดลอง `import_wizard` เก่า (`scripts/archive_test_import_batch.py --apply`):** เก็บคลังแบบไม่ทำลาย (`status='rejected'`, `metadata.source='import_wizard_archived_test'`, `backup` ที่ `.scratch/ticket01/archive_test_import_backup.json`) ครบ `304` รายการ → `pending_review_category=0`, `pending_review_dedup=0`, `POS Export`: `total=0`, `blocked.total=0`
+   - **Retrain ML (`POST /api/v1/learn/retrain`):** ฝึก `model_cache/feedback_model.joblib` ใหม่หลังล้าง 23+11 คู่ที่ผิดออก (`total_samples=407`: `325` train / `82` test, `test_accuracy=91.46%`, `cv_mean=88.48% ± 6.25%`, `average_confidence=88.77%`, SHA256: `0536320C5D384377E93EB50749A6DDA62FC73B486689970FCF3A916FEA919698`)
+
+4. **ผลตรวจรับรองหลังแก้ไขทั้งหมด:**
+   - **Python (`pytest -q`, live `uvicorn :8000`):** **`252 passed, 7 skipped, 2 deselected`** (`exit 0`, SHA256 โมเดลคงเดิม)
+   - **TypeScript (`npx tsc --noEmit --incremental false`):** **`0` error ใหม่** (เหลือเฉพาะ `2` baseline errors เดิมใน `synonym.integration.test.ts`)
+   - **Jest (`npx jest --ci --watchAll=false`):** **`43/47 suites / 352 passed`** (+ `4` suite เดิมที่ขาด `.env.local`, `AGENTS.md` = `20,876` B ≤ `22,000`)
+   - **Live Security + Playwright (`npx playwright test --reporter=list`):** ไม่มี cookie ยิง `/api/supabase/*` & `/api/fastapi/*` คืน **`401`**, `/api/pos-export` (`total=0`, `blocked.total=0`), Playwright ผ่าน **`43/43` (`6/6` specs)** และ `E2E_*` ค้าง = **`0`**
+
+---
+
+## ✅ Session 7 ธ.ค. 2569 — แผน 4 แพ็กเกจปิดช่องโหว่ระบบครบวงจร (Security F-001, `cost`/HNSW/Backfill/Undo 23 Merges, `.xlsx`/Evidence/Merge Guard UI, Playwright E2E & Docs Sync)
+
+1. **Package 1 — Security (`F-001` & `/unlock`):**
+   - `taxonomy-app/utils/internal-auth.ts`: เพิ่ม `MIN_SECRET_LENGTH = 16` และ `getConfiguredSecret()` ปฏิเสธค่าว่าง / `'dev-secret-do-not-use-in-prod'` / secret ที่สั้นกว่า 16 ตัวอักษร
+   - `taxonomy-app/app/api/unlock/route.ts`: ใช้ `getConfiguredSecret()` และตั้ง `secure: isHttps` อัตโนมัติเมื่ออยู่บน HTTPS (`x-forwarded-proto` / `https:`)
+   - `taxonomy-app/middleware.ts`: ถอดข้อยกเว้น `SAFE_METHODS` / `GATED_READ_PATHS` — บังคับ Session Cookie สำหรับ**ทุก Request ภายใต้ `/api/*`** (ทั้ง GET และ non-GET รวมถึง `/api/supabase/*` และ `/api/fastapi/*`) ยกเว้น `/api/unlock` และ `/api/lock`
+   - ปรับ `__tests__/api/pos-export.test.ts` ให้ตรวจ `middleware(GET /api/pos-export)` คืน `401` จริง (แทนการเช็ก `GATED_READ_PATHS`)
+   - ⚠️ หมายเหตุปฏิบัติการ: ขณะรัน E2E พบว่า `npm run dev` ปฏิเสธ `INTERNAL_API_SECRET` เดิมใน `taxonomy-app/.env.local` (`missing, disallowed, or shorter than minimum length`) — ผู้ใช้ต้องตั้งค่า `INTERNAL_API_SECRET` ความยาว `>= 16` ตัวอักษรใน `.env.local` ก่อนรันใช้งานจริง
+
+2. **Package 2 — Database (`cost` + `HNSW`) & Backfill / Undo 23 Merges:**
+   - Migration `20261207000000_add_product_cost_and_hnsw_indexes.sql` (`npx supabase migration up --local` `exit 0`, `schema_migrations` = `(33, '20261207000000')`): เพิ่มคอลัมน์ `products.cost` (`numeric`) และสลับดัชนี `products_embedding_idx` + `taxonomy_nodes_embedding_idx` จาก `ivfflat` เป็น `USING hnsw (embedding vector_cosine_ops) WITH (m='16', ef_construction='64')` (`0` `ivfflat`)
+   - `scripts/backfill_product_evidence.py --apply`: อัปเดต `3,507` แถว (`3,103` legacy + `404` `import_wizard`, backup ที่ `.scratch/ticket01/backfill_backup.json`) → `products` (`total=3,507`: `approved=3,049`, `pending_review_category=304`, `rejected=100`, `duplicate=54`) มี `price=3,405`, `cost=1,997`, `barcode=1,687`, `unit_name=404`, `data_warnings=195` (`cost_exceeds_price=18`, `barcode_non_ean13=177`)
+   - `scripts/undo_risky_merges_batch.py --apply`: คืน **`23`** คู่ merge เสี่ยงที่ต่างทั้ง EAN-13 และราคาขาย (`reverted_reason='different_ean13_and_price'`, ครอบคลุม `21` unique `removed_product_id`; backup ที่ `.scratch/ticket01/undo_23_merges_backup.json`) → `similarity_matches` `reviewed=true` ลดจาก `563` → **`540`**, `resolved_action='merge'` = `57`, `'keep_both'` = `24`, `LEAST/GREATEST` duplicates = **`0`** · อีก `11` คู่ราคาเท่ากันบันทึกให้คนตรวจที่ [`.scratch/ticket01/same_price_11_barcode_diff_review.md`](../.scratch/ticket01/same_price_11_barcode_diff_review.md)
+
+3. **Package 3 — End-to-End `.xlsx` / Price-Barcode Evidence / Merge Guard / Verify Pagination & Batch:**
+   - **Backend (`src/api/`):** เพิ่ม `POST /api/v1/import/parse-spreadsheet` (`import_parse.py`, รองรับ `.xlsx` ≤10 MB), `find_cosine_pairs_chunked` (`chunk_size=512`) + `_DEDUP_ENCODE_LOCK` + ฟิลด์ `price_a/b`, `cost_a/b`, `barcode_a/b`, `warnings_a/b` ใน `InternalDuplicatePair`, และจับคู่ EAN-13 ตรงเป๊ะ (`matchedBy='barcode_exact'`) + `oldCost`/`oldBarcode` ใน `/import-dedup`
+   - **Types (`ADR 0004`):** ซิงก์ `database.types.ts` และ `fastapi.types.ts` ครบทุกฟิลด์ใหม่, เพิ่ม `Product.cost` (`types/index.ts`) และ `WizardItem` `cost`/`sku`/`barcode`/`unit_name`/`_old_barcode`/`_old_cost`/`_matched_by` (`types/import.ts`)
+   - **Import & Data Quality UI:**
+     - `UploadAndMappingStep.tsx` + `ColumnMappingStep.tsx` + `DataCleaningStep.tsx` + `DeduplicationStep.tsx` + `WizardTab.tsx` + `/api/import/commit`: รองรับ `.xlsx`, แยกคอลัมน์ `barcode`/`cost`/`unit_name` จาก `sku`/`price`, จับคู่ EAN-13 + แสดงป้าย `"ตรงบาร์โค้ด EAN-13"` + หลักฐานสองฝั่ง, บันทึก `sku`/`barcode`/`price`/`cost`/`unit_name` ลง `products`, และแก้ทางเดินเมื่อ `newItems.length === 0`
+     - `DeduplicationTab.tsx`: แสดงราคาขาย/ต้นทุน/บาร์โค้ด/`warnings` ทั้งฝั่ง A และ B พร้อม confirmation modal (`merge-confirm-modal`) เตือนก่อนกดยุบรวม (ทั้งคลิกและคีย์ลัด `[A]`/`[D]`) เมื่อบาร์โค้ดหรือราคาต่างกัน
+     - `VerifyTab.tsx` + `/api/verify`: เพิ่ม pagination `.range()` (`20`/หน้า), แสดงหลักฐาน, แก้ไข `price`/`unit_name`/`barcode` inline, และ `batch_confirm_category` · `RecheckTab.tsx`: โหลดหมวดย่อย `"หมวดหลัก > หมวดย่อย"`
+
+4. **Package 4 — Playwright E2E Cleanup & Docs Sync:**
+   - ลบ E2E specs ที่ล้าสมัย `4` ไฟล์ (`import-single-column.spec.ts`, `import-validation.spec.ts`, `import-workflow.spec.ts`, `taxonomy-management.spec.ts`) และเพิ่ม `2` ไฟล์ใหม่ (`import-to-pos.spec.ts`, `taxonomy-tree.spec.ts`) · คงงาน `pos-export` ครบถ้วน
+   - ปรับเอกสารหลักให้ตรงระบบจริง: `AGENTS.md` (`20,876` bytes ≤ 22,000), `docs/api/api-reference.md`, `docs/api/API_ARCHITECTURE.md`, [ตั๋ว 01](../.scratch/dedup-evidence-and-ml-filter/issues/01-price-barcode-evidence.md) (`resolved`), และ `docs/CURRENT_STATUS.md`
+
+5. **ผลตรวจครบทุกชุดหลังแก้ไขครั้งสุดท้าย:**
+   - **Python (`pytest -q`, cold `uvicorn :8000` + `NO_PROXY`):** **`249 passed, 7 skipped, 2 deselected`** (`exit 0`, รวม `test_migration_history.py`, `test_reviewed_means_human.py`, `test_internal_scan.py`, `test_import_parse_xlsx.py`, `test_internal_scan_chunked_and_barcode.py`, `test_backfill_product_evidence.py`, `test_undo_risky_merges_batch.py`)
+   - **TypeScript (`npx tsc --noEmit --incremental false`):** **`0` error ใหม่** (เหลือเฉพาะ `2` baseline errors เดิมใน `__tests__/integration/synonym.integration.test.ts`)
+   - **Jest (`npx jest --ci --watchAll=false`):** **`43/47 suites / 350 passed`** (+ `4` suite เดิมที่ขาด `.env.local`, ไม่มี failure อื่น)
+   - **Playwright E2E (`5` specs UI/DB non-FastAPI, `--reporter=line` + ephemeral session secret):** **`40/40 passed`** (`accessibility` 28/28, `import-to-pos` 2/2, `recheck-legacy` 3/3, `synonym-management` 6/6, `taxonomy-tree` 1/1; หมายเหตุ `dedup-scan.spec.ts` ไม่ได้รันต่อในรอบสุดท้ายเพราะปิด `:8000` แล้ว)
+
+---
+
 ## ✅ Session 6 ธ.ค. 2569 (รอบสอง) — AI Agent Judge แทนคน (`< 5%`), เชื่อมผล UI/API, Backup โมเดล & อัปเดตเอกสารหลัก ([ตั๋ว 04](../.scratch/dedup-evidence-and-ml-filter/issues/04-llm-judge-ambiguous-pairs-colab.md))
 
 ส่ง Zero-Tool Blind Subagent Judge (`judge-cal-*`, `judge-test-*`, `judge-stk-*`, `judge-imp-*`, `judge-uns`) ตัดสินคู่สินค้าก้ำกึ่งแทนการรอ Colab:

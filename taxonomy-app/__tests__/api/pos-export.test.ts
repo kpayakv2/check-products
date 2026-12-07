@@ -532,12 +532,9 @@ describe('ส่งออกเฉพาะรายการที่พร้�
 })
 
 describe('middleware', () => {
-  it('กัน GET /api/pos-export ไว้ เพราะอ่านด้วย service role', () => {
-    const source = readFileSync(
-      path.join(__dirname, '..', '..', 'middleware.ts'), 'utf8'
-    )
-    const gated = source.match(/GATED_READ_PATHS = new Set\(\[([^\]]*)\]/)
-    expect(gated).not.toBeNull()
-    expect(gated![1]).toContain('/api/pos-export')
+  it('กัน GET /api/pos-export ไว้ เพราะทุกคำขอใต้ /api/* ต้องมี session cookie', async () => {
+    const { middleware } = await import('@/middleware')
+    const res = await middleware(new NextRequest('http://127.0.0.1:3000/api/pos-export'))
+    expect(res.status).toBe(401)
   })
 })

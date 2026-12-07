@@ -1,10 +1,11 @@
 from fastapi import APIRouter, HTTPException, BackgroundTasks
 from pydantic import BaseModel
-import time
 import logging
+import re
 import threading
+import time
 import numpy as np
-from typing import List, Optional, Dict, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from src.api.models import (
     ScanInternalRequest, ScanInternalResponse, InternalDuplicatePair,
@@ -69,6 +70,8 @@ def annotate_identity(matches: List[ProductMatchResult]) -> List[ProductMatchRes
     ส่งคำตัดสินไปให้ frontend ใช้ ไม่ให้มีกฎซ้ำสองภาษา
     """
     for match in matches:
+        if getattr(match, "matched_by", "embedding") == "barcode_exact":
+            continue
         match.identityVerdict = classify_pair(match.newProduct, match.oldProduct).name.lower()
     return matches
 
@@ -126,6 +129,127 @@ def fetch_similarity_match_state(
     return reviewed_pairs, agent_judgments
 
 
+SCAN_COSINE_CHUNK_SIZE = 512
+_VALID_MATCH_BARCODE_RE = re.compile(r"^\d{8,14}$")
+
+
+def _normalize_match_barcode(raw: Optional[str]) -> Optional[str]:
+    if raw is None:
+        return None
+    cleaned = re.sub(r"\s+", "", str(raw).strip())
+    return cleaned if _VALID_MATCH_BARCODE_RE.fullmatch(cleaned) else None
+
+
+def _extract_product_barcodes(prod: dict) -> List[str]:
+    """Return deduplicated normalized 8-14 digit barcodes from primary column and metadata.alt_barcodes."""
+    seen: set = set()
+    barcodes: List[str] = []
+
+    def _add(val: Any) -> None:
+        norm = _normalize_match_barcode(val)
+        if norm and norm not in seen:
+            seen.add(norm)
+            barcodes.append(norm)
+
+    _add(prod.get("barcode"))
+    meta = prod.get("metadata")
+    if isinstance(meta, dict):
+        alts = meta.get("alt_barcodes")
+        if isinstance(alts, list):
+            for alt in alts:
+                _add(alt)
+    return barcodes
+
+
+def _extract_data_warnings(metadata: Any) -> List[str]:
+    if not isinstance(metadata, dict):
+        return []
+    raw = metadata.get("data_warnings")
+    if not isinstance(raw, list):
+        return []
+    return [str(item) for item in raw if item is not None]
+
+
+def find_cosine_pairs_chunked(
+    normalized_emb: np.ndarray,
+    threshold: float,
+    chunk_size: int = SCAN_COSINE_CHUNK_SIZE,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Compute upper-triangle cosine pairs >= threshold in fixed row chunks to bound RAM."""
+    n = normalized_emb.shape[0]
+    if n < 2:
+        return (
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.float32),
+        )
+
+    i_parts: List[np.ndarray] = []
+    j_parts: List[np.ndarray] = []
+    s_parts: List[np.ndarray] = []
+
+    for start in range(0, n, chunk_size):
+        end = min(start + chunk_size, n)
+        block = np.dot(normalized_emb[start:end], normalized_emb[start:n].T)
+        triu_mask = np.triu(np.ones(block.shape, dtype=bool), k=1)
+        r_idx, c_idx = np.where((block >= threshold) & triu_mask)
+        if len(r_idx) > 0:
+            i_parts.append(r_idx + start)
+            j_parts.append(c_idx + start)
+            s_parts.append(block[r_idx, c_idx].astype(np.float32, copy=False))
+
+    if not i_parts:
+        return (
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.float32),
+        )
+
+    return np.concatenate(i_parts), np.concatenate(j_parts), np.concatenate(s_parts)
+
+
+def _build_internal_pair_dict(
+    products: List[dict],
+    category_mapping: Dict[str, str],
+    agent_judgments: Dict[Tuple[str, str], dict],
+    i: int,
+    j: int,
+    sim: float,
+    ml_prediction: str,
+    confidence: float,
+    reason: str,
+) -> dict:
+    pa, pb = products[i], products[j]
+    id_a, id_b = pa["id"], pb["id"]
+    cat_id_a = pa.get("category_id") or ""
+    cat_id_b = pb.get("category_id") or ""
+    return {
+        "id_a": id_a,
+        "name_a": pa["name_th"],
+        "sku_a": pa.get("sku") or "N/A",
+        "category_a": category_mapping.get(cat_id_a, "Unmapped"),
+        "category_id_a": cat_id_a,
+        "id_b": id_b,
+        "name_b": pb["name_th"],
+        "sku_b": pb.get("sku") or "N/A",
+        "category_b": category_mapping.get(cat_id_b, "Unmapped"),
+        "category_id_b": cat_id_b,
+        "similarity": round(sim, 4),
+        "ml_prediction": ml_prediction,
+        "confidence": round(confidence, 4),
+        "reason": reason,
+        "price_a": pa.get("price"),
+        "price_b": pb.get("price"),
+        "cost_a": pa.get("cost"),
+        "cost_b": pb.get("cost"),
+        "barcode_a": pa.get("barcode"),
+        "barcode_b": pb.get("barcode"),
+        "warnings_a": _extract_data_warnings(pa.get("metadata")),
+        "warnings_b": _extract_data_warnings(pb.get("metadata")),
+        **_agent_fields_for_pair(agent_judgments, id_a, id_b),
+    }
+
+
 def _agent_fields_for_pair(
     agent_judgments: Dict[Tuple[str, str], dict], id_a: str, id_b: str
 ) -> dict:
@@ -170,6 +294,7 @@ def fetch_all_approved_products(supabase, columns: str, page_size: int = PRODUCT
     return all_products
 
 _DEDUP_EMB_LOCK = threading.Lock()
+_DEDUP_ENCODE_LOCK = threading.Lock()
 _DEDUP_EMB_CACHE: Dict[Tuple[str, str], np.ndarray] = {}
 _DEDUP_EMB_CACHE_MAX = 50_000
 
@@ -220,16 +345,31 @@ def encode_dedup_texts(
                 missing_texts.append(text)
 
     if missing_texts:
-        encoded = _l2_normalize_rows(embedding_model.encode(missing_texts))
-        with _DEDUP_EMB_LOCK:
-            if len(_DEDUP_EMB_CACHE) + len(missing_texts) > _DEDUP_EMB_CACHE_MAX:
-                _DEDUP_EMB_CACHE.clear()
-            for m_idx, text in enumerate(missing_texts):
-                _DEDUP_EMB_CACHE[(model_key, text)] = encoded[m_idx]
+        with _DEDUP_ENCODE_LOCK:
+            still_missing: List[str] = []
+            still_missing_seen: Dict[str, int] = {}
+            with _DEDUP_EMB_LOCK:
+                for idx, text in enumerate(cleaned_texts):
+                    if cached_vecs[idx] is not None:
+                        continue
+                    vec = _DEDUP_EMB_CACHE.get((model_key, text))
+                    if vec is not None:
+                        cached_vecs[idx] = vec
+                    elif text not in still_missing_seen:
+                        still_missing_seen[text] = len(still_missing)
+                        still_missing.append(text)
 
-        for idx, text in enumerate(cleaned_texts):
-            if cached_vecs[idx] is None:
-                cached_vecs[idx] = encoded[missing_seen[text]]
+            if still_missing:
+                encoded = _l2_normalize_rows(embedding_model.encode(still_missing))
+                with _DEDUP_EMB_LOCK:
+                    if len(_DEDUP_EMB_CACHE) + len(still_missing) > _DEDUP_EMB_CACHE_MAX:
+                        _DEDUP_EMB_CACHE.clear()
+                    for m_idx, text in enumerate(still_missing):
+                        _DEDUP_EMB_CACHE[(model_key, text)] = encoded[m_idx]
+
+                for idx, text in enumerate(cleaned_texts):
+                    if cached_vecs[idx] is None:
+                        cached_vecs[idx] = encoded[still_missing_seen[text]]
 
     return np.vstack(cached_vecs).astype(np.float32, copy=False)
 
@@ -322,7 +462,9 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
         # 2. Fetch all Approved Products in pages (แบ่งหน้า — ดู fetch_all_approved_products)
         SCAN_TASKS[task_id]["message"] = "กำลังดาวน์โหลดรายการสินค้าที่ได้รับการอนุมัติ..."
         SCAN_TASKS[task_id]["progress"] = 25
-        all_products = fetch_all_approved_products(supabase, "id, name_th, sku, category_id")
+        all_products = fetch_all_approved_products(
+            supabase, "id, name_th, sku, category_id, price, cost, barcode, metadata"
+        )
 
         # 3. Clean product names using ThaiTextProcessor
         SCAN_TASKS[task_id]["message"] = "กำลังทำความสะอาดชื่อสินค้าภาษาไทย..."
@@ -369,16 +511,13 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
         embedding_model = initialize_dedup_embedding_model()
         normalized_emb = encode_dedup_texts(embedding_model, cleaned_names, use_cache=True)
 
-        # 5. Cosine Similarity via dot product on L2-normalized vectors
+        # 5. Cosine Similarity in 512-row chunks to keep RAM bounded
         SCAN_TASKS[task_id]["message"] = "ปัญญาประดิษฐ์กำลังวิเคราะห์และสแกนกลุ่มสินค้าซ้ำซ้อน..."
         SCAN_TASKS[task_id]["progress"] = 75
-        similarity_matrix = np.dot(normalized_emb, normalized_emb.T)
-        
-        # VECTORIZED FILTERING:
-        triu_mask = np.triu(np.ones_like(similarity_matrix, dtype=bool), k=1)
-        match_mask = (similarity_matrix >= threshold) & triu_mask
-        i_indices, j_indices = np.where(match_mask)
-        
+        i_indices, j_indices, pair_scores = find_cosine_pairs_chunked(
+            normalized_emb, threshold, chunk_size=SCAN_COSINE_CHUNK_SIZE
+        )
+
         # 6. Process candidate pairs and apply batch ML inference
         SCAN_TASKS[task_id]["message"] = f"กำลังสแกนเปรียบเทียบคู่สินค้าก้ำกึ่ง {len(i_indices)} คู่ ด้วย Machine Learning..."
         SCAN_TASKS[task_id]["progress"] = 85
@@ -389,21 +528,18 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
         # คัดคู่ที่คนหรือกฎตัดสินไปแล้วออกครั้งเดียว ก่อนแยกทาง ML / ระบบสำรอง
         open_candidates = []
         for idx in range(len(i_indices)):
-            i, j = int(i_indices[idx]), int(j_indices[idx])
+            i, j, sim = int(i_indices[idx]), int(j_indices[idx]), float(pair_scores[idx])
             if is_pair_resolved(tuple(sorted([ids[i], ids[j]])), reviewed_pairs, names[i], names[j]):
                 continue
-            open_candidates.append((i, j, float(similarity_matrix[i, j])))
+            open_candidates.append((i, j, sim))
         skipped_resolved = len(i_indices) - len(open_candidates)
 
         # --- STAGE 2: Batch ML Inference ---
         if ml_system and ml_system.model.is_trained and open_candidates:
             try:
                 cleaned_names_ml = [ml_system.text_processor.process(name) for name in names]
-                comparisons = []
-                candidate_indices = open_candidates
-
-                for i, j, sim in open_candidates:
-                    comp = ProductComparison(
+                comparisons = [
+                    ProductComparison(
                         id="inference",
                         product1=names[i],
                         product2=names[j],
@@ -411,103 +547,71 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                         product2_cleaned=cleaned_names_ml[j],
                         similarity_score=sim,
                         confidence_score=0.8,
-                        ml_prediction=FeedbackType.SIMILAR
+                        ml_prediction=FeedbackType.SIMILAR,
                     )
-                    comparisons.append(comp)
+                    for i, j, sim in open_candidates
+                ]
 
                 if comparisons:
-                    # Extract features for all comparisons in one vectorized call
                     X = ml_system.model.feature_extractor.extract_features(comparisons)
-                    
-                    # Run predictions in batch
                     predictions = ml_system.model.model.predict(X)
                     probabilities = ml_system.model.model.predict_proba(X)
                     predicted_labels = ml_system.model.label_encoder.inverse_transform(predictions)
-                    
-                    for idx, (i, j, sim) in enumerate(candidate_indices):
+
+                    for idx, (i, j, sim) in enumerate(open_candidates):
                         pred_label = predicted_labels[idx]
                         conf = float(max(probabilities[idx]))
-                        
-                        cat_a = category_mapping.get(cat_ids[i], "Unmapped")
-                        cat_b = category_mapping.get(cat_ids[j], "Unmapped")
-                        
                         ml_pred_str = "similar" if is_match_label(pred_label) else "different"
                         ml_label_th = "อาจซ้ำกัน" if ml_pred_str == "similar" else "อาจแตกต่าง"
                         reason_str = f"ความคล้ายเวกเตอร์ {sim*100:.1f}% | ML ประเมิน: {ml_label_th} (มั่นใจ {conf*100:.1f}%)"
-                        
-                        duplicate_pairs.append({
-                            "id_a": ids[i],
-                            "name_a": names[i],
-                            "sku_a": skus[i],
-                            "category_a": cat_a,
-                            "category_id_a": cat_ids[i],
-                            "id_b": ids[j],
-                            "name_b": names[j],
-                            "sku_b": skus[j],
-                            "category_b": cat_b,
-                            "category_id_b": cat_ids[j],
-                            "similarity": round(sim, 4),
-                            "ml_prediction": ml_pred_str,
-                            "confidence": round(conf, 4),
-                            "reason": reason_str,
-                            **_agent_fields_for_pair(agent_judgments, ids[i], ids[j]),
-                        })
+                        duplicate_pairs.append(
+                            _build_internal_pair_dict(
+                                valid_products,
+                                category_mapping,
+                                agent_judgments,
+                                i,
+                                j,
+                                sim,
+                                ml_pred_str,
+                                conf,
+                                reason_str,
+                            )
+                        )
             except Exception as e:
                 logger.exception("Batch ML Inference failed. Falling back to non-ML scan.")
                 fallback_active = True
                 system_warnings.append(f"ระบบ AI ขัดข้อง: {str(e)}")
-                # Fallback in case batch ML prediction fails: process without ML labels
-                duplicate_pairs = []
-                for i, j, sim in open_candidates:
-                    cat_a = category_mapping.get(cat_ids[i], "Unmapped")
-                    cat_b = category_mapping.get(cat_ids[j], "Unmapped")
-                    
-                    reason_str = f"ความคล้ายเวกเตอร์ {sim*100:.1f}% (ระบบสำรอง - ไม่มีข้อมูล ML)"
-                    
-                    duplicate_pairs.append({
-                        "id_a": ids[i],
-                        "name_a": names[i],
-                        "sku_a": skus[i],
-                        "category_a": cat_a,
-                        "category_id_a": cat_ids[i],
-                        "id_b": ids[j],
-                        "name_b": names[j],
-                        "sku_b": skus[j],
-                        "category_b": cat_b,
-                        "category_id_b": cat_ids[j],
-                        "similarity": round(sim, 4),
-                        "ml_prediction": "similar",
-                        "confidence": round(sim, 4),
-                        "reason": reason_str,
-                        **_agent_fields_for_pair(agent_judgments, ids[i], ids[j]),
-                    })
+                duplicate_pairs = [
+                    _build_internal_pair_dict(
+                        valid_products,
+                        category_mapping,
+                        agent_judgments,
+                        i,
+                        j,
+                        sim,
+                        "similar",
+                        sim,
+                        f"ความคล้ายเวกเตอร์ {sim*100:.1f}% (ระบบสำรอง - ไม่มีข้อมูล ML)",
+                    )
+                    for i, j, sim in open_candidates
+                ]
         else:
-            # Non-ML fallback / model not trained
             fallback_active = True
             system_warnings.append("AI Model ยังไม่พร้อมใช้งาน กำลังใช้ระบบสำรอง (Cosine Similarity)")
-            for i, j, sim in open_candidates:
-                cat_a = category_mapping.get(cat_ids[i], "Unmapped")
-                cat_b = category_mapping.get(cat_ids[j], "Unmapped")
-                
-                reason_str = f"ความคล้ายเวกเตอร์ {sim*100:.1f}% (ระบบสำรอง - ไม่มีข้อมูล ML)"
-                
-                duplicate_pairs.append({
-                    "id_a": ids[i],
-                    "name_a": names[i],
-                    "sku_a": skus[i],
-                    "category_a": cat_a,
-                    "category_id_a": cat_ids[i],
-                    "id_b": ids[j],
-                    "name_b": names[j],
-                    "sku_b": skus[j],
-                    "category_b": cat_b,
-                    "category_id_b": cat_ids[j],
-                    "similarity": round(sim, 4),
-                    "ml_prediction": "similar",
-                    "confidence": round(sim, 4),
-                    "reason": reason_str,
-                    **_agent_fields_for_pair(agent_judgments, ids[i], ids[j]),
-                })
+            duplicate_pairs = [
+                _build_internal_pair_dict(
+                    valid_products,
+                    category_mapping,
+                    agent_judgments,
+                    i,
+                    j,
+                    sim,
+                    "similar",
+                    sim,
+                    f"ความคล้ายเวกเตอร์ {sim*100:.1f}% (ระบบสำรอง - ไม่มีข้อมูล ML)",
+                )
+                for i, j, sim in open_candidates
+            ]
             
         # ตั๋ว 06 (ทางเลือก ค): เลิกเรียงแบบ binary ที่ผลักคู่ ML='different' ลงท้ายคิวเพดาน limit
         # เรียง DUPLICATE จากกฎตัวเลขขึ้นก่อน แล้วตามด้วยคะแนนความคล้ายจากมากไปน้อย
@@ -613,130 +717,169 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
 
         # 2. Fetch approved products from database (แบ่งหน้า — ดู fetch_all_approved_products)
         logger.info("Fetching approved products for import deduplication...")
-        db_products = fetch_all_approved_products(supabase, "id, name_th, price")
+        db_products = fetch_all_approved_products(supabase, "id, name_th, price, cost, barcode, metadata")
         db_products = [p for p in db_products if p.get("name_th")]
         if not db_products:
             return []
 
-        # 3. Clean both stock names and input names with identical preprocessing (remove_all_spaces=False)
-        from src.core.fresh_implementations import ThaiTextProcessor
-        processor = ThaiTextProcessor(remove_all_spaces=False)
+        # 2.5 Exact 8-14 digit numeric barcode lookup (primary + metadata.alt_barcodes) before embedding
+        stock_by_barcode: Dict[str, int] = {}
+        for j, prod in enumerate(db_products):
+            for bc in _extract_product_barcodes(prod):
+                if bc not in stock_by_barcode:
+                    stock_by_barcode[bc] = j
 
-        db_names = [p["name_th"] for p in db_products]
-        cleaned_db_names = [processor.process(name) for name in db_names]
-        cleaned_input_products = [processor.process(name) for name in input_products]
+        exact_matches: Dict[int, Tuple[int, str]] = {}
+        remaining_indices: List[int] = []
+        input_barcodes = request.barcodes or []
+        for i in range(len(input_products)):
+            bc = _normalize_match_barcode(input_barcodes[i]) if i < len(input_barcodes) else None
+            if bc and bc in stock_by_barcode:
+                exact_matches[i] = (stock_by_barcode[bc], bc)
+            else:
+                remaining_indices.append(i)
 
-        # 4. Generate/fetch dedup embeddings (stock cached in RAM, inputs encoded per batch)
-        logger.info(f"Generating dedup embeddings for {len(input_products)} imported products...")
-        normalized_db = encode_dedup_texts(embedding_model, cleaned_db_names, use_cache=True)
-        normalized_in = encode_dedup_texts(embedding_model, cleaned_input_products, use_cache=False)
-        if normalized_db.size == 0 or normalized_in.size == 0:
-            return []
+        # 3. Clean both stock names and remaining input names (remove_all_spaces=False)
+        candidates: List[Tuple[int, int, float]] = []
+        if remaining_indices:
+            from src.core.fresh_implementations import ThaiTextProcessor
+            processor = ThaiTextProcessor(remove_all_spaces=False)
 
-        # 5. Compute Cosine similarity matrix (N x M)
-        similarity_matrix = np.dot(normalized_in, normalized_db.T)
+            db_names = [p["name_th"] for p in db_products]
+            cleaned_db_names = [processor.process(name) for name in db_names]
+            cleaned_input_products = [processor.process(input_products[i]) for i in remaining_indices]
 
-        # 6. Select top-K non-DIFFERENT candidate (preferring DUPLICATE) above threshold
-        candidates = []
-        for i, input_product in enumerate(input_products):
-            picked = select_best_import_candidate(
-                input_product,
-                similarity_matrix[i],
-                db_names,
-                request.threshold,
+            logger.info(f"Generating dedup embeddings for {len(remaining_indices)} imported products...")
+            normalized_db = encode_dedup_texts(embedding_model, cleaned_db_names, use_cache=True)
+            normalized_in = encode_dedup_texts(embedding_model, cleaned_input_products, use_cache=False)
+            if normalized_db.size > 0 and normalized_in.size > 0:
+                similarity_matrix = np.dot(normalized_in, normalized_db.T)
+                for row_idx, orig_i in enumerate(remaining_indices):
+                    picked = select_best_import_candidate(
+                        input_products[orig_i],
+                        similarity_matrix[row_idx],
+                        db_names,
+                        request.threshold,
+                    )
+                    if picked is not None:
+                        j_orig, sim = picked
+                        candidates.append((orig_i, j_orig, sim))
+
+        # 7. Build embedding matches (with ML badges or fallback) and merge with EAN-13 matches
+        embedding_match_by_input: Dict[int, ProductMatchResult] = {}
+
+        def _make_embedding_match(i: int, j: int, sim: float, confidence: float, ml_pred: str, reason: str) -> ProductMatchResult:
+            stock_item = db_products[j]
+            return ProductMatchResult(
+                id=f"review_{i + 1}",
+                newProduct=input_products[i],
+                oldProduct=stock_item["name_th"],
+                oldProductId=stock_item.get("id"),
+                oldPrice=stock_item.get("price"),
+                oldBarcode=stock_item.get("barcode"),
+                oldCost=stock_item.get("cost"),
+                matchedBy="embedding",
+                similarity=round(sim, 4),
+                confidence=round(confidence, 4),
+                mlPrediction=ml_pred,
+                status="pending",
+                reason=reason,
             )
-            if picked is not None:
-                j_orig, sim = picked
-                candidates.append((i, j_orig, sim))
-                
-        # 7. Apply ML Inference on candidates
-        matches = []
-        
+
         if ml_system and ml_system.model.is_trained and candidates:
             try:
                 logger.info(f"Running ML inference on {len(candidates)} candidates...")
                 cleaned_new_names = [ml_system.text_processor.process(input_products[i]) for i, _, _ in candidates]
-                cleaned_old_names = [ml_system.text_processor.process(db_products[j]['name_th']) for _, j, _ in candidates]
-                
-                comparisons = []
-                for idx, (i, j, sim) in enumerate(candidates):
-                    comp = ProductComparison(
+                cleaned_old_names = [ml_system.text_processor.process(db_products[j]["name_th"]) for _, j, _ in candidates]
+
+                comparisons = [
+                    ProductComparison(
                         id="inference",
                         product1=input_products[i],
-                        product2=db_products[j]['name_th'],
+                        product2=db_products[j]["name_th"],
                         product1_cleaned=cleaned_new_names[idx],
                         product2_cleaned=cleaned_old_names[idx],
                         similarity_score=sim,
                         confidence_score=0.8,
-                        ml_prediction=FeedbackType.SIMILAR
+                        ml_prediction=FeedbackType.SIMILAR,
                     )
-                    comparisons.append(comp)
-                    
+                    for idx, (i, j, sim) in enumerate(candidates)
+                ]
+
                 X = ml_system.model.feature_extractor.extract_features(comparisons)
                 predictions = ml_system.model.model.predict(X)
                 probabilities = ml_system.model.model.predict_proba(X)
                 predicted_labels = ml_system.model.label_encoder.inverse_transform(predictions)
-                
+
                 for idx, (i, j, sim) in enumerate(candidates):
                     pred_label = predicted_labels[idx]
                     conf = float(max(probabilities[idx]))
-
-                    # ML ไม่ทิ้งคู่เองอีก (ตั๋ว 02) — คู่ที่ ML เดาว่าคนละชิ้นยังส่งต่อให้
-                    # classifyDedupBucket ซึ่งใช้กฎตัวเลขตัดสิน หรือไม่ก็ส่งให้คน
                     matched = is_match_label(pred_label)
                     confidence = float(min(0.95, sim + 0.1)) if matched else float(sim)
                     ml_pred = "similar" if matched else "different"
                     ml_guess = "อาจซ้ำกัน" if matched else "อาจแตกต่าง"
-
-                    matches.append(ProductMatchResult(
-                        id=f"review_{i + 1}",
-                        newProduct=input_products[i],
-                        oldProduct=db_products[j]['name_th'],
-                        oldProductId=db_products[j].get('id'),
-                        oldPrice=db_products[j].get('price'),
-                        similarity=round(sim, 4),
-                        confidence=round(confidence, 4),
-                        mlPrediction=ml_pred,
-                        status="pending",
-                        reason=f"ความคล้าย {sim*100:.1f}% - ML เดาว่า{ml_guess} (มั่นใจ {conf*100:.0f}%)"
-                    ))
+                    embedding_match_by_input[i] = _make_embedding_match(
+                        i,
+                        j,
+                        sim,
+                        confidence,
+                        ml_pred,
+                        f"ความคล้าย {sim*100:.1f}% - ML เดาว่า{ml_guess} (มั่นใจ {conf*100:.0f}%)",
+                    )
             except Exception as ml_err:
                 logger.exception(f"ML inference failed in batch import deduplication: {ml_err}")
-                matches = []
-                # Fallback to rules if ML fails
+                embedding_match_by_input.clear()
                 for i, j, sim in candidates:
                     confidence = float(min(0.95, sim + 0.1))
                     ml_pred = "similar" if sim > 0.8 else "different"
-                    matches.append(ProductMatchResult(
-                        id=f"review_{i + 1}",
-                        newProduct=input_products[i],
-                        oldProduct=db_products[j]['name_th'],
-                        oldProductId=db_products[j].get('id'),
-                        oldPrice=db_products[j].get('price'),
-                        similarity=round(sim, 4),
-                        confidence=round(confidence, 4),
-                        mlPrediction=ml_pred,
-                        status="pending",
-                        reason=f"ความคล้าย {sim*100:.1f}% - {'อาจซ้ำกัน' if ml_pred == 'similar' else 'อาจแตกต่าง'}"
-                    ))
+                    embedding_match_by_input[i] = _make_embedding_match(
+                        i,
+                        j,
+                        sim,
+                        confidence,
+                        ml_pred,
+                        f"ความคล้าย {sim*100:.1f}% - {'อาจซ้ำกัน' if ml_pred == 'similar' else 'อาจแตกต่าง'}",
+                    )
         else:
-            # Fallback when ML Model is not trained / not initialized
-            logger.info("ML system not active or trained for batch import. Using default Cosine similarity thresholds.")
+            if candidates:
+                logger.info("ML system not active or trained for batch import. Using default Cosine similarity thresholds.")
             for i, j, sim in candidates:
                 confidence = float(min(0.95, sim + 0.1))
                 ml_pred = "similar" if sim > 0.8 else "different"
-                matches.append(ProductMatchResult(
-                    id=f"review_{i + 1}",
-                    newProduct=input_products[i],
-                    oldProduct=db_products[j]['name_th'],
-                    oldProductId=db_products[j].get('id'),
-                    oldPrice=db_products[j].get('price'),
-                    similarity=round(sim, 4),
-                    confidence=round(confidence, 4),
-                    mlPrediction=ml_pred,
-                    status="pending",
-                    reason=f"ความคล้าย {sim*100:.1f}% - {'อาจซ้ำกัน' if ml_pred == 'similar' else 'อาจแตกต่าง'}"
-                ))
+                embedding_match_by_input[i] = _make_embedding_match(
+                    i,
+                    j,
+                    sim,
+                    confidence,
+                    ml_pred,
+                    f"ความคล้าย {sim*100:.1f}% - {'อาจซ้ำกัน' if ml_pred == 'similar' else 'อาจแตกต่าง'}",
+                )
+
+        matches: List[ProductMatchResult] = []
+        for i in range(len(input_products)):
+            if i in exact_matches:
+                j, matched_bc = exact_matches[i]
+                stock_item = db_products[j]
+                matches.append(
+                    ProductMatchResult(
+                        id=f"review_{i + 1}",
+                        newProduct=input_products[i],
+                        oldProduct=stock_item["name_th"],
+                        oldProductId=stock_item.get("id"),
+                        oldPrice=stock_item.get("price"),
+                        oldBarcode=stock_item.get("barcode"),
+                        oldCost=stock_item.get("cost"),
+                        matchedBy="barcode_exact",
+                        similarity=1.0,
+                        confidence=1.0,
+                        mlPrediction="similar",
+                        identityVerdict="duplicate",
+                        status="pending",
+                        reason=f"ตรงบาร์โค้ด ({matched_bc})",
+                    )
+                )
+            elif i in embedding_match_by_input:
+                matches.append(embedding_match_by_input[i])
 
         return annotate_identity(matches)
 

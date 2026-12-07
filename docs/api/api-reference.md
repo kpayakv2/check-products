@@ -1,6 +1,6 @@
 # 🔌 API Reference (Single Source of Truth)
 
-**อัปเดตล่าสุด:** 2026-12-06
+**อัปเดตล่าสุด:** 2026-12-07
 **Project Constitution:** อ้างอิงตาม [AGENTS.md](../../AGENTS.md) และ [ADR 0004](../adr/0004-two-pillar-single-source-of-truth-types.md)
 
 ระบบ API ของโปรเจกต์แบ่งออกเป็น 2 เสาหลัก:
@@ -186,10 +186,18 @@
         "name_a": "กะละมัง 004 58 สี sp",
         "sku_a": "SKU-001",
         "category_a": "เครื่องใช้ในบ้าน",
+        "price_a": 25.0,
+        "cost_a": 14.0,
+        "barcode_a": "8850001111111",
+        "warnings_a": [],
         "id_b": "uuid-2",
         "name_b": "กะละมัง 004 58 สี SP",
         "sku_b": "SKU-002",
         "category_b": "เครื่องใช้ในบ้าน",
+        "price_b": 25.0,
+        "cost_b": 14.0,
+        "barcode_b": "8850001111111",
+        "warnings_b": [],
         "similarity": 0.985,
         "ml_prediction": "similar",
         "confidence": 0.985,
@@ -220,10 +228,22 @@
 ```json
 {
   "products": ["แปรงสีฟันคอลเกต"],
+  "barcodes": ["8850001234567"],
   "threshold": 0.75
 }
 ```
-- **Response (200 OK):** List of `ProductMatchResult` (พร้อมฟิลด์ `identity_verdict`)
+- **Behavior Additions (2026-12-07):** รองรับ `barcodes` ขนานกับ `products` เพื่อจับคู่บาร์โค้ด EAN-13 ตรงเป๊ะ (`matchedBy: "barcode_exact"`) ก่อนเปรียบเทียบด้วยเวกเตอร์ (`matchedBy: "embedding"`) และส่งคืน `oldPrice`, `oldCost`, `oldBarcode`, `warnings` สำหรับแสดงหลักฐานใน Import Wizard
+- **Response (200 OK):** List of `ProductMatchResult` (พร้อมฟิลด์ `identity_verdict`, `oldCost`, `oldBarcode`, `matchedBy`)
+
+---
+
+### 4b. หมวด Import Spreadsheet Parser (`src/api/routers/import_parse.py`)
+
+#### `POST /api/v1/import/parse-spreadsheet`
+แปลงไฟล์ `.xlsx` / `.xls` / `.csv` / `.tsv` จาก multipart form (`file`) เป็น `{ headers, rows, totalRows }` (สูงสุด 50,000 แถว / 10 MB) สำหรับขั้นตอน `ColumnMappingStep`
+- **Request:** `multipart/form-data` พร้อมฟิลด์ `file`
+- **Response (200 OK):** `{ "headers": ["ชื่อสินค้า", ...], "rows": [{ ... }], "totalRows": 120 }`
+- **Error Responses:** `400 Bad Request` (นามสกุลไฟล์ไม่รองรับ, ไฟล์ว่าง, อ่านไม่ได้), `413 Payload Too Large` (> 10 MB)
 
 ---
 
@@ -252,14 +272,14 @@
 
 ## 🛡️ เสาหลักที่ 2: Next.js API Routes (`http://localhost:3000/api`)
 
-`middleware.ts` บังคับ Session Cookie สำหรับทุก non-GET Route ภายใต้ `/api/*` (ยกเว้น `/api/unlock` และ `/api/lock`) รวมถึง GET Route ที่ใช้ Service Role (`GATED_READ_PATHS` เช่น `/api/recheck`, `/api/import/history`, `/api/pos-export`) ส่วน GET ทั่วไปที่เหลือยังเปิดอ่านอยู่ (ดู Known Unresolved Issue 5 ใน `AGENTS.md`) · Route ปกติส่งคืน JSON Envelope: `{ success: boolean, data?: T, error?: string, message?: string }`
+`middleware.ts` บังคับ Session Cookie สำหรับ**ทุก Request ภายใต้ `/api/*` ทั้ง GET และ non-GET** รวมถึง Proxy `/api/supabase/*` และ `/api/fastapi/*` (ยกเว้นเฉพาะ `/api/unlock` และ `/api/lock`; ปิดช่องโหว่ F-001 แล้ว) โดยตรวจความยาว `INTERNAL_API_SECRET` ขั้นต่ำ 16 ตัวอักษรและปฏิเสธค่า default ที่ไม่ปลอดภัย · Route ปกติส่งคืน JSON Envelope: `{ success: boolean, data?: T, error?: string, message?: string }`
 
 | Route Path | Methods | หน้าที่และความรับผิดชอบ |
 |---|---|---|
-| `/api/unlock` | POST | ปลดล็อก Session Cookie (30 วัน) ด้วย `INTERNAL_API_SECRET` |
+| `/api/unlock` | POST | ปลดล็อก Session Cookie (30 วัน, `secure` เมื่ออยู่บน HTTPS) ด้วย `INTERNAL_API_SECRET` |
 | `/api/lock` | POST | ลบคุกกี้ Session เพื่อล็อกหน้าระบบ |
 | `/api/import/history` | GET | ดึงประวัติการนำเข้าไฟล์จากตาราง `imports` ผ่าน Service Role |
-| `/api/import/commit` | POST | บันทึกชุดสินค้านำเข้าเข้าสู่ฐานข้อมูล (`products`, `imports`, `similarity_matches`) |
+| `/api/import/commit` | POST | บันทึกชุดสินค้านำเข้า (`name_th`, `sku`, `barcode`, `price`, `cost`, `unit_name`) เข้าสู่ `products`, `imports`, `similarity_matches` |
 | `/api/taxonomy` | POST | สร้างโหนดหมวดหมู่ใหม่ใน `taxonomy_nodes` |
 | `/api/taxonomy/[id]` | PUT, DELETE | แก้ไขหรือลบโหนดหมวดหมู่ |
 | `/api/synonyms` | POST | สร้างชุดคำพ้องเสียง/คำพ้องรูป (`synonym_lemmas`, `synonym_terms`) |
@@ -267,7 +287,7 @@
 | `/api/keyword-rules/[id]` | DELETE | ลบกฎ Keyword Rule จากตาราง `keyword_rules` อย่างปลอดภัย |
 | `/api/similarity/resolve` | POST | จัดการคู่สินค้าซ้ำ (Action: `merge` หรือ `keep_both`) |
 | `/api/recheck` | GET, POST | ดึงคู่สินค้าสำหรับตรวจซ้ำ (Recheck) และบันทึกผลการยืนยัน |
-| `/api/verify` | POST | ยืนยันการจัดหมวดหมู่สินค้าและส่งต่อการเรียนรู้ไปยัง FastAPI `/learn/verify` |
+| `/api/verify` | POST | ยืนยันเดี่ยว (`keep`, `discard`, `confirm_category` พร้อมแก้ไข `price`/`unit_name`/`barcode` inline) หรืออนุมัติแบบกลุ่ม (`batch_confirm_category`) และส่งต่อการเรียนรู้ไปยัง FastAPI `/learn/verify` |
 | `/api/pos-export` | GET, POST | พรีวิว (GET) และ export (POST) สินค้าใหม่ที่ยืนยันหมวดแล้วและมีราคา เป็นไฟล์ POS |
 | `/api/settings` | GET, POST | อ่านและบันทึกการตั้งค่าระบบลงในตาราง `system_settings` |
 

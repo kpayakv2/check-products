@@ -3,7 +3,12 @@ import { z } from 'zod'
 import { rateLimit, getClientIP } from '@/utils/rate-limit'
 import { withErrorHandling } from '@/utils/error-handler'
 import { validateRequest } from '@/utils/validation'
-import { SESSION_COOKIE_NAME, computeSessionToken, constantTimeEqual } from '@/utils/internal-auth'
+import {
+  SESSION_COOKIE_NAME,
+  computeSessionToken,
+  constantTimeEqual,
+  getConfiguredSecret,
+} from '@/utils/internal-auth'
 
 const UnlockSchema = z.object({
   secret: z.string().min(1, 'กรุณากรอกรหัสผ่าน')
@@ -37,9 +42,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json(body, { status: 400 })
     }
 
-    const expectedSecret = process.env.INTERNAL_API_SECRET
+    const expectedSecret = getConfiguredSecret()
     if (!expectedSecret) {
-      console.error('INTERNAL_API_SECRET is not configured')
+      console.error('INTERNAL_API_SECRET is missing, disallowed, or shorter than minimum length')
       return NextResponse.json(
         { success: false, error: 'Server misconfigured' },
         { status: 500 }
@@ -56,10 +61,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const token = await computeSessionToken(expectedSecret)
     const response = NextResponse.json({ success: true })
 
-    // No `secure` flag: this tool is served over plain HTTP on the office LAN.
+    const forwardedProto = request.headers
+      .get('x-forwarded-proto')
+      ?.split(',')[0]
+      ?.trim()
+      .toLowerCase()
+    const isHttps = forwardedProto === 'https' || request.nextUrl.protocol === 'https:'
+
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
+      secure: isHttps,
       path: '/',
       maxAge: 60 * 60 * 24 * 30, // 30 days
     })

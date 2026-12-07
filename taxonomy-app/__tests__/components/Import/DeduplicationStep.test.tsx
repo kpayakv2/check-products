@@ -170,4 +170,36 @@ describe('DeduplicationStep — โซนรีวิวตัดสินได
 
     expect(screen.getByText(/ตรวจครบทั้ง 2 รายการแล้ว/)).toBeInTheDocument()
   })
+
+  it('ส่ง barcodes ไปยัง /import-dedup และแสดงหลักฐานราคาทุน บาร์โค้ด และป้ายตรงบาร์โค้ด', async () => {
+    const itemsWithEvidence: WizardItem[] = [
+      { _cleaned_name: 'นมจืด 200 มล.', price: 15, cost: 10, barcode: '8850001234567' }
+    ]
+    mockBackend([
+      {
+        newProduct: 'นมจืด 200 มล.',
+        oldProduct: 'นมจืดพาสเจอร์ไรส์ 200 มล.',
+        oldProductId: '33333333-3333-3333-3333-333333333333',
+        oldPrice: 15,
+        oldCost: 9,
+        oldBarcode: '8850001234567',
+        matchedBy: 'barcode_exact',
+        similarity: 0.90
+      }
+    ])
+
+    render(<DeduplicationStep cleanedData={itemsWithEvidence} onComplete={jest.fn()} onBack={jest.fn()} />)
+    await waitFor(() => {
+      expect(screen.getByText('ตรงบาร์โค้ด')).toBeInTheDocument()
+    })
+
+    const [, fetchInit] = (global.fetch as jest.Mock).mock.calls[0]
+    expect(JSON.parse(String(fetchInit.body))).toMatchObject({
+      products: ['นมจืด 200 มล.'],
+      barcodes: ['8850001234567']
+    })
+    expect(screen.getByText('ทุน ฿10')).toBeInTheDocument()
+    expect(screen.getByText('ทุน ฿9')).toBeInTheDocument()
+    expect(screen.getAllByText('บาร์โค้ด: 8850001234567')).toHaveLength(2)
+  })
 })

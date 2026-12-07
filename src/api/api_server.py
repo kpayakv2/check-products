@@ -35,7 +35,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.api.dependencies import initialize_pipeline, initialize_embedding_model, initialize_dedup_embedding_model
-from src.api.routers import embed, system, learn, internal_match, classify
+from src.api.routers import embed, system, learn, internal_match, classify, import_parse
 
 
 # =============================================================================
@@ -94,6 +94,7 @@ async def root():
             "scan_internal": "/api/v1/match/scan-internal",
             "scan_status": "/api/v1/match/scan-internal/status/{task_id}",
             "import_dedup": "/api/v1/match/import-dedup",
+            "import_parse": "/api/v1/import/parse-spreadsheet",
             "learn_verify": "/api/v1/learn/verify",
             "learn_status": "/api/v1/learn/status",
             "learn_retrain": "/api/v1/learn/retrain",
@@ -109,6 +110,7 @@ app.include_router(embed.router)
 app.include_router(learn.router)
 app.include_router(internal_match.router)
 app.include_router(classify.router)
+app.include_router(import_parse.router)
 
 
 if __name__ == "__main__":

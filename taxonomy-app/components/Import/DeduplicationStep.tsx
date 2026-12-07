@@ -47,20 +47,20 @@ export default function DeduplicationStep({
     setError(null)
 
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/fastapi'
 
       setProgress(30)
       setStatusMsg(`กำลังส่งสินค้าใหม่ให้ AI ทำการเปรียบเทียบเชิงลึก...`)
 
-      // Extract all cleaned names to send to FastAPI
-      const productNames = cleanedData
-        .map((item: any) => item._cleaned_name || item.name_th || item.name || '')
-        .filter(Boolean)
+      // Extract cleaned names + optional barcodes in lockstep so indices match 1:1
+      const validItems = cleanedData.filter((item) => item._cleaned_name || item.name_th || item.name)
+      const productNames = validItems.map((item) => String(item._cleaned_name || item.name_th || item.name || ''))
+      const barcodes = validItems.map((item) => (typeof item.barcode === 'string' && item.barcode.trim() ? item.barcode.trim() : null))
 
       const res = await fetch(`${apiBase}/api/v1/match/import-dedup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ products: productNames, threshold: 0.75 }),
+        body: JSON.stringify({ products: productNames, barcodes, threshold: 0.75 }),
         signal: AbortSignal.timeout(120000)
       })
 
@@ -103,6 +103,9 @@ export default function DeduplicationStep({
             // ไม่ว่าจะ mismatch หรือไม่ (ราคาตรงกันก็ช่วยยืนยันว่าน่าจะเป็นของซ้ำจริง)
             _new_price: item.price,
             _old_price: match.oldPrice,
+            _old_barcode: match.oldBarcode ?? match.old_barcode ?? null,
+            _old_cost: match.oldCost ?? match.old_cost ?? null,
+            _matched_by: match.matchedBy ?? match.matched_by ?? 'embedding',
             _price_mismatch: priceMismatch
           }
 
@@ -346,16 +349,29 @@ export default function DeduplicationStep({
               </div>
 
               <div className="border border-slate-100 rounded-3xl overflow-hidden">
-                <div className="px-6 py-3 bg-indigo-700 text-white">
+                <div className="px-6 py-3 bg-indigo-700 text-white flex items-center justify-between gap-2">
                   <span className="text-xs font-bold uppercase tracking-[0.2em] thai-text">สินค้าที่อัปโหลด</span>
+                  {currentReviewItem._matched_by === 'barcode_exact' && (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500 text-white thai-text">
+                      ตรงบาร์โค้ด
+                    </span>
+                  )}
                 </div>
-                <div className="p-8 min-h-[140px] flex flex-col justify-between">
+                <div className="p-8 min-h-[140px] flex flex-col justify-between gap-4">
                   <p className="text-lg font-black text-slate-800 thai-text leading-relaxed">
                     {currentReviewItem._cleaned_name}
                   </p>
-                  {currentReviewItem._new_price != null && (
-                    <p className="text-sm font-bold text-slate-700 mt-4">฿{currentReviewItem._new_price}</p>
-                  )}
+                  <div className="flex flex-wrap gap-3 text-xs font-bold text-slate-700">
+                    {currentReviewItem._new_price != null && (
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100">ขาย ฿{currentReviewItem._new_price}</span>
+                    )}
+                    {currentReviewItem.cost != null && (
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100">ทุน ฿{currentReviewItem.cost}</span>
+                    )}
+                    {currentReviewItem.barcode && (
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-mono">บาร์โค้ด: {currentReviewItem.barcode}</span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -363,16 +379,31 @@ export default function DeduplicationStep({
                 <div className="px-6 py-3 bg-emerald-700 text-white">
                   <span className="text-xs font-bold uppercase tracking-[0.2em] thai-text">สินค้าในระบบ (อาจจะซ้ำ)</span>
                 </div>
-                <div className="p-8 min-h-[140px] flex flex-col justify-between">
+                <div className="p-8 min-h-[140px] flex flex-col justify-between gap-4">
                   <p className="text-lg font-black text-slate-800 thai-text leading-relaxed">
                     {currentReviewItem._matched_with}
                   </p>
-                  {currentReviewItem._old_price != null && (
-                    <p className="text-sm font-bold text-slate-700 mt-4">฿{currentReviewItem._old_price}</p>
-                  )}
+                  <div className="flex flex-wrap gap-3 text-xs font-bold text-slate-700">
+                    {currentReviewItem._old_price != null && (
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100">ขาย ฿{currentReviewItem._old_price}</span>
+                    )}
+                    {currentReviewItem._old_cost != null && (
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100">ทุน ฿{currentReviewItem._old_cost}</span>
+                    )}
+                    {currentReviewItem._old_barcode && (
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-mono">บาร์โค้ด: {currentReviewItem._old_barcode}</span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
+
+            {currentReviewItem.barcode && currentReviewItem._old_barcode && currentReviewItem.barcode.trim() !== currentReviewItem._old_barcode.trim() && (
+              <div className="flex items-center gap-2 text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-xl w-fit mx-auto thai-text" role="alert">
+                <AlertTriangleIcon className="w-4 h-4 text-amber-700" aria-hidden="true" />
+                บาร์โค้ดต่างกัน ({currentReviewItem._old_barcode} → {currentReviewItem.barcode})
+              </div>
+            )}
 
             {currentReviewItem._price_mismatch && (
               <div className="flex items-center gap-2 text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 px-4 py-2.5 rounded-xl w-fit mx-auto thai-text" role="alert">

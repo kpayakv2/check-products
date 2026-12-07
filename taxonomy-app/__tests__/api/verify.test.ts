@@ -174,6 +174,60 @@ describe('POST /api/verify — ด่าน 2 ยืนยันหมวดห�
 
     expect(response.status).toBe(404)
   })
+
+  it('อัปเดตราคา หน่วยนับ และบาร์โค้ดพร้อมหมวดหมู่ได้', async () => {
+    results['products.select'] = { data: { ...productRow, status: 'pending_review_category' }, error: null }
+    results['products.update'] = { data: { id: PRODUCT_ID }, error: null }
+    results['review_history.insert'] = { data: [{ id: 'rh-2' }], error: null }
+
+    const response = await verify(
+      post({
+        product_id: PRODUCT_ID,
+        action: 'confirm_category',
+        category_id: CATEGORY_ID,
+        price: 29,
+        unit_name: 'ด้าม',
+        barcode: '8850001234567'
+      })
+    )
+
+    expect(response.status).toBe(200)
+    const [update] = callsTo('products', 'update')
+    const payload = update.payload as Record<string, unknown>
+    expect(payload.price).toBe(29)
+    expect(payload.unit_name).toBe('ด้าม')
+    expect(payload.barcode).toBe('8850001234567')
+  })
+
+  it('รองรับ batch_confirm_category และตอบ 404 หากไม่มีแถวถูกอัปเดตจริง', async () => {
+    results['products.select'] = { data: { ...productRow, status: 'pending_review_category' }, error: null }
+    results['products.update'] = { data: { id: PRODUCT_ID }, error: null }
+    results['review_history.insert'] = { data: [{ id: 'rh-b1' }], error: null }
+
+    const okRes = await verify(
+      post({
+        action: 'batch_confirm_category',
+        items: [{ product_id: PRODUCT_ID, category_id: CATEGORY_ID, price: 35 }]
+      })
+    )
+    expect(okRes.status).toBe(200)
+    const okJson = await okRes.json()
+    expect(okJson.data.updated_count).toBe(1)
+
+    results['products.update'] = { data: null, error: null }
+    const missRes = await verify(
+      post({
+        action: 'batch_confirm_category',
+        items: [{ product_id: PRODUCT_ID, category_id: CATEGORY_ID }]
+      })
+    )
+    expect(missRes.status).toBe(404)
+  })
+
+  it('ปฏิเสธ batch_confirm_category ที่ไม่มีรายการด้วย 400', async () => {
+    const res = await verify(post({ action: 'batch_confirm_category', items: [] }))
+    expect(res.status).toBe(400)
+  })
 })
 
 describe('DELETE /api/keyword-rules/[id]', () => {

@@ -139,4 +139,53 @@ describe('ColumnMappingStep', () => {
 
     expect(screen.getByRole('columnheader', { name: /product_name/ })).toBeInTheDocument()
   })
+
+  it('แยก auto-detect บาร์โค้ด ราคาขาย ราคาทุน และหน่วยนับโดยไม่ทับกัน', async () => {
+    const onComplete = jest.fn()
+    const mockFile = createMockFile(
+      'ชื่อสินค้า,รหัสสินค้า,บาร์โค้ด,ราคาขาย,ราคาทุน,หน่วยนับ\nปากกา,SKU1,8850001112223,25,12,ด้าม'
+    )
+
+    render(<ColumnMappingStep file={mockFile} onComplete={onComplete} />)
+    await waitForParsed()
+
+    fireEvent.click(screen.getByRole('button', { name: /เริ่มประมวลผลวิเคราะห์/ }))
+
+    expect(onComplete).toHaveBeenCalledTimes(1)
+    const [mapping] = onComplete.mock.calls[0]
+    expect(mapping.product_name).toBe('ชื่อสินค้า')
+    expect(mapping.sku).toBe('รหัสสินค้า')
+    expect(mapping.barcode).toBe('บาร์โค้ด')
+    expect(mapping.price).toBe('ราคาขาย')
+    expect(mapping.cost).toBe('ราคาทุน')
+    expect(mapping.unit_name).toBe('หน่วยนับ')
+  })
+
+  it('รองรับไฟล์ .xlsx โดยส่งต่อไป parse ที่ FastAPI parse-spreadsheet', async () => {
+    const origFetch = global.fetch
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        headers: ['ชื่อสินค้า', 'ราคาขาย'],
+        rows: [{ 'ชื่อสินค้า': 'กาแฟเย็น', 'ราคาขาย': '45' }],
+        totalRows: 1
+      })
+    }) as unknown as typeof fetch
+
+    try {
+      const xlsxFile = new File([new Uint8Array([80, 75, 3, 4])], 'items.xlsx', {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      })
+      render(<ColumnMappingStep file={xlsxFile} onComplete={jest.fn()} />)
+      await waitForParsed()
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringMatching(/\/api\/v1\/import\/parse-spreadsheet$/),
+        expect.objectContaining({ method: 'POST' })
+      )
+      expect(screen.getByRole('cell', { name: 'กาแฟเย็น' })).toBeInTheDocument()
+    } finally {
+      global.fetch = origFetch
+    }
+  })
 })

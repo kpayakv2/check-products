@@ -3,8 +3,8 @@
 **Labels:** `wayfinder:grilling`
 **Parent:** [แผนที่](../map.md)
 **Blocked by:** —
-**Assignee:** —
-**Status:** open
+**Assignee:** 4-Package Swarm (`ops-gaps`, `ai-data`, `app-workflow`)
+**Status:** resolved (2026-12-07)
 
 ## Question
 
@@ -39,3 +39,10 @@
 ## ข้อเสนอเดิม (ของ Claude ในวันที่เปิดตั๋ว)
 
 backfill (ข้อ 1) ก่อน เพราะข้ออื่นทั้งหมดพึ่งมัน → แสดงหลักฐานในหน้าตรวจซ้ำ (ข้อ 2) → เตือนก่อนรวม (ข้อ 3) ยังไม่ทำกฎอัตโนมัติจากราคา/บาร์โค้ด
+
+## มติและผลดำเนินการจริง (2026-12-07)
+
+1. **Schema & Backfill (`products.cost`, `backfill_product_evidence.py`):** เพิ่มคอลัมน์ `products.cost` (`numeric`, migration `20261207000000`) และ backfill ราคา/ต้นทุน/บาร์โค้ด/หน่วยนับจากไฟล์ต้นฉบับ → `products` (`total=3507`) มี `price=3405`, `cost=1997`, `barcode=1687`, `unit_name=404`, พร้อม flag `metadata.data_warnings` `195` รายการ (`cost_exceeds_price=18`, `barcode_non_ean13=177`) โดยไม่เดาแก้บาร์โค้ดหรือราคาที่สลับ
+2. **คืนคู่ merge เสี่ยง (`undo_risky_merges_batch.py`):** คืน **23 คู่** ที่บาร์โค้ด EAN-13 ต่างกันและราคาขายต่างกัน (`21` unique `removed_product_id` คืนสถานะ `approved`, `products.status='duplicate'` ลดจาก `75` → `54`; `similarity_matches` `reviewed=true` ลดจาก `563` → `540`, `reverted_reason='different_ean13_and_price'`); อีก 11 คู่ที่บาร์โค้ดต่างแต่ราคาเท่ากันบันทึกรายงานไว้ให้คนตรวจต่อที่ [`.scratch/ticket01/same_price_11_barcode_diff_review.md`](../../ticket01/same_price_11_barcode_diff_review.md)
+3. **Import Wizard + Matching (`/import-dedup`, `ColumnMappingStep`, `DeduplicationStep`, `/api/import/commit`):** แยกฟิลด์ `barcode` / `cost` / `unit_name` ออกจาก `sku` และ `price`, จับคู่บาร์โค้ด EAN-13 ตรงเป๊ะ (`matchedBy='barcode_exact'`) ก่อนเวกเตอร์ และบันทึก `sku`/`barcode`/`price`/`cost`/`unit_name` ลง `products` ครบทุกคอลัมน์
+4. **UI แสดงหลักฐาน & เตือนก่อนยุบรวม (`DeduplicationTab`, `VerifyTab`, `DeduplicationStep`):** แสดงราคาขาย/ต้นทุน/บาร์โค้ด และ `data_warnings` บนการ์ดทั้งสองฝั่ง; `DeduplicationTab` เปิด modal ยืนยัน (`merge-confirm-modal`) ทั้งปุ่มกดและคีย์ลัด `[A]`/`[D]` เมื่อบาร์โค้ดหรือราคาขายต่างกัน; `VerifyTab` แสดงหลักฐานพร้อมแก้ไข inline และอนุมัติแบบกลุ่มได้
