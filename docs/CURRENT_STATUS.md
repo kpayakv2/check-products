@@ -18,6 +18,14 @@
 
 ---
 
+## ✅ Session 7 ธ.ค. 2569 (รอบสาม) — Go-Live checklist ขั้น 1–3 ทำครบ
+
+- `INTERNAL_API_SECRET` เดิมยาว 6 ตัว (แอปปฏิเสธ → unlock ได้ 500, บันทึกได้ 401) → ตั้งค่าสุ่ม 32 ตัวใน `taxonomy-app/.env.local` แล้ว รหัสผ่าน `/unlock` ของทั้งออฟฟิศเปลี่ยนตาม · ตรวจแล้ว: ไม่มี cookie → 401, รหัสผิด → 401, รหัสใหม่ → 200
+- เทสต์ก่อน commit: pytest 252 passed / 7 skipped · jest 352/352 (4 suite ที่ fail เป็น integration เดิมที่ไม่โหลด `.env.local`) · `tsc` 2 error ใน `__tests__/integration/synonym.integration.test.ts` ที่ไม่ได้แก้ในรอบนี้
+- Commit `e80edffe` (56 ไฟล์ ไม่รวม `tsconfig.tsbuildinfo`, `supabase/.temp/cli-latest`, `.scratch/` อื่นๆ)
+- Backup `20261207_183408` (15 ตาราง, migration `20261207000000`) → zip 50 MB ใน Drive · `-Restore -DryRun` จาก zip ผ่าน จำนวนแถวตรง manifest ครบ 15 ตาราง
+- ค้าง: ขั้น 4 (นำเข้าไฟล์จริงล็อตแรก → Verify → POS Export, ตัดสินคู่ 23 + 11) รอไฟล์จริง
+
 ## ✅ Session 7 ธ.ค. 2569 (รอบสอง) — Domain Modeling & Go-Live Prep (`/grill-with-docs`)
 
 เตรียมระบบให้พร้อมรับไฟล์ซัพพลายเออร์จริงรอบแรกตามข้อสรุปการสัมภาษณ์ (`/grill-with-docs`):
