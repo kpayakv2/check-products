@@ -4,8 +4,14 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
-from src.api.models import SystemHealth, CleanTextRequest, CleanTextResponse, CleanTextResult
-from src.api.dependencies import app_state
+from src.api.models import (
+    SystemHealth,
+    CleanTextRequest,
+    CleanTextResponse,
+    CleanTextResult,
+    CacheReloadResponse,
+)
+from src.api.dependencies import app_state, reload_classification_caches
 from src.core.fresh_implementations import ComponentFactory
 
 logger = logging.getLogger(__name__)
@@ -27,8 +33,24 @@ async def health_check():
             "embedding_model": "operational" if app_state.get("embedding_model") else "initializing",
             "dedup_embedding_model": "operational" if app_state.get("dedup_embedding_model") else "initializing",
             "taxonomy_service": "operational" if app_state.get("taxonomy_service") else "initializing",
+            "category_classifier": "operational" if app_state.get("category_classifier") else "fallback_centroid",
         }
     )
+
+@router.post("/cache/reload", response_model=CacheReloadResponse)
+def reload_caches():
+    """Reload in-memory taxonomy nodes, verified synonyms, keyword rules, and LogReg head."""
+    start_time = time.time()
+    try:
+        reloaded = reload_classification_caches()
+        return CacheReloadResponse(
+            status="success",
+            reloaded=reloaded,
+            processing_time=round(time.time() - start_time, 3),
+        )
+    except Exception:
+        logger.exception("Cache reload failed")
+        raise HTTPException(status_code=500, detail="Cache reload failed")
 
 @router.post("/clean", response_model=CleanTextResponse)
 def clean_texts(request: CleanTextRequest):

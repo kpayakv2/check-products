@@ -26,12 +26,13 @@ CLASSIFY_URL = f"{API_BASE_URL}/api/classify/category"
 #   2026-08-26 หลังตัดคำไทย (Phase 2)              top-1 29.1% | top-3 44.5% | หมวดหลัก 47.2%
 #   2026-08-26 หลังสกัดคัมภีร์ (Phase 3)           top-1 72.3% | top-3 77.1% | หมวดหลัก 80.3%
 #   2026-11-30 หลัง fine-tune MiniLM + centroid     top-1 82.2% | top-3 92.3% | หมวดหลัก 87.4%
+#   2026-12-09 หลังล้างคีย์เวิร์ด + LogReg + คำพ้อง   top-1 89.2% | top-3 94.5% | หมวดหลัก 91.9%
 #
 # หมายเหตุ: กฎที่สกัดมาอยู่ในตาราง keyword_rules (match_type='mined_legacy')
 # ถ้าตัวเลขตกฮวบให้เช็คก่อนว่ากฎยังอยู่ไหม แล้วรัน scripts/mine_keywords_from_legacy.py ใหม่
-BASELINE_TOP1_SUB = 0.822
-BASELINE_TOP3_SUB = 0.923
-BASELINE_TOP1_MAIN = 0.874
+BASELINE_TOP1_SUB = 0.892
+BASELINE_TOP3_SUB = 0.945
+BASELINE_TOP1_MAIN = 0.919
 
 # เผื่อความแกว่งเวลาลดขนาดตัวอย่างเพื่อรันเร็ว ไม่ให้เทสต์แดงเพราะ noise
 TOLERANCE = 0.03

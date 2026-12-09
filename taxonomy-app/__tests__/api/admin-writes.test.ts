@@ -67,6 +67,7 @@ jest.mock('@/utils/rate-limit', () => ({
 import { POST as createTaxonomy } from '@/app/api/taxonomy/route'
 import { PUT as updateTaxonomy, DELETE as deleteTaxonomy } from '@/app/api/taxonomy/[id]/route'
 import { POST as createSynonym } from '@/app/api/synonyms/route'
+import { PUT as updateSynonym, DELETE as deleteSynonym } from '@/app/api/synonyms/[id]/route'
 import { GET as readSettings, PUT as writeSettings } from '@/app/api/settings/route'
 
 const NODE_ID = '11111111-1111-1111-1111-111111111111'
@@ -155,6 +156,57 @@ describe('POST /api/synonyms', () => {
     expect(response.status).toBe(201)
     expect(callsTo('synonym_lemmas', 'insert')).toHaveLength(1)
     expect(callsTo('synonym_terms', 'insert')).toHaveLength(1)
+  })
+})
+
+describe('PUT /api/synonyms/[id]', () => {
+  it('อัปเดตทั้ง lemma และ terms ที่ส่งมา', async () => {
+    results['synonym_lemmas.update'] = { data: { id: NODE_ID, name_th: 'สแตนเลส' }, error: null }
+    results['synonym_terms.delete'] = { data: [], error: null }
+    results['synonym_terms.insert'] = {
+      data: [{ id: 't-1', term: 'เลส', is_verified: true }],
+      error: null,
+    }
+
+    const response = await updateSynonym(
+      put(`/api/synonyms/${NODE_ID}`, {
+        name_th: 'สแตนเลส',
+        terms: [{ term: 'เลส', is_primary: false, is_verified: true }],
+      }),
+      { params: { id: NODE_ID } }
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.success).toBe(true)
+    expect(callsTo('synonym_lemmas', 'update')).toHaveLength(1)
+    expect((callsTo('synonym_lemmas', 'update')[0].payload as Record<string, unknown>).terms).toBeUndefined()
+    expect(callsTo('synonym_terms', 'delete')).toHaveLength(1)
+    expect(callsTo('synonym_terms', 'insert')).toHaveLength(1)
+  })
+
+  it('ตอบ 400 เมื่อ body ไม่ถูกต้อง', async () => {
+    const response = await updateSynonym(
+      put(`/api/synonyms/${NODE_ID}`, { terms: [] }),
+      { params: { id: NODE_ID } }
+    )
+    expect(response.status).toBe(400)
+  })
+
+  it('ตอบ 404 เมื่อไม่พบ synonym ที่ต้องการแก้ไขหรือลบ', async () => {
+    results['synonym_lemmas.update'] = { data: null, error: null }
+    const putResp = await updateSynonym(
+      put(`/api/synonyms/${NODE_ID}`, { name_th: 'ใหม่' }),
+      { params: { id: NODE_ID } }
+    )
+    expect(putResp.status).toBe(404)
+
+    results['synonym_lemmas.delete'] = { data: [], error: null }
+    const delResp = await deleteSynonym(
+      new NextRequest(`http://127.0.0.1:3000/api/synonyms/${NODE_ID}`, { method: 'DELETE' }),
+      { params: { id: NODE_ID } }
+    )
+    expect(delResp.status).toBe(404)
   })
 })
 

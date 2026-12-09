@@ -1,5 +1,5 @@
 # 📊 Current Project Status (Compact Context)
-*Last Updated: 2026-12-07*
+*Last Updated: 2026-12-09*
 
 ## 🎯 Current Focus
 - **งานจริงของระบบ:** รับไฟล์รายการสินค้าใหม่ → เทียบกับสินค้าในสตอก 3,103 รายการ → **เอาเฉพาะตัวที่ยังไม่เคยมี**
@@ -7,14 +7,39 @@
 - ในสตอกเองก็ยังมีของซ้ำอยู่ การเก็บกวาดสตอกจึงป้อนข้อมูลฝึกให้ ML ไปในตัว — สองงานนี้เป็นวงจรเดียวกัน
 - User Workflow: **Import (Wizard) → Dedup → Review (Verify/Recheck) → AI Learns → Better Dedup**
 
-## 📈 ตัวเลขที่วัดได้จริง (2026-11-30)
+## 📈 ตัวเลขที่วัดได้จริง (2026-12-09)
 | ตัวชี้วัด | ค่า |
 |---|---|
-| accuracy การจัดหมวด Hybrid 60/40 (top-1 หมวดย่อย) | **82.2%** (`489/595`) วัดจาก test set 595 รายการที่กันไว้ (ขึ้นจาก 72.3% · top-3 **92.3%** · หมวดหลัก **87.4%**) |
+| accuracy การจัดหมวด Hybrid (`LogReg 85% + Cleaned KW/Synonym 15%`, top-1 หมวดย่อย) | **89.2%** (`531/595`) วัดจาก test set 595 รายการที่กันไว้แบบ zero leakage (ขึ้นจาก 82.2% [2026-11-30] และ 72.3% [2026-08-26] · top-3 **94.5%** `562/595` · หมวดหลัก **91.9%** `547/595`) |
 | AI ตรวจซ้ำหมวดเก่าแล้วเห็นตรงกับคน | 79.5% (เหลือให้คนดู 635 รายการ) |
 | ไฟล์สินค้าใหม่ 405 รายการ | มีในสตอกแล้ว 37 / ก้ำกึ่ง 146-147 / **ของใหม่ 221-222** (wizard ขั้นจัดหมวดตอนนี้ทำเฉพาะกลุ่มนี้แล้ว ไม่ทำทั้ง 405) |
 
 > ⚠️ ตัวเลข "72%" ที่เคยอ้างในเอกสารเก่า**ไม่เคยถูกวัดจริง** มาจาก `tests/benchmark_similarity.py` ที่ print ค่า hardcode (ลบไฟล์นั้นแล้ว) ตัวเลขข้างบนมาจาก `tests/integration/test_classification_accuracy.py` ที่วัดของจริง
+
+---
+
+## ✅ Session 9 ธ.ค. 2569 — อัปเกรดระบบจัดหมวด (P0 ล้างคีย์เวิร์ด + P1 LogReg/ความเร็ว/สระอำ + P2 คำพ้อง)
+
+1. **P0 — ล้างกฎคีย์เวิร์ดขยะ & แก้สูตร Hybrid (`82.2%` → `87.9%` top-1):**
+   - `scripts/prune_toxic_keyword_rules.py --apply`: สำรอง `keyword_rules` ทั้ง 147 แถวลง `backups/keyword_rules_backup_20261209_080544.json`, ปิดใช้งาน (`is_active=false`) `auto_learned` 10 แถว + L0/empty `contains` 4 แถว, คัดคำ `<3` ตัวอักษรและคำแม่นต่ำบน `train` split ออก 56 คำจาก 27 กฎ และสกัด `mined_legacy` ใหม่ด้วย `--source train` (94 กฎ, 553 คำ, กัน `test` 595 รายการ 100%)
+   - `src/core/scoring_logic.py` + `src/api/routers/classify.py` + `src/services/taxonomy_service.py`: กรองเฉพาะ L1, เลิกหาร `/max_score` เป็น bounded `min(raw/3.0, 1.0)`, เลิกตัด top-6 embedding, ลด `keyword_weight` เหลือ `0.15`, เพิ่ม `product_stopwords` และใส่ precision/support gate (`precision>=0.85, support>=3`) + auto-refresh cache ใน `learn_from_verified_product()`
+   - **วัดผล P0 จริง (`test_classification_accuracy.py`):** **87.9%** (`523/595`) top-1, **92.3%** (`549/595`) top-3, **91.9%** (`547/595`) หมวดหลัก
+
+2. **P1 — เพิ่มหัว Logistic Regression (384-dim) + Pre-tokenize + สระอำ + Cache Reload (`87.9%` → `89.2%` top-1 / `94.5%` top-3):**
+   - `src/core/category_classifier.py` + `src/services/category_trainer.py` + `scripts/train_category_classifier.py`: เทรน `LogisticRegression(C=50, class_weight='balanced')` จาก `train` split (`2,508` รายการ, `115` คลาส, `166.2 KB` ใน `model_cache/category_logreg.joblib`) พร้อม L1 centroid cold-start fallback (threshold `0.70`) สำหรับหมวดใหม่ที่ยังไม่เคยเทรน และรองรับ `--include-approved-db` แบบกรอง SKU/ชื่อที่อยู่ใน `test` split ออกอัตโนมัติ
+   - `src/core/fresh_implementations.py`: รวมสระอำแยก (`\u0e4d([\u0e48-\u0e4b]?)\u0e32` → `\1\u0e33`) โดยไม่ใช้ NFKC และ pre-tokenize `keyword_rules` ตอนโหลด
+   - เพิ่ม `POST /api/v1/cache/reload`, `POST /api/classify/retrain`, `method="logreg"`, และ `taxonomy-app/utils/fastapi-cache.ts` (เรียก reload หลังแก้กฎ/คำพ้องใน Next.js)
+
+3. **P2 — ซ่อม UI คำพ้อง + Curate คำพ้องที่แม่นจริง + Token-Boundary Canonicalizer (`89.2%` top-1 / `94.5%` top-3 คงความแม่นยำ):**
+   - `scripts/curate_synonyms.py --apply`: สำรองข้อมูลเก่า (28 lemmas / 97 terms) ลง `backups/synonyms_backup_20261209_081646.json`, ปิดกลุ่มเก่าที่ผิด (`is_active=false`), และเพิ่ม 20 กลุ่มคำพ้อง/คำสะกด/ทับศัพท์ (`57` verified terms, ตัด `duck` ออกจาก `เป็ด` อัตโนมัติเพราะชน `b-duck` บน `train`)
+   - `src/core/synonym_canonicalizer.py`: อ่านเฉพาะ `is_active=true` + `is_verified=true` ต่อเข้า Keyword Matching (`classify.py`), Dedup `_calculate_word_overlap` (`ml_feedback_learning.py`), และ `DatabaseService.searchProducts()` (`taxonomy-app/utils/supabase.ts`) โดยไม่แตะข้อความก่อนเข้า Embedding
+   - แก้ 2 บั๊กใน `SynonymsPanel.tsx` และ `PUT /api/synonyms/[id]/route.ts`: บันทึก `terms` ที่แก้ไขจริง และแสดงหมวดแม่ > หมวดย่อย L1 ครบทุกหมวดใน dropdown พร้อมสถานะ `is_verified`
+
+4. **ผลตรวจรับรองครบทุกชุดหลังแก้ไขครั้งสุดท้าย (Zero Test-Set Leakage):**
+   - **Python (`pytest`, live `uvicorn :8000` + `NO_PROXY`):** **`274 passed, 1 skipped, 2 deselected`** (รวม `test_classification_accuracy.py` 6/6: `89.2% / 94.5% / 91.9%`, `test_category_classifier.py`, `test_sara_am_and_keywords.py`, `test_synonym_canonicalizer.py`, `test_migration_history.py`)
+   - **TypeScript (`tsc --noEmit --incremental false`):** **`0` error ใหม่** (เหลือเฉพาะ `2` baseline errors เดิมใน `synonym.integration.test.ts`; รัน `npm run gen:types` ซิงก์ `database.types.ts` & `fastapi.types.ts` แล้ว)
+   - **Jest (`jest --ci --watchAll=false`):** **`43/43` unit & rule suites / `356 passed`** (ไม่รวม integration/e2e)
+   - **Playwright E2E (`e2e/synonym-management.spec.ts`):** **`6/6 passed`** (ยืนยันแก้ไข `terms` ค้างข้าม reload และ dropdown เลือกหมวด L1 `›`)
 
 ---
 

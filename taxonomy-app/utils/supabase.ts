@@ -62,6 +62,74 @@ export const supabase = createClient<Database>(getSupabaseUrl(), supabaseAnonKey
 const sanitizeSearchTerm = (term?: string): string =>
   (term || '').replace(/[,()*\\%]/g, ' ').trim()
 
+const SYNONYM_CACHE_TTL_MS = 60_000
+let cachedSynonymGroups: { expiresAt: number; groups: string[][] } | null = null
+
+async function getVerifiedSynonymGroups(): Promise<string[][]> {
+  const now = Date.now()
+  if (cachedSynonymGroups && cachedSynonymGroups.expiresAt > now) {
+    return cachedSynonymGroups.groups
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('synonym_lemmas')
+      .select('name_th, terms:synonym_terms(term, is_verified)')
+      .eq('is_active', true)
+
+    if (error || !Array.isArray(data)) {
+      return cachedSynonymGroups?.groups || []
+    }
+
+    const groups: string[][] = []
+    for (const row of data as Array<{
+      name_th?: string
+      terms?: Array<{ term?: string; is_verified?: boolean | null }>
+    }>) {
+      const verified = (row.terms || [])
+        .filter((t) => t.is_verified === true && Boolean(t.term?.trim()))
+        .map((t) => t.term!.trim())
+      if (verified.length === 0) continue
+
+      const set = Array.from(
+        new Set([row.name_th?.trim(), ...verified].filter((v): v is string => Boolean(v)))
+      )
+      if (set.length > 1) groups.push(set)
+    }
+
+    cachedSynonymGroups = { expiresAt: now + SYNONYM_CACHE_TTL_MS, groups }
+    return groups
+  } catch {
+    return cachedSynonymGroups?.groups || []
+  }
+}
+
+async function expandSearchTermsWithSynonyms(rawTerm: string): Promise<string[]> {
+  const clean = sanitizeSearchTerm(rawTerm)
+  if (!clean) return []
+
+  const groups = await getVerifiedSynonymGroups()
+  const lowerClean = clean.toLowerCase()
+  const expanded = new Set<string>([clean])
+
+  for (const group of groups) {
+    const matched = group.find((entry) => lowerClean === entry.toLowerCase() || lowerClean.includes(entry.toLowerCase()))
+    if (!matched) continue
+
+    for (const sibling of group) {
+      const next = lowerClean === matched.toLowerCase()
+        ? sibling
+        : clean.replace(new RegExp(matched.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), sibling)
+      const safeNext = sanitizeSearchTerm(next)
+      if (safeNext) expanded.add(safeNext)
+      if (expanded.size >= 5) break
+    }
+    if (expanded.size >= 5) break
+  }
+
+  return Array.from(expanded)
+}
+
 // Database Operations
 export class DatabaseService {
   // Taxonomy Nodes
@@ -149,9 +217,14 @@ export class DatabaseService {
 
     const term = sanitizeSearchTerm(options.search)
     if (term) {
-      query = query.or(
-        `name_th.ilike.%${term}%,name_en.ilike.%${term}%,brand.ilike.%${term}%,sku.ilike.%${term}%`
-      )
+      const expandedTerms = await expandSearchTermsWithSynonyms(term)
+      const orClauses = expandedTerms.flatMap((t) => [
+        `name_th.ilike.%${t}%`,
+        `name_en.ilike.%${t}%`,
+        `brand.ilike.%${t}%`,
+        `sku.ilike.%${t}%`,
+      ])
+      query = query.or(orClauses.join(','))
     }
 
     const { data, count, error } = await query

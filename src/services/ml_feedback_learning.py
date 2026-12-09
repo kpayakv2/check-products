@@ -40,9 +40,11 @@ logger = logging.getLogger(__name__)
 class FeatureExtractor:
     """สกัดฟีเจอร์สำหรับการเรียนรู้ของ ML"""
     
-    def __init__(self):
+    def __init__(self, canonicalizer=None):
         self.scaler = StandardScaler()
         self.is_fitted = False
+        self.canonicalizer = canonicalizer
+        self._word_processor = ThaiTextProcessor(remove_all_spaces=False)
     
     def extract_features(self, comparisons: List[ProductComparison]) -> np.ndarray:
         """สกัดฟีเจอร์จากการเปรียบเทียบสินค้า"""
@@ -108,8 +110,13 @@ class FeatureExtractor:
         ต้องตัดคำจริง ไม่ใช่ .split() — ชื่อสินค้าไทยไม่เว้นวรรคระหว่างคำ
         ของเดิมจึงได้ token ก้อนเดียวทำให้ค่านี้เป็น 0 หรือ 1 แทบตลอด ใช้แยกแยะไม่ได้
         """
-        words1 = set(tokenize_thai(text1))
-        words2 = set(tokenize_thai(text2))
+        tokens1 = tokenize_thai(self._word_processor.process(text1))
+        tokens2 = tokenize_thai(self._word_processor.process(text2))
+        if self.canonicalizer is not None:
+            tokens1 = self.canonicalizer.canonicalize_tokens(tokens1)
+            tokens2 = self.canonicalizer.canonicalize_tokens(tokens2)
+        words1 = set(tokens1)
+        words2 = set(tokens2)
         intersection = len(words1.intersection(words2))
         union = len(words1.union(words2))
         return intersection / union if union > 0 else 0.0
@@ -401,6 +408,31 @@ class ContinuousLearningSystem:
         self.text_processor = ThaiTextProcessor(remove_all_spaces=True)
         self.cosine_text_processor = ThaiTextProcessor(remove_all_spaces=False)
         
+        # โหลดคำพ้องที่ verified แล้วเข้า FeatureExtractor (ไม่กระทบโมเดลเก่าถ้าไม่มีตาราง/ม็อก)
+        if supabase_client is not None:
+            try:
+                from src.core.synonym_canonicalizer import SynonymCanonicalizer
+
+                lemmas = (
+                    supabase_client.table("synonym_lemmas")
+                    .select("id, name_th, is_active")
+                    .eq("is_active", True)
+                    .execute()
+                )
+                terms = (
+                    supabase_client.table("synonym_terms")
+                    .select("lemma_id, term, is_primary, is_verified")
+                    .eq("is_verified", True)
+                    .execute()
+                )
+                self.model.feature_extractor.canonicalizer = SynonymCanonicalizer.from_db_rows(
+                    lemmas=getattr(lemmas, "data", None) or [],
+                    terms=getattr(terms, "data", None) or [],
+                    processor=self.cosine_text_processor,
+                )
+            except Exception as e:
+                logger.debug(f"ข้ามการโหลด synonym canonicalizer ใน ContinuousLearningSystem: {e}")
+
         # โหลดโมเดลเก่าถ้ามี
         if Path(model_path).exists():
             try:

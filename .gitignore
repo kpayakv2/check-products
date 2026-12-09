@@ -179,6 +179,7 @@ test_mocks/__pycache__/
 output/
 results/
 temp/
+backups/
 
 # Trained ML artifacts (regenerate via /api/v1/learn/retrain)
 *.joblib

@@ -261,3 +261,27 @@ class ImportDeduplicationRequest(BaseModel):
         return self
 
 
+class CacheReloadResponse(BaseModel):
+    """Response for FastAPI classification cache reload."""
+    status: str
+    reloaded: Dict[str, Any]
+    processing_time: float
+
+
+class CategoryRetrainRequest(BaseModel):
+    """Request to retrain the 384-dim CategoryClassifier head."""
+    include_approved_db: bool = Field(
+        False,
+        description="Include approved Supabase products (excluding legacy test split to avoid leakage)",
+    )
+
+
+class CategoryRetrainResponse(BaseModel):
+    """Response from retraining CategoryClassifier."""
+    status: str
+    message: str
+    metadata: Dict[str, Any]
+    processing_time: float
+
+
+

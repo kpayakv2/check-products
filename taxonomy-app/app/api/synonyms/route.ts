@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createRow, insertRows } from '@/utils/admin-db'
 import { withErrorHandling } from '@/utils/error-handler'
+import { notifyFastApiCacheReload } from '@/utils/fastapi-cache'
 
 const CreateSynonymTermSchema = z.object({
   term: z.string().min(1, 'คำพ้องต้องไม่ว่าง'),
@@ -74,6 +75,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       language: term.language ?? 'th',
       is_verified: (term.source ?? 'manual') === 'manual'
     })))
+
+    await notifyFastApiCacheReload()
 
     return NextResponse.json(
       { success: true, data: { ...synonym, terms: savedTerms } },

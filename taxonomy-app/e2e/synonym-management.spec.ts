@@ -114,10 +114,11 @@ test.describe('Synonym Management', () => {
     }
   })
 
-  test('should edit existing synonym', async ({ page }) => {
+  test('should edit existing synonym including terms and L1 category', async ({ page }) => {
     const id = unique()
     const lemma = `ชื่อพ้อง_แก้ไข_${id}`
     const renamed = `แก้ไขแล้ว_${id}`
+    const editedTerm = `คำพ้องใหม่_${id}`
 
     try {
       await createSynonym(page, lemma, `EDIT_CODE_${id}`, [`คำพ้อง_${id}`])
@@ -125,14 +126,23 @@ test.describe('Synonym Management', () => {
       await searchFor(page, lemma)
       await itemFor(page, lemma).first().locator('[data-testid^="edit-synonym-"]').click()
 
+      // ตรวจว่า category-select มีหมวด L1 ให้เลือก (รูปแบบ "หมวดแม่ › หมวดย่อย")
+      const optionTexts = await page.locator('[data-testid="category-select"] option').allTextContents()
+      expect(optionTexts.some(t => t.includes('›'))).toBe(true)
+
       const lemmaInput = page.locator('[data-testid="lemma-input"]')
       await lemmaInput.clear()
       await lemmaInput.fill(renamed)
+      await page.fill('[data-testid="term-input-0"]', editedTerm)
       await page.click('[data-testid="save-synonym-btn"]')
       await expect(page.locator('[data-testid="save-synonym-btn"]')).toBeHidden({ timeout: 20000 })
 
+      // รีโหลดหน้าจริงเพื่อยืนยันว่าทั้ง lemma และ terms ที่แก้บันทึกลง DB แล้ว
+      await page.reload()
+      await openSynonymsTabAfterReload(page)
       await searchFor(page, renamed)
       await expect(itemFor(page, renamed)).toHaveCount(1)
+      await expect(itemFor(page, renamed).first()).toContainText(editedTerm)
 
       await searchFor(page, lemma)
       await expect(itemFor(page, lemma)).toHaveCount(0)

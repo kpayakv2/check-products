@@ -1,6 +1,6 @@
 # 🔌 API Reference (Single Source of Truth)
 
-**อัปเดตล่าสุด:** 2026-12-07
+**อัปเดตล่าสุด:** 2026-12-09
 **Project Constitution:** อ้างอิงตาม [AGENTS.md](../../AGENTS.md) และ [ADR 0004](../adr/0004-two-pillar-single-source-of-truth-types.md)
 
 ระบบ API ของโปรเจกต์แบ่งออกเป็น 2 เสาหลัก:
@@ -26,10 +26,15 @@
     "pipeline": "operational",
     "embedding_model": "operational",
     "dedup_embedding_model": "operational",
-    "taxonomy_service": "operational"
+    "taxonomy_service": "operational",
+    "category_classifier": "operational"
   }
 }
 ```
+
+#### `POST /api/v1/cache/reload`
+รีโหลดแคชในหน่วยความจำของ FastAPI (`taxonomy_nodes`, `synonym_lemmas`/`synonym_terms` ที่ `is_active=true` + `is_verified=true`, pre-tokenized `keyword_rules`, และ `model_cache/category_logreg.joblib`) โดยไม่ต้องรีสตาร์ตเซิร์ฟเวอร์ (ถูกเรียกอัตโนมัติหลังแก้ไขคำพ้องหรือลบกฎใน Next.js และจากสคริปต์ `train_category_classifier.py --reload-api`)
+- **Response (200 OK):** `{ "status": "success", "reloaded": { "taxonomy_loaded": true, "categories": 134, "l1_categories": 118, "synonyms_loaded": true, "synonym_mappings": 37, "keyword_rules_loaded": true, "keyword_rules": 143, "logreg_loaded": true, "logreg_classes": 115 }, "processing_time": 0.45 }`
 
 #### `POST /api/v1/clean`
 ทำความสะอาดและ Normalize ชื่อสินค้าภาษาไทย (ตัดโปรโมชั่น, แปลงเลขไทย, จัดการหน่วยวัด)
@@ -97,7 +102,7 @@
 
 ### 3. หมวด Classification (`src/api/routers/classify.py`)
 
-ใช้อัลกอริทึม Hybrid: **Keyword Rules 60% + Cosine Vector 40%**
+ใช้อัลกอริทึม Hybrid: **Pre-tokenized Keyword Rules + Synonym Canonicalizer (`15%`) + LogisticRegression บน 384-dim Embedding (`85%`, พร้อม L1 Centroid Cold-Start Fallback)** · รองรับ `method`: `hybrid` (ค่าตั้งต้น), `logreg`, `embedding`, `keyword`
 
 #### `POST /api/classify/category`
 จำแนกหมวดหมู่สินค้าเดี่ยว
@@ -139,6 +144,11 @@
   "top_k": 3
 }
 ```
+
+#### `POST /api/classify/retrain`
+ฝึกโมเดล `CategoryClassifier` (`LogisticRegression`, 384-dim) ใหม่ลง `model_cache/category_logreg.joblib` และสลับใช้งานในหน่วยความจำทันที (กันข้อมูล `test` split ออกเสมอแม้เปิด `include_approved_db`)
+- **Request Body:** `{ "include_approved_db": false }`
+- **Response (200 OK):** `{ "status": "success", "message": "Category classifier retrained successfully", "metadata": { "n_samples": 2508, "n_classes": 115, ... }, "processing_time": 12.4 }`
 
 ---
 
@@ -283,7 +293,7 @@
 | `/api/taxonomy` | POST | สร้างโหนดหมวดหมู่ใหม่ใน `taxonomy_nodes` |
 | `/api/taxonomy/[id]` | PUT, DELETE | แก้ไขหรือลบโหนดหมวดหมู่ |
 | `/api/synonyms` | POST | สร้างชุดคำพ้องเสียง/คำพ้องรูป (`synonym_lemmas`, `synonym_terms`) |
-| `/api/synonyms/[id]` | PUT, DELETE | แก้ไขหรือลบคำพ้อง |
+| `/api/synonyms/[id]` | PUT, DELETE | แก้ไข `synonym_lemmas` พร้อมแทนที่ชุด `synonym_terms` (รองรับ `is_verified`) หรือลบคำพ้อง และแจ้ง FastAPI รีโหลดแคช |
 | `/api/keyword-rules/[id]` | DELETE | ลบกฎ Keyword Rule จากตาราง `keyword_rules` อย่างปลอดภัย |
 | `/api/similarity/resolve` | POST | จัดการคู่สินค้าซ้ำ (Action: `merge` หรือ `keep_both`) |
 | `/api/recheck` | GET, POST | ดึงคู่สินค้าสำหรับตรวจซ้ำ (Recheck) และบันทึกผลการยืนยัน |

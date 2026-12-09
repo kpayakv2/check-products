@@ -33,8 +33,9 @@ app_state = {
     "embedding_model": None,  # Lazy initialization for embeddings (classification)
     "dedup_embedding_model": None,  # Lazy initialization for deduplication embeddings
     "taxonomy_service": None,
+    "category_classifier": None,
     "supabase_client": None,
-    "ml_learning_system": None
+    "ml_learning_system": None,
 }
 
 def initialize_pipeline():
@@ -240,3 +241,52 @@ def initialize_dedup_embedding_model():
             app_state["dedup_embedding_model"] = _load_checked_embedding_model(model_name, "dedup")
 
     return app_state["dedup_embedding_model"]
+
+
+def get_category_classifier(reload: bool = False):
+    """Load the persisted 384-dim CategoryClassifier if available (None if missing)."""
+    from src.core.category_classifier import CategoryClassifier
+
+    if reload or app_state.get("category_classifier") is None:
+        model_path = CategoryClassifier.DEFAULT_MODEL_PATH
+        if model_path.exists():
+            try:
+                app_state["category_classifier"] = CategoryClassifier.load(model_path)
+                logger.info(f"✅ CategoryClassifier loaded from {model_path}")
+            except Exception as e:
+                logger.warning(f"⚠️ Failed to load CategoryClassifier from {model_path}: {e}")
+                app_state["category_classifier"] = None
+        else:
+            app_state["category_classifier"] = None
+
+    return app_state.get("category_classifier")
+
+
+def reload_classification_caches() -> dict:
+    """Reload taxonomy nodes, synonyms, pre-tokenized keyword rules, and LogReg head."""
+    taxonomy_service = get_taxonomy_service()
+    nodes_ok = False
+    synonyms_ok = False
+    rules_ok = False
+
+    if taxonomy_service:
+        nodes_ok = taxonomy_service.load_taxonomy_nodes()
+        synonyms_ok = taxonomy_service.load_synonyms()
+        rules_ok = taxonomy_service.load_keyword_rules()
+
+    classifier = get_category_classifier(reload=True)
+    return {
+        "taxonomy_loaded": nodes_ok,
+        "categories": len(taxonomy_service.category_names) if taxonomy_service else 0,
+        "l1_categories": len(getattr(taxonomy_service, "l1_category_ids", ())) if taxonomy_service else 0,
+        "synonyms_loaded": synonyms_ok,
+        "synonym_mappings": len(taxonomy_service.synonym_canonicalizer.mapping)
+        if (taxonomy_service and taxonomy_service.synonym_canonicalizer)
+        else 0,
+        "keyword_rules_loaded": rules_ok,
+        "keyword_rules": len(taxonomy_service.keyword_rules) if taxonomy_service else 0,
+        "logreg_loaded": bool(classifier and classifier.is_trained),
+        "logreg_classes": int(classifier.metadata.get("n_classes", 0))
+        if (classifier and classifier.is_trained)
+        else 0,
+    }

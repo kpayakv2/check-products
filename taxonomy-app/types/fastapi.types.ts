@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cache/reload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reload Caches
+         * @description Reload in-memory taxonomy nodes, verified synonyms, keyword rules, and LogReg head.
+         */
+        post: operations["reload_caches_api_v1_cache_reload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clean": {
         parameters: {
             query?: never;
@@ -293,6 +313,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/classify/retrain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retrain Category Classifier
+         * @description Retrain the 384-dim LogisticRegression category head and hot-swap it in memory.
+         */
+        post: operations["retrain_category_classifier_api_classify_retrain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/import/parse-spreadsheet": {
         parameters: {
             query?: never;
@@ -331,8 +371,9 @@ export interface components {
              * Method
              * @description Classification method
              * @default hybrid
+             * @enum {string}
              */
-            method: string;
+            method: "keyword" | "embedding" | "logreg" | "hybrid";
             /**
              * Top K
              * @description Number of suggestions per product
@@ -388,6 +429,20 @@ export interface components {
             file: string;
         };
         /**
+         * CacheReloadResponse
+         * @description Response for FastAPI classification cache reload.
+         */
+        CacheReloadResponse: {
+            /** Status */
+            status: string;
+            /** Reloaded */
+            reloaded: {
+                [key: string]: unknown;
+            };
+            /** Processing Time */
+            processing_time: number;
+        };
+        /**
          * CategoryRequest
          * @description Category classification request.
          */
@@ -399,10 +454,11 @@ export interface components {
             product_name: string;
             /**
              * Method
-             * @description Classification method: keyword, embedding, or hybrid
+             * @description Classification method: keyword, embedding, logreg, or hybrid
              * @default hybrid
+             * @enum {string}
              */
-            method: string;
+            method: "keyword" | "embedding" | "logreg" | "hybrid";
             /**
              * Top K
              * @description Number of suggestions to return
@@ -431,6 +487,34 @@ export interface components {
              * @default []
              */
             suggestions: components["schemas"]["CategorySuggestion"][];
+            /** Processing Time */
+            processing_time: number;
+        };
+        /**
+         * CategoryRetrainRequest
+         * @description Request to retrain the 384-dim CategoryClassifier head.
+         */
+        CategoryRetrainRequest: {
+            /**
+             * Include Approved Db
+             * @description Include approved Supabase products (excluding legacy test split to avoid leakage)
+             * @default false
+             */
+            include_approved_db: boolean;
+        };
+        /**
+         * CategoryRetrainResponse
+         * @description Response from retraining CategoryClassifier.
+         */
+        CategoryRetrainResponse: {
+            /** Status */
+            status: string;
+            /** Message */
+            message: string;
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
             /** Processing Time */
             processing_time: number;
         };
@@ -523,7 +607,7 @@ export interface components {
             products: string[];
             /**
              * Barcodes
-             * @description Optional barcodes aligned with products for exact EAN-13 matching before embedding
+             * @description Optional barcodes aligned with products for exact numeric barcode matching (8-14 digits + alt_barcodes) before embedding
              */
             barcodes?: (string | null)[] | null;
             /**
@@ -832,6 +916,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemHealth"];
+                };
+            };
+        };
+    };
+    reload_caches_api_v1_cache_reload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheReloadResponse"];
                 };
             };
         };
@@ -1189,6 +1293,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchCategoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retrain_category_classifier_api_classify_retrain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryRetrainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRetrainResponse"];
                 };
             };
             /** @description Validation Error */

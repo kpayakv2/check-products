@@ -80,8 +80,8 @@ describe('Synonym Integration Tests', () => {
       expect(synonym.synonym_terms).toHaveLength(2)
 
       // Check terms
-      const englishTerm = synonym.synonym_terms.find(t => t.language === 'en')
-      const thaiTerm = synonym.synonym_terms.find(t => t.language === 'th')
+      const englishTerm = synonym.synonym_terms.find((t: any) => t.language === 'en')
+      const thaiTerm = synonym.synonym_terms.find((t: any) => t.language === 'th')
 
       expect(englishTerm?.term).toBe('test smart phone')
       expect(thaiTerm?.term).toBe('เทสมือถือ')

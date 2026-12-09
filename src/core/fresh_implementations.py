@@ -115,6 +115,10 @@ class ThaiTextProcessor(BasicTextProcessor):
         # 2. Lowercase
         if self.lowercase:
             result = result.lower()
+
+        # 2.5 Compose decomposed Thai SARA AM (U+0E4D + [tone]? + U+0E32 -> [tone]? + U+0E33)
+        # Do NOT use NFKC because NFKC decomposes SARA AM in reverse.
+        result = re.sub(r'\u0e4d([\u0e48-\u0e4b]?)\u0e32', '\\1\u0e33', result)
             
         # 3. Thai Character Normalization (Fix ordering)
         if self.normalize_thai_chars:
@@ -207,6 +211,22 @@ def merge_short_token_runs(tokens: Sequence[str], min_length: int = 3) -> List[s
     return merged
 
 
+def tokens_contain_token_seq(tokens: Sequence[str], phrase_tokens: Sequence[str]) -> bool:
+    """เช็คว่าลำดับ token `phrase_tokens` ปรากฏต่อเนื่องใน `tokens` หรือไม่."""
+    if not phrase_tokens or not tokens:
+        return False
+
+    lowered_tokens = [t.lower() for t in tokens]
+    lowered_phrase = [t.lower() for t in phrase_tokens]
+    span = len(lowered_phrase)
+    if span > len(lowered_tokens):
+        return False
+    return any(
+        lowered_tokens[i:i + span] == lowered_phrase
+        for i in range(len(lowered_tokens) - span + 1)
+    )
+
+
 def tokens_contain_phrase(tokens: Sequence[str], phrase: str) -> bool:
     """เช็คว่า `phrase` ปรากฏใน `tokens` แบบเคารพขอบเขตคำหรือไม่
 
@@ -217,15 +237,7 @@ def tokens_contain_phrase(tokens: Sequence[str], phrase: str) -> bool:
         return False
 
     phrase_tokens = tokenize_thai(phrase)
-    if not phrase_tokens:
-        return False
-
-    lowered = [t.lower() for t in tokens]
-    span = len(phrase_tokens)
-    return any(
-        lowered[i:i + span] == phrase_tokens
-        for i in range(len(lowered) - span + 1)
-    )
+    return tokens_contain_token_seq(tokens, phrase_tokens)
 
 
 # =============================================================================

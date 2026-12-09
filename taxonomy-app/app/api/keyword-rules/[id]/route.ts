@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { deleteRow } from '@/utils/admin-db'
 import { withErrorHandling } from '@/utils/error-handler'
+import { notifyFastApiCacheReload } from '@/utils/fastapi-cache'
 
 /**
  * DELETE /api/keyword-rules/[id]
@@ -23,6 +24,7 @@ export async function DELETE(
       )
     }
 
+    await notifyFastApiCacheReload()
     return NextResponse.json({ success: true })
   })
 }

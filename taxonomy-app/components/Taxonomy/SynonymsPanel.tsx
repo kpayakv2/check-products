@@ -39,7 +39,20 @@ interface SynonymFormData {
     confidence_score: number
     source: 'manual' | 'auto' | 'imported' | 'ml'
     language: string
+    is_verified: boolean
   }>
+}
+
+function flattenTaxonomyNodes(nodes: TaxonomyNode[], prefix = ''): Array<{ id: string; label: string }> {
+  const result: Array<{ id: string; label: string }> = []
+  for (const node of nodes) {
+    const label = prefix ? `${prefix} › ${node.name_th}` : node.name_th
+    result.push({ id: node.id, label })
+    if (node.children && node.children.length > 0) {
+      result.push(...flattenTaxonomyNodes(node.children, label))
+    }
+  }
+  return result
 }
 
 /**
@@ -61,7 +74,7 @@ const callApi = async (url: string, init: RequestInit) => {
 
 export default function SynonymsPanel() {
   const [synonyms, setSynonyms] = useState<Synonym[]>([])
-  const [categories, setCategories] = useState<TaxonomyNode[]>([])
+  const [categories, setCategories] = useState<Array<{ id: string; label: string }>>([])
   const [filteredSynonyms, setFilteredSynonyms] = useState<Synonym[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -97,7 +110,7 @@ export default function SynonymsPanel() {
         DatabaseService.getTaxonomyTree()
       ])
       setSynonyms(synonymData || [])
-      setCategories(taxonomyData || [])
+      setCategories(flattenTaxonomyNodes(taxonomyData || []))
     } catch (error) {
       console.error('Error loading data:', error)
       toast.error('เกิดข้อผิดพลาดในการโหลดข้อมูล')
@@ -138,7 +151,8 @@ export default function SynonymsPanel() {
         is_primary: Boolean(term.is_primary),
         confidence_score: Number(term.confidence_score ?? 1.0),
         source: (term.source as 'manual' | 'auto' | 'imported' | 'ml') || 'manual',
-        language: term.language || 'th'
+        language: term.language || 'th',
+        is_verified: Boolean(term.is_verified),
       })) || []
     })
     setShowForm(true)
@@ -157,6 +171,11 @@ export default function SynonymsPanel() {
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const cleanTerms = formData.terms.filter((t) => t.term.trim().length > 0)
+    if (cleanTerms.length === 0) {
+      toast.error('กรุณาเพิ่มคำพ้องอย่างน้อย 1 คำ')
+      return
+    }
     try {
       if (editingSynonym) {
         await callApi(`/api/synonyms/${editingSynonym.id}`, {
@@ -165,7 +184,8 @@ export default function SynonymsPanel() {
             code: formData.code || `SYN-${Date.now()}`,
             name_th: formData.name_th,
             description: formData.description,
-            category_id: formData.category_id || undefined
+            category_id: formData.category_id || null,
+            terms: cleanTerms,
           })
         })
         toast.success('อัปเดต synonym เรียบร้อยแล้ว')
@@ -178,7 +198,7 @@ export default function SynonymsPanel() {
             name_th: formData.name_th,
             description: formData.description,
             category_id: formData.category_id || undefined,
-            terms: formData.terms
+            terms: cleanTerms,
           })
         })
         toast.success('สร้าง synonym เรียบร้อยแล้ว')
@@ -200,7 +220,8 @@ export default function SynonymsPanel() {
         is_primary: prev.terms.length === 0,
         confidence_score: 1.0,
         source: 'manual',
-        language: 'th'
+        language: 'th',
+        is_verified: true,
       }]
     }))
   }
@@ -294,7 +315,7 @@ export default function SynonymsPanel() {
                     className={`select-premium text-xs font-bold tracking-wider uppercase min-w-[180px] ${FOCUS_RING}`}
                   >
                     <option value="">All Categories</option>
-                    {categories.map(c => <option key={c.id} value={c.id}>{c.name_th}</option>)}
+                    {categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
                   </select>
 
                   <label htmlFor="synonym-source-filter" className="sr-only">กรองตามแหล่งที่มา</label>
@@ -353,10 +374,13 @@ export default function SynonymsPanel() {
                           <td className="px-10 py-7">
                             <div className="flex flex-wrap gap-2">
                               {synonym.terms?.slice(0, 4).map((term, i) => (
-                                <span key={i} className={`px-3 py-1 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all ${
+                                <span key={i} className={`inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all ${
                                   term.is_primary ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-200' : 'bg-slate-100 text-slate-700 border-slate-300 group-hover:border-indigo-200'
                                 }`}>
                                   {term.term}
+                                  {term.is_verified && (
+                                    <CheckCircleIcon className={`w-3.5 h-3.5 ${term.is_primary ? 'text-emerald-200' : 'text-emerald-600'}`} aria-label="Verified" />
+                                  )}
                                 </span>
                               ))}
                               {synonym.terms && synonym.terms.length > 4 && (
@@ -468,7 +492,7 @@ export default function SynonymsPanel() {
               className={`select-premium w-full text-base font-bold thai-text ${FOCUS_RING}`}
             >
               <option value="">Select Anchor Category</option>
-              {categories.map(c => <option key={c.id} value={c.id}>{c.name_th}</option>)}
+              {categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </div>
 
@@ -538,6 +562,23 @@ export default function SynonymsPanel() {
                         className={`w-4 h-4 text-indigo-600 rounded border-slate-300 ${FOCUS_RING}`}
                       />
                       <span className="text-xs font-bold text-slate-600 uppercase tracking-wider group-hover/check:text-indigo-600 transition-colors">Primary</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer group/verify">
+                      <input
+                        type="checkbox"
+                        id={`term-verified-${index}`}
+                        aria-label={`ยืนยันคำรูปแบบที่ ${index + 1} (Verified)`}
+                        checked={term.is_verified}
+                        onChange={(e) => {
+                          const newTerms = formData.terms.map((t, i) => ({
+                            ...t,
+                            is_verified: i === index ? e.target.checked : t.is_verified,
+                          }))
+                          setFormData(p => ({ ...p, terms: newTerms }))
+                        }}
+                        className={`w-4 h-4 text-emerald-600 rounded border-slate-300 ${FOCUS_RING}`}
+                      />
+                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wider group-hover/verify:text-emerald-600 transition-colors">Verified</span>
                     </label>
                     <button 
                       type="button"

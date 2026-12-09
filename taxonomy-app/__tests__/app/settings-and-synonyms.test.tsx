@@ -14,8 +14,26 @@ jest.mock('@/utils/supabase', () => ({
   DatabaseService: {
     getRegexRules: jest.fn(async () => []),
     getKeywordRules: jest.fn(async () => []),
-    getSynonyms: jest.fn(async () => []),
-    getTaxonomyTree: jest.fn(async () => [])
+    getSynonyms: jest.fn(async () => [
+      {
+        id: 'syn-existing',
+        code: 'SYN-EX',
+        name_th: 'สแตนเลส',
+        description: '',
+        category_id: 'l1-1',
+        is_active: true,
+        terms: [
+          { id: 't-1', term: 'สแตนเลส', is_primary: true, confidence_score: 1, source: 'manual', language: 'th', is_verified: true }
+        ]
+      }
+    ]),
+    getTaxonomyTree: jest.fn(async () => [
+      {
+        id: 'l0-1',
+        name_th: 'เครื่องครัว',
+        children: [{ id: 'l1-1', name_th: 'ช้อนส้อม', children: [] }]
+      }
+    ])
   }
 }))
 
@@ -77,5 +95,23 @@ describe('แผงคำพ้อง', () => {
     const [, init] = requestsTo('/api/synonyms')[0]
     const body = JSON.parse(String((init as RequestInit).body))
     expect(body.terms[0].term).toBe('ปากกาลูกลื่น')
+  })
+
+  it('แสดงหมวด L1 ใน dropdown และส่ง terms เมื่อแก้ไข synonym (PUT)', async () => {
+    render(<SynonymsPanel />)
+
+    const editBtn = await screen.findByTestId('edit-synonym-syn-existing')
+    fireEvent.click(editBtn)
+    expect(screen.getByTestId('category-select')).toHaveTextContent('เครื่องครัว › ช้อนส้อม')
+    fireEvent.click(screen.getByTestId('add-term-btn'))
+    const termInputs = screen.getAllByPlaceholderText('Term Variation')
+    fireEvent.change(termInputs[1], { target: { value: 'เลส' } })
+    fireEvent.click(screen.getByTestId('save-synonym-btn'))
+
+    await waitFor(() => expect(requestsTo('/api/synonyms/syn-existing').length).toBeGreaterThan(0))
+    const [, init] = requestsTo('/api/synonyms/syn-existing')[0]
+    const body = JSON.parse(String((init as RequestInit).body))
+    expect(body.terms).toHaveLength(2)
+    expect(body.terms[1].term).toBe('เลส')
   })
 })

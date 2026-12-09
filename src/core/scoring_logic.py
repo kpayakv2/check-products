@@ -50,9 +50,10 @@ def enhance_matches(matches: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def calculate_hybrid_score(keyword_score: float, embedding_score: float, 
-                           keyword_weight: float = 0.6) -> float:
+                           keyword_weight: float = 0.15) -> float:
     """
-    Calculate hybrid confidence score from keyword and embedding scores.
+    Calculate hybrid confidence score from keyword and ML/embedding scores.
+    Default keyword_weight=0.15 (CV-tuned for fine-tuned 384-dim MiniLM / LogReg).
     """
     embedding_weight = 1.0 - keyword_weight
     return (keyword_score * keyword_weight) + (embedding_score * embedding_weight)

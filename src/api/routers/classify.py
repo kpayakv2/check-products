@@ -2,15 +2,30 @@ from fastapi import APIRouter, HTTPException
 import time
 import logging
 import numpy as np
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Literal
 from pydantic import BaseModel, Field
 
-from src.api.dependencies import get_taxonomy_service, initialize_embedding_model
-from src.core.fresh_implementations import tokenize_thai, tokens_contain_phrase
+from src.api.dependencies import (
+    app_state,
+    get_category_classifier,
+    get_supabase_client,
+    get_taxonomy_service,
+    initialize_embedding_model,
+)
+from src.api.models import CategoryRetrainRequest, CategoryRetrainResponse
+from src.core.fresh_implementations import (
+    ThaiTextProcessor,
+    tokenize_thai,
+    tokens_contain_phrase,
+    tokens_contain_token_seq,
+)
 from src.core.scoring_logic import calculate_hybrid_score
+from src.services.category_trainer import train_and_save_category_classifier
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/classify", tags=["Classification"])
+
+_KEYWORD_TEXT_PROCESSOR = ThaiTextProcessor(remove_all_spaces=False)
 
 
 # =============================================================================
@@ -20,14 +35,20 @@ router = APIRouter(prefix="/api/classify", tags=["Classification"])
 class CategoryRequest(BaseModel):
     """Category classification request."""
     product_name: str = Field(..., description="Product name to classify")
-    method: str = Field("hybrid", description="Classification method: keyword, embedding, or hybrid")
+    method: Literal["keyword", "embedding", "logreg", "hybrid"] = Field(
+        "hybrid",
+        description="Classification method: keyword, embedding, logreg, or hybrid",
+    )
     top_k: int = Field(3, description="Number of suggestions to return")
 
 
 class BatchCategoryRequest(BaseModel):
     """Batch category classification request."""
     products: List[str] = Field(..., description="List of product names")
-    method: str = Field("hybrid", description="Classification method")
+    method: Literal["keyword", "embedding", "logreg", "hybrid"] = Field(
+        "hybrid",
+        description="Classification method",
+    )
     top_k: int = Field(3, description="Number of suggestions per product")
 
 
@@ -61,14 +82,24 @@ class BatchCategoryResponse(BaseModel):
 # Classification Logic
 # =============================================================================
 
-def _classify_keyword_based(product_name: str, keyword_rules: list, category_names: dict, top_k: int = 5) -> List[Dict]:
+def _classify_keyword_based(
+    product_name: str,
+    keyword_rules: list,
+    category_names: dict,
+    top_k: int = 5,
+    l1_category_ids: Optional[set] = None,
+    canonicalizer=None,
+) -> List[Dict]:
     """
     Keyword-based classification.
-    วนหา keyword_rules ที่ match ชื่อสินค้า แล้ว score ตาม priority + จำนวน match
+    วนหา keyword_rules ที่ match ชื่อสินค้า แล้ว score ตาม priority + จำนวน match (bounded)
     """
-    # ตัดคำก่อนเทียบ — เทียบแบบ substring จะ match กลางคำ เช่น "สี" ใน "ยาสีฟัน"
-    # ทำให้ยาสีฟันถูกจัดเข้าหมวดสีทาบ้าน (วัดแล้วเป็นสาเหตุ ~47% ของการจัดผิด)
-    product_tokens = tokenize_thai(product_name)
+    # Normalize เบาๆ (รวมสระอำแยก + เคลียร์เครื่องหมาย) แล้วตัดคำก่อนเทียบ
+    normalized_name = _KEYWORD_TEXT_PROCESSOR.process(product_name)
+    product_tokens = tokenize_thai(normalized_name)
+    if canonicalizer is not None:
+        product_tokens = canonicalizer.canonicalize_tokens(product_tokens)
+
     scores: Dict[str, float] = {}
     matched_kw: Dict[str, str] = {}
 
@@ -79,20 +110,30 @@ def _classify_keyword_based(product_name: str, keyword_rules: list, category_nam
         cat_id = rule.get("category_id")
         if not cat_id:
             continue
+        if l1_category_ids and cat_id not in l1_category_ids:
+            continue
 
-        keywords = rule.get("keywords") or []
         priority = rule.get("priority", 5)  # 10=highest priority, 1=lowest
+        pretokenized = rule.get("_tokenized_keywords")
 
         # score per rule = (จำนวน keyword ที่ match + ความเฉพาะเจาะจงของคำ) * priority_scale
         match_count = 0
         best_match = None
         max_kw_len = 0
-        for kw in keywords:
-            if kw and tokens_contain_phrase(product_tokens, kw):
-                match_count += 1
-                if len(kw) > max_kw_len:
-                    max_kw_len = len(kw)
-                    best_match = kw
+        if pretokenized is not None:
+            for kw, kw_tokens in pretokenized:
+                if kw_tokens and tokens_contain_token_seq(product_tokens, kw_tokens):
+                    match_count += 1
+                    if len(kw) > max_kw_len:
+                        max_kw_len = len(kw)
+                        best_match = kw
+        else:
+            for kw in rule.get("keywords") or []:
+                if kw and tokens_contain_phrase(product_tokens, kw):
+                    match_count += 1
+                    if len(kw) > max_kw_len:
+                        max_kw_len = len(kw)
+                        best_match = kw
 
         if match_count > 0:
             # คำที่มีความยาว/เฉพาะเจาะจงสูง (เช่น 'ฟองน้ำฉาบปูน') จะได้ค่าน้ำหนักมากกว่าคำเดี่ยวกว้างๆ (เช่น 'ฟองน้ำ')
@@ -106,11 +147,10 @@ def _classify_keyword_based(product_name: str, keyword_rules: list, category_nam
     if not scores:
         return []
 
-    # Normalize scores to [0, 1]
-    max_score = max(scores.values())
+    # Bounded normalization (ไม่หาร max_score เพื่อไม่ให้กฎอ่อนๆ พุ่งเป็น 1.0)
     results = []
     for cat_id, raw_score in sorted(scores.items(), key=lambda x: x[1], reverse=True)[:top_k]:
-        confidence = min(raw_score / max(max_score, 1e-9), 1.0)
+        confidence = min(raw_score / 3.0, 1.0)
         results.append({
             "category_id": cat_id,
             "category_name": category_names.get(cat_id, "Unknown"),
@@ -122,8 +162,38 @@ def _classify_keyword_based(product_name: str, keyword_rules: list, category_nam
     return results
 
 
-def _classify_embedding_based(product_name: str, category_embeddings: dict, category_names: dict,
-                               embedding_model, top_k: int = 5) -> List[Dict]:
+def _compute_centroid_scores(
+    product_emb: np.ndarray,
+    category_embeddings: dict,
+    l1_category_ids: Optional[set] = None,
+) -> Dict[str, float]:
+    """Compute cosine similarity against all (optionally L1-only) category centroids."""
+    product_norm = np.linalg.norm(product_emb)
+    if product_norm == 0:
+        return {}
+    product_emb_normalized = product_emb / product_norm
+
+    scores: Dict[str, float] = {}
+    for cat_id, cat_emb in category_embeddings.items():
+        if l1_category_ids and cat_id not in l1_category_ids:
+            continue
+        cat_norm = np.linalg.norm(cat_emb)
+        if cat_norm == 0:
+            continue
+        cat_emb_normalized = cat_emb / cat_norm
+        sim = float(np.dot(product_emb_normalized, cat_emb_normalized))
+        scores[cat_id] = max(sim, 0.0)
+    return scores
+
+
+def _classify_embedding_based(
+    product_name: str,
+    category_embeddings: dict,
+    category_names: dict,
+    embedding_model,
+    top_k: int = 5,
+    l1_category_ids: Optional[set] = None,
+) -> List[Dict]:
     """
     Embedding-based classification.
     Encode ชื่อสินค้า → 384-dim → cosine similarity กับ category_embeddings
@@ -138,29 +208,14 @@ def _classify_embedding_based(product_name: str, category_embeddings: dict, cate
         logger.error(f"Embedding encode failed: {e}")
         return []
 
-    # Compute cosine similarity vs all categories
-    product_norm = np.linalg.norm(product_emb)
-    if product_norm == 0:
-        return []
-    product_emb_normalized = product_emb / product_norm
-
-    scores = []
-    for cat_id, cat_emb in category_embeddings.items():
-        cat_norm = np.linalg.norm(cat_emb)
-        if cat_norm == 0:
-            continue
-        cat_emb_normalized = cat_emb / cat_norm
-        sim = float(np.dot(product_emb_normalized, cat_emb_normalized))
-        scores.append((cat_id, sim))
-
-    # Sort and return top_k
-    scores.sort(key=lambda x: x[1], reverse=True)
+    score_map = _compute_centroid_scores(product_emb, category_embeddings, l1_category_ids=l1_category_ids)
+    sorted_scores = sorted(score_map.items(), key=lambda x: x[1], reverse=True)
     results = []
-    for cat_id, sim in scores[:top_k]:
+    for cat_id, sim in sorted_scores[:top_k]:
         results.append({
             "category_id": cat_id,
             "category_name": category_names.get(cat_id, "Unknown"),
-            "confidence": round(max(sim, 0.0), 4),
+            "confidence": round(sim, 4),
             "method": "embedding",
             "matched_keyword": None,
         })
@@ -168,51 +223,110 @@ def _classify_embedding_based(product_name: str, category_embeddings: dict, cate
     return results
 
 
-def _classify_hybrid(product_name: str, keyword_rules: list, category_embeddings: dict,
-                     category_names: dict, embedding_model, top_k: int = 3) -> List[Dict]:
-    """
-    Hybrid classification: Keyword 60% + Embedding 40% (see src/core/scoring_logic.py)
-    """
-    kw_results = _classify_keyword_based(product_name, keyword_rules, category_names, top_k=top_k * 2)
-    emb_results = _classify_embedding_based(product_name, category_embeddings, category_names,
-                                            embedding_model, top_k=top_k * 2)
+def _compute_ml_scores(
+    product_emb: np.ndarray,
+    category_embeddings: dict,
+    l1_category_ids: Optional[set] = None,
+    category_classifier=None,
+) -> Dict[str, float]:
+    """Compute ML scores using LogReg head (with L1 centroid fallback) or centroids."""
+    l1_centroids = {
+        cid: emb
+        for cid, emb in category_embeddings.items()
+        if not l1_category_ids or cid in l1_category_ids
+    }
+    if category_classifier is not None and getattr(category_classifier, "is_trained", False):
+        return category_classifier.predict_proba_map(product_emb, l1_centroids=l1_centroids)
+    return _compute_centroid_scores(product_emb, category_embeddings, l1_category_ids=l1_category_ids)
 
-    # Merge scores by category_id
-    combined: Dict[str, Dict] = {}
 
-    for r in kw_results:
-        cid = r["category_id"]
-        combined[cid] = {
-            "category_id": cid,
-            "category_name": r["category_name"],
-            "kw_score": r["confidence"],
-            "emb_score": 0.0,
-            "matched_keyword": r.get("matched_keyword"),
+def _classify_logreg_based(
+    product_name: str,
+    category_embeddings: dict,
+    category_names: dict,
+    embedding_model,
+    top_k: int = 5,
+    l1_category_ids: Optional[set] = None,
+    category_classifier=None,
+) -> List[Dict]:
+    """Classification using 384-dim LogReg head (+ L1 centroid cold-start fallback)."""
+    try:
+        product_emb = embedding_model.encode([product_name])[0]
+    except Exception as e:
+        logger.error(f"Embedding encode failed in logreg: {e}")
+        return []
+
+    score_map = _compute_ml_scores(
+        product_emb,
+        category_embeddings,
+        l1_category_ids=l1_category_ids,
+        category_classifier=category_classifier,
+    )
+    sorted_scores = sorted(score_map.items(), key=lambda x: x[1], reverse=True)
+    return [
+        {
+            "category_id": cat_id,
+            "category_name": category_names.get(cat_id, "Unknown"),
+            "confidence": round(score, 4),
+            "method": "logreg",
+            "matched_keyword": None,
         }
+        for cat_id, score in sorted_scores[:top_k]
+    ]
 
-    for r in emb_results:
-        cid = r["category_id"]
-        if cid in combined:
-            combined[cid]["emb_score"] = r["confidence"]
-        else:
-            combined[cid] = {
-                "category_id": cid,
-                "category_name": r["category_name"],
-                "kw_score": 0.0,
-                "emb_score": r["confidence"],
-                "matched_keyword": None,
-            }
 
-    # Compute hybrid score
+def _classify_hybrid(
+    product_name: str,
+    keyword_rules: list,
+    category_embeddings: dict,
+    category_names: dict,
+    embedding_model,
+    top_k: int = 3,
+    l1_category_ids: Optional[set] = None,
+    category_classifier=None,
+    canonicalizer=None,
+) -> List[Dict]:
+    """
+    Hybrid classification: Keyword + LogReg/Centroid ML scores over full L1 candidate space.
+    """
+    kw_results = _classify_keyword_based(
+        product_name,
+        keyword_rules,
+        category_names,
+        top_k=max(top_k * 5, 20),
+        l1_category_ids=l1_category_ids,
+        canonicalizer=canonicalizer,
+    )
+
+    ml_scores: Dict[str, float] = {}
+    if category_embeddings or (category_classifier is not None and getattr(category_classifier, "is_trained", False)):
+        try:
+            product_emb = embedding_model.encode([product_name])[0]
+            ml_scores = _compute_ml_scores(
+                product_emb,
+                category_embeddings,
+                l1_category_ids=l1_category_ids,
+                category_classifier=category_classifier,
+            )
+        except Exception as e:
+            logger.error(f"Embedding encode failed in hybrid: {e}")
+
+    kw_map = {r["category_id"]: r for r in kw_results}
+    candidate_ids = set(kw_map.keys()) | set(ml_scores.keys())
+
+    # Compute hybrid score over full L1 space (no top-6 embedding zeroing)
     results = []
-    for cid, data in combined.items():
-        hybrid_score = calculate_hybrid_score(data["kw_score"], data["emb_score"])
+    for cid in candidate_ids:
+        kw_entry = kw_map.get(cid)
+        kw_score = kw_entry["confidence"] if kw_entry else 0.0
+        emb_score = ml_scores.get(cid, 0.0)
+        hybrid_score = calculate_hybrid_score(kw_score, emb_score, keyword_weight=0.15)
         results.append({
             "category_id": cid,
-            "category_name": data["category_name"],
+            "category_name": category_names.get(cid, "Unknown"),
             "confidence": round(hybrid_score, 4),
             "method": "hybrid",
-            "matched_keyword": data.get("matched_keyword"),
+            "matched_keyword": kw_entry.get("matched_keyword") if kw_entry else None,
         })
 
     results.sort(key=lambda x: x["confidence"], reverse=True)
@@ -220,24 +334,41 @@ def _classify_hybrid(product_name: str, keyword_rules: list, category_embeddings
 
 
 def _run_classification(product_name: str, method: str, top_k: int,
-                        taxonomy_service, embedding_model) -> List[Dict]:
+                        taxonomy_service, embedding_model, category_classifier=None) -> List[Dict]:
     """Entry point for classification. Loads data lazily if needed."""
-    # Ensure taxonomy data is loaded
+    # Ensure taxonomy data is loaded (synonyms before keyword rules so pre-tokenization uses them)
     if not taxonomy_service.category_names:
         taxonomy_service.load_taxonomy_nodes()
+    if getattr(taxonomy_service, "synonym_canonicalizer", None) is None:
+        taxonomy_service.load_synonyms()
     if not taxonomy_service.keyword_rules:
         taxonomy_service.load_keyword_rules()
 
     kw_rules = taxonomy_service.keyword_rules
     cat_embs = taxonomy_service.category_embeddings
     cat_names = taxonomy_service.category_names
+    l1_ids = getattr(taxonomy_service, "l1_category_ids", None) or None
+    canonicalizer = getattr(taxonomy_service, "synonym_canonicalizer", None)
 
     if method == "keyword":
-        return _classify_keyword_based(product_name, kw_rules, cat_names, top_k)
+        return _classify_keyword_based(
+            product_name, kw_rules, cat_names, top_k,
+            l1_category_ids=l1_ids, canonicalizer=canonicalizer,
+        )
     elif method == "embedding":
-        return _classify_embedding_based(product_name, cat_embs, cat_names, embedding_model, top_k)
+        return _classify_embedding_based(
+            product_name, cat_embs, cat_names, embedding_model, top_k, l1_category_ids=l1_ids,
+        )
+    elif method == "logreg":
+        return _classify_logreg_based(
+            product_name, cat_embs, cat_names, embedding_model, top_k,
+            l1_category_ids=l1_ids, category_classifier=category_classifier,
+        )
     else:  # hybrid (default)
-        return _classify_hybrid(product_name, kw_rules, cat_embs, cat_names, embedding_model, top_k)
+        return _classify_hybrid(
+            product_name, kw_rules, cat_embs, cat_names, embedding_model, top_k,
+            l1_category_ids=l1_ids, category_classifier=category_classifier, canonicalizer=canonicalizer,
+        )
 
 
 # =============================================================================
@@ -261,6 +392,7 @@ async def classify_category(request: CategoryRequest):
             raise HTTPException(status_code=503, detail="TaxonomyService unavailable — Supabase not connected")
 
         embedding_model = initialize_embedding_model()
+        category_classifier = get_category_classifier()
 
         suggestions_raw = _run_classification(
             product_name=request.product_name,
@@ -268,6 +400,7 @@ async def classify_category(request: CategoryRequest):
             top_k=request.top_k,
             taxonomy_service=taxonomy_service,
             embedding_model=embedding_model,
+            category_classifier=category_classifier,
         )
 
         suggestions = [CategorySuggestion(**s) for s in suggestions_raw]
@@ -300,10 +433,13 @@ async def classify_batch(request: BatchCategoryRequest):
             raise HTTPException(status_code=503, detail="TaxonomyService unavailable")
 
         embedding_model = initialize_embedding_model()
+        category_classifier = get_category_classifier()
 
         # Pre-load taxonomy once for the whole batch
         if not taxonomy_service.category_names:
             taxonomy_service.load_taxonomy_nodes()
+        if getattr(taxonomy_service, "synonym_canonicalizer", None) is None:
+            taxonomy_service.load_synonyms()
         if not taxonomy_service.keyword_rules:
             taxonomy_service.load_keyword_rules()
 
@@ -316,6 +452,7 @@ async def classify_batch(request: BatchCategoryRequest):
                 top_k=request.top_k,
                 taxonomy_service=taxonomy_service,
                 embedding_model=embedding_model,
+                category_classifier=category_classifier,
             )
             suggestions = [CategorySuggestion(**s) for s in suggestions_raw]
             top = suggestions[0] if suggestions else None
@@ -340,3 +477,38 @@ async def classify_batch(request: BatchCategoryRequest):
     except Exception as e:
         logger.exception("Batch classification failed")
         raise HTTPException(status_code=500, detail="Batch classification failed")
+
+
+@router.post("/retrain", response_model=CategoryRetrainResponse)
+def retrain_category_classifier(request: CategoryRetrainRequest):
+    """Retrain the 384-dim LogisticRegression category head and hot-swap it in memory."""
+    start_time = time.time()
+    try:
+        supabase_client = get_supabase_client()
+        if not supabase_client:
+            raise HTTPException(status_code=503, detail="Supabase unavailable")
+
+        embedding_model = initialize_embedding_model()
+        classifier, meta = train_and_save_category_classifier(
+            supabase_client=supabase_client,
+            embedding_model=embedding_model,
+            source="train",
+            include_approved_db=request.include_approved_db,
+        )
+        app_state["category_classifier"] = classifier
+
+        taxonomy_service = get_taxonomy_service()
+        if taxonomy_service:
+            taxonomy_service.load_taxonomy_nodes()
+
+        return CategoryRetrainResponse(
+            status="success",
+            message="Category classifier retrained successfully",
+            metadata=meta,
+            processing_time=round(time.time() - start_time, 3),
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Category classifier retraining failed")
+        raise HTTPException(status_code=500, detail="Category classifier retraining failed")
