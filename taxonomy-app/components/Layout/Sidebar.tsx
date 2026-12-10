@@ -14,7 +14,6 @@ import {
   XIcon,
   LayersIcon,
   SparklesIcon,
-  ZapIcon,
   BrainIcon
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -230,30 +229,6 @@ export default function Sidebar({ className = '' }: SidebarProps) {
               )
             })}
           </nav>
-
-          {/* Footer Card */}
-          <div className="p-8 relative z-10">
-            <div className="premium-card p-6 bg-slate-900 border-none shadow-2xl relative overflow-hidden group">
-               <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/10 rounded-full blur-2xl group-hover:bg-indigo-500/20 transition-all" />
-               <div className="flex items-center gap-4 relative z-10">
-                  <div className="w-10 h-10 bg-white/5 rounded-xl border border-white/10 flex items-center justify-center">
-                    <ZapIcon className="w-5 h-5 text-indigo-400 motion-safe:animate-pulse" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none mb-1" lang="en">Service Status</p>
-                    <p className="text-xs font-black text-white italic tracking-widest leading-none" lang="en">All Systems Green</p>
-                  </div>
-               </div>
-               
-               <div className="mt-6 pt-6 border-t border-white/5 flex items-center justify-between gap-2 overflow-hidden">
-                  <div className="flex flex-col min-w-0">
-                     <span className="text-xs font-bold text-slate-400 uppercase tracking-widest truncate" lang="en">Build Signature</span>
-                     <span className="text-xs font-bold text-slate-300 italic truncate" lang="en">phayak-nexus-v1.2</span>
-                  </div>
-                  <div className="w-2 h-2 bg-emerald-500 rounded-full motion-safe:animate-ping shrink-0" aria-hidden="true" />
-               </div>
-            </div>
-          </div>
         </div>
       </motion.aside>
     </>

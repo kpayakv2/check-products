@@ -18,6 +18,14 @@
 
 ---
 
+## ✅ Session 11 ธ.ค. 2569 (รอบสอง) — ลบ UI ปลอมบนหัวเว็บและเมนูข้าง (ข้อ 1 จากรีวิว UI/UX)
+
+- **ที่มา:** รีวิว UI ทั้งแอปด้วยสกิล `ui-ux-pro-max` (ติดตั้งแบบ global ที่ `~/.claude/skills/`) เจอของที่ไม่ได้มาจากระบบจริงแสดงอยู่ทุกหน้า
+- **ลบจาก `Header.tsx`:** กระดิ่งแจ้งเตือน 3 รายการที่เขียนตาย (ขึ้นเลข 3 ตลอด) · ช่อง "ค้นหาข้อมูล..." ที่ไม่มี handler · อีเมล `admin@company.com` · ปุ่ม "ตั้งค่าบัญชี" ที่ไม่มี onClick — เมนูผู้ใช้เหลือแค่ "ออกจากระบบ" ที่ทำงานจริง
+- **ลบจาก `Sidebar.tsx`:** การ์ด "Service Status · All Systems Green" ที่เขียวตลอดแม้ FastAPI ล่ม และ "Build Signature phayak-nexus-v1.2" ที่ไม่ใช่เวอร์ชันจริง
+- **เทสต์:** `__tests__/components/Layout/no-fake-ui.test.tsx` (5 ข้อ, fail ก่อนแก้ 4 ข้อ) · jest 382/382 ผ่าน (3 suites ใน `__tests__/integration/` ล้มเพราะไม่มี `.env.local` ตามเดิม) · tsc ผ่าน · Playwright `accessibility.spec.ts` + `taxonomy-tree.spec.ts` 29/29 ผ่าน (รวม axe และ 375px)
+- **ข้อที่เหลือจากรีวิว (ยังไม่ทำ):** 2) ฟอนต์ 3 ชุด ใช้จริงแค่ IBM Plex Sans Thai/Outfit ที่ดึงจาก Google ทุกครั้ง · 3) `primary` ใน tailwind เป็น sky แต่โค้ดใช้ indigo ~290 ที่ · 4) ปุ่มแก้ไข/ลบโผล่เฉพาะตอน hover (taxonomy, synonyms, settings, auto-learn) · 5) `confirm()`/`alert()` 5 จุด · 6) ศัพท์อังกฤษตกแต่ง · 7) glassmorphism/blur ไม่เข้ากับงานตารางข้อมูล · 8) `text-xs` 314 ที่ · 9) อีโมจิในตัวเลือกสถานะ `/products`
+
 ## ✅ Session 11 ธ.ค. 2569 — CI บน GitHub (branch `ci-green`)
 
 - **ก่อนแก้:** CI ล้มทุก run บน `main` อย่างน้อยตั้งแต่ 8 พ.ย. ที่ขั้น `black --check .` (repo ไม่เคยจัดรูปแบบ + `test_ml.py` ที่ root อ่านไม่ออก) จึงไม่เคยถึงขั้นรันเทสต์ · แอปรายงาน "ไม่มี check" บน PR #28 ทั้งที่ล้ม · `package-lock.json` ไม่ตรง `package.json` (ขาด `openapi-typescript`) `npm ci` จึงล้มด้วย
