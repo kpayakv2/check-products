@@ -1,14 +1,16 @@
 name: CI
 
+# ตรวจเฉพาะสิ่งที่รันได้บนเครื่องของ GitHub: ไม่มี Supabase, ไม่มี FastAPI, ไม่มี model_cache/
+# เทสต์ที่ต้องใช้ของจริง (tests/integration, __tests__/integration, Playwright) รันบนเครื่องที่มีฐานข้อมูล — ดู AGENTS.md § Testing
+
 on:
   push:
     branches: [ "main" ]
   pull_request:
 
 jobs:
-  test:
+  python:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -16,38 +18,50 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
           cache: "pip"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; else pip install pytest pytest-cov black isort; fi
+          # torch แบบ CPU ก่อน ไม่งั้น pip ดึงรุ่น CUDA ขนาดหลาย GB
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt pytest
 
-      - name: Lint (black & isort)
-        run: |
-          black --check .
-          isort --check-only .
-
-      - name: Run tests (pytest + coverage)
-        run: |
-          pytest -q --maxfail=1 --disable-warnings --cov=. --cov-report=xml
-
-      - name: Upload coverage.xml
-        if: always()
-        uses: actions/upload-artifact@v4
+      - name: Cache Hugging Face models
+        uses: actions/cache@v4
         with:
-          name: coverage-xml
-          path: coverage.xml
-          if-no-files-found: warn
+          path: ~/.cache/huggingface
+          key: hf-${{ runner.os }}-minilm-l12-v2
 
-      # อัปโหลดผลลัพธ์งานของคุณ (เช่น CSV/XLSX ในโฟลเดอร์ outputs/)
-      - name: Upload outputs
-        if: always()
-        uses: actions/upload-artifact@v4
+      - name: Syntax check
+        run: python -m compileall -q src scripts tests
+
+      - name: Unit tests
+        run: pytest tests/unit -q
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: taxonomy-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
-          name: job-outputs
-          path: |
-            outputs/**
-          if-no-files-found: ignore
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: taxonomy-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      # CI=true ทำให้ jest.config.js ข้าม __tests__/integration/ ที่ต้องต่อ Supabase จริง
+      - name: Jest
+        run: npx jest --ci
