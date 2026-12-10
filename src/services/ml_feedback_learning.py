@@ -18,8 +18,11 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split, cross_val_score
 from sklearn.metrics import classification_report, confusion_matrix, accuracy_score
 from sklearn.preprocessing import StandardScaler, LabelEncoder
+import hashlib
 import joblib
 import json
+import shutil
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import List, Dict, Any, Tuple, Optional
 import logging
@@ -39,7 +42,11 @@ logger = logging.getLogger(__name__)
 
 class FeatureExtractor:
     """สกัดฟีเจอร์สำหรับการเรียนรู้ของ ML"""
-    
+
+    # เพิ่มเลขทุกครั้งที่ extract_features ให้ค่าความหมายเปลี่ยน — ไฟล์โมเดลที่เลขไม่ตรงจะไม่ถูกโหลด
+    # 2: word overlap ล้างชื่อและแทนคำพ้องก่อนตัดคำ (71e997ad, 2026-12-09)
+    FEATURE_VERSION = 2
+
     def __init__(self, canonicalizer=None):
         self.scaler = StandardScaler()
         self.is_fitted = False
@@ -178,6 +185,43 @@ class FeatureExtractor:
         return 0.0
 
 
+_HOLDOUT_KEY_CLEANER = create_standard_name_cleaner()
+HOLDOUT_ONE_IN = 5
+
+
+def is_holdout_pair(name1: str, name2: str) -> bool:
+    """คู่นี้อยู่ในชุดทดสอบตายตัวหรือไม่ — ประมาณ 1 ใน 5 คู่ ไม่ขึ้นกับลำดับหรือรอบที่เทรน
+
+    ใช้ชื่อที่ล้างแล้วเป็นกุญแจ ไม่ใช้ id ของแถว เพราะคู่เดียวกันมีได้หลายแถวใน similarity_matches
+    ถ้าใช้ id คู่เดิมจะหลุดไปอยู่ทั้งฝั่งเทรนและฝั่งทดสอบ
+    """
+    key = "\x1f".join(sorted((_HOLDOUT_KEY_CLEANER.process(name1), _HOLDOUT_KEY_CLEANER.process(name2))))
+    digest = hashlib.sha1(key.encode("utf-8")).digest()
+    return int.from_bytes(digest[:4], "big") % HOLDOUT_ONE_IN == 0
+
+
+@dataclass(frozen=True)
+class HoldoutMetrics:
+    """ผลบนชุดทดสอบตายตัว
+
+    false_duplicate = ทายว่าซ้ำ แต่คนบอกคนละตัว — สินค้าใหม่จริงจะไม่ได้เข้า POS (เจ้าของถือว่าแย่กว่า)
+    false_different = ทายว่าไม่ซ้ำ แต่คนบอกซ้ำ — ของเดิมจะถูกลงซ้ำ
+    """
+    pairs: int
+    correct: int
+    false_duplicate: int
+    false_different: int
+
+
+def passes_gate(current: Optional[HoldoutMetrics], candidate: HoldoutMetrics) -> bool:
+    """โมเดลใหม่ใช้แทนตัวเดิมได้เมื่อทายว่า "ซ้ำ" ผิดไม่มากขึ้น และตอบถูกไม่น้อยลง"""
+    if current is None:
+        return True
+    if candidate.pairs == 0:
+        return False
+    return candidate.false_duplicate <= current.false_duplicate and candidate.correct >= current.correct
+
+
 class FeedbackLearningModel:
     """โมเดลสำหรับเรียนรู้จาก human feedback"""
     
@@ -188,7 +232,9 @@ class FeedbackLearningModel:
         self.label_encoder = LabelEncoder()
         self.is_trained = False
         self.training_history = []
-        
+        # เหตุผลที่ไฟล์โมเดลใช้ไม่ได้ — health และ /learn/status เอาไปแสดง
+        self.load_error: Optional[str] = None
+
     def _create_model(self, model_type: str):
         """สร้างโมเดล ML"""
         if model_type == "random_forest":
@@ -365,11 +411,31 @@ class FeedbackLearningModel:
             'predictions': list(zip(predictions, true_labels, confidences))
         }
     
+    def holdout_metrics(self, comparisons: List[ProductComparison]) -> HoldoutMetrics:
+        """นับผลบนชุดทดสอบ แยกความผิดสองทิศ"""
+        labeled = [c for c in comparisons if c.human_feedback is not None]
+        if not labeled:
+            return HoldoutMetrics(pairs=0, correct=0, false_duplicate=0, false_different=0)
+        X = self.feature_extractor.extract_features(labeled)
+        predicted = self.label_encoder.inverse_transform(self.model.predict(X))
+        dup = FeedbackType.DUPLICATE.value
+        truth = [c.human_feedback.value for c in labeled]
+        return HoldoutMetrics(
+            pairs=len(labeled),
+            correct=sum(p == t for p, t in zip(predicted, truth)),
+            false_duplicate=sum(p == dup and t != dup for p, t in zip(predicted, truth)),
+            false_different=sum(p != dup and t == dup for p, t in zip(predicted, truth)),
+        )
+
     def save_model(self, filepath: str):
         """บันทึกโมเดล"""
+        # เก็บแค่ scaler ไม่เก็บ FeatureExtractor ทั้งก้อน — ตอนโหลดสร้างจากโค้ดปัจจุบันใหม่
+        # เคยเก็บทั้งก้อนแล้วโค้ดเพิ่ม attribute ไฟล์เก่าจึงพังทุกครั้งที่ใช้ (2026-12-10)
         model_data = {
             'model': self.model,
-            'feature_extractor': self.feature_extractor,
+            'feature_version': FeatureExtractor.FEATURE_VERSION,
+            'scaler': self.feature_extractor.scaler,
+            'scaler_fitted': self.feature_extractor.is_fitted,
             'label_encoder': self.label_encoder,
             'model_type': self.model_type,
             'is_trained': self.is_trained,
@@ -381,8 +447,21 @@ class FeedbackLearningModel:
     def load_model(self, filepath: str):
         """โหลดโมเดล"""
         model_data = joblib.load(filepath)
+        version = model_data.get('feature_version')
+        if version != FeatureExtractor.FEATURE_VERSION:
+            self.is_trained = False
+            self.load_error = (
+                f"ไฟล์โมเดลเวอร์ชันฟีเจอร์ {version} ไม่ตรงกับโค้ด ({FeatureExtractor.FEATURE_VERSION}) ต้องเทรนใหม่"
+            )
+            logger.warning(f"ไม่โหลดโมเดล {filepath}: {self.load_error}")
+            return
         self.model = model_data['model']
-        self.feature_extractor = model_data['feature_extractor']
+        # คงคำพ้องที่ตั้งไว้ก่อนโหลด แล้วใส่ scaler ที่เทรนไว้
+        extractor = FeatureExtractor(canonicalizer=self.feature_extractor.canonicalizer)
+        extractor.scaler = model_data['scaler']
+        extractor.is_fitted = model_data['scaler_fitted']
+        self.feature_extractor = extractor
+        self.load_error = None
         self.label_encoder = model_data['label_encoder']
         self.model_type = model_data['model_type']
         self.is_trained = model_data['is_trained']
@@ -529,20 +608,43 @@ class ContinuousLearningSystem:
             }
         
         try:
-            # เทรนโมเดลใหม่
-            training_result = self.model.train_from_feedback(training_data)
-            
-            # บันทึกโมเดล
-            self.model.save_model(self.model_path)
-            
-            # บันทึกประวัติการเทรน
+            train = [c for c in training_data if not is_holdout_pair(c.product1, c.product2)]
+            holdout = [c for c in training_data if is_holdout_pair(c.product1, c.product2)]
+
+            # เทรนตัวใหม่แยกจากตัวที่ใช้อยู่ — ไม่ผ่านด่านต้องใช้ตัวเดิมต่อได้
+            candidate = FeedbackLearningModel(self.model.model_type)
+            candidate.feature_extractor.canonicalizer = self.model.feature_extractor.canonicalizer
+            training_result = candidate.train_from_feedback(train)
+
+            current_metrics = self.model.holdout_metrics(holdout) if self.model.is_trained else None
+            candidate_metrics = candidate.holdout_metrics(holdout)
+            holdout_report = {
+                'current': asdict(current_metrics) if current_metrics else None,
+                'candidate': asdict(candidate_metrics),
+            }
+            training_result['holdout'] = holdout_report
+
+            if not passes_gate(current_metrics, candidate_metrics):
+                logger.info(f"โมเดลใหม่ไม่ผ่านด่าน ใช้ตัวเดิมต่อ: {holdout_report}")
+                return {
+                    'status': 'kept_current',
+                    'message': 'โมเดลใหม่ทายว่าซ้ำผิดมากขึ้นหรือตอบถูกน้อยลงบนชุดทดสอบ จึงใช้โมเดลเดิมต่อ',
+                    'holdout': holdout_report,
+                }
+
+            if Path(self.model_path).exists():
+                shutil.copy2(self.model_path, f"{self.model_path}.bak")
+            candidate.save_model(self.model_path)
+            self.model = candidate
+
             self._save_training_history(training_result)
-            
+
             return {
                 'status': 'success',
-                'training_result': training_result
+                'training_result': training_result,
+                'holdout': holdout_report,
             }
-            
+
         except Exception as e:
             logger.error(f"การเทรนโมเดลล้มเหลว: {e}")
             return {

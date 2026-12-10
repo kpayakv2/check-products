@@ -26,7 +26,8 @@
     "embedding_model": "operational",
     "dedup_embedding_model": "operational",
     "taxonomy_service": "operational",
-    "category_classifier": "operational"
+    "category_classifier": "operational",
+    "ml_dedup_model": "operational"
   }
 }
 ```
@@ -275,7 +276,13 @@
 ดึงความแม่นยำ (Accuracy) และ Feature Importance ของโมเดล ML ล่าสุด
 
 #### `POST /api/v1/learn/retrain`
-ทริกเกอร์การเทรนโมเดล ML ใหม่จากข้อมูลรีวิวใน `similarity_matches`
+ทริกเกอร์การเทรนโมเดล ML ใหม่จากข้อมูลรีวิวใน `similarity_matches` (เฉพาะคู่ที่กฎตัวเลขตัดสินไม่ได้)
+- คู่ประมาณ 1 ใน 5 ถูกกันไว้เป็นชุดทดสอบตายตัว (`is_holdout_pair` ใช้ชื่อที่ล้างแล้วเป็นกุญแจ) และไม่ถูกใช้เทรน
+- โมเดลใหม่ใช้แทนตัวเดิมได้เมื่อบนชุดทดสอบ ทายว่า "ซ้ำ" ผิด (`false_duplicate`) ไม่มากขึ้น และตอบถูก (`correct`) ไม่น้อยลง ไฟล์เดิมถูกสำรองไว้ที่ `feedback_model.joblib.bak`
+- **200** `{ "status": "success", "data": { ...training_result, "holdout": { "current": {...} | null, "candidate": {...} } } }`
+- **200** `{ "status": "kept_current", "message": "...", "data": { "holdout": {...} } }` เทรนได้แต่ไม่ผ่านด่าน ยังใช้โมเดลเดิม
+- **400** ข้อมูลไม่พอ (น้อยกว่า 10 คู่)
+- ไฟล์โมเดลเก็บ `feature_version` ถ้าไม่ตรงกับ `FeatureExtractor.FEATURE_VERSION` จะไม่ถูกโหลด (`/learn/status` และ `/health` บอกเหตุผล) ต้องเทรนใหม่
 
 #### `GET /api/v1/learn/history`
 ดึงประวัติการเทรนโมเดลจากตาราง `ml_training_history`

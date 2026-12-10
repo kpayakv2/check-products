@@ -270,6 +270,12 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
         const errJson = await response.json().catch(() => null)
         throw new Error(errJson?.detail || `Error: ${response.status}`)
       }
+      const payload = await response.json()
+      // ไม่ผ่านด่านวัดผล = ยังใช้โมเดลเดิม ห้ามบอกว่าสอนสำเร็จ
+      if (payload.status === 'kept_current') {
+        toast(payload.message || 'โมเดลใหม่ยังไม่ดีกว่าเดิม จึงใช้โมเดลเดิมต่อ')
+        return
+      }
       toast.success('สอน AI สำเร็จ! โมเดลเรียนรู้การแยกแยะสินค้าซ้ำจากประวัติการรีวิวแล้ว')
     } catch (err) {
       toast.error('ไม่สามารถสอน AI ได้: ' + (err instanceof Error ? err.message : String(err)))
