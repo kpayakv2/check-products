@@ -16,7 +16,11 @@ const customJestConfig = {
   testPathIgnorePatterns: [
     '<rootDir>/.next/',
     '<rootDir>/node_modules/',
-    '<rootDir>/e2e/'
+    '<rootDir>/e2e/',
+    // ไฟล์ช่วยตั้งฐานข้อมูล ไม่ใช่เทสต์ แต่ testMatch จับทุกไฟล์ใต้ __tests__
+    '<rootDir>/__tests__/setup/',
+    // เทสต์ที่ต้องต่อ Supabase จริง — GitHub Actions ตั้ง CI=true และไม่มีฐานข้อมูลให้
+    ...(process.env.CI ? ['<rootDir>/__tests__/integration/'] : [])
   ],
   collectCoverageFrom: [
     'app/**/*.{js,jsx,ts,tsx}',

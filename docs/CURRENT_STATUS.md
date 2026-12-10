@@ -18,6 +18,13 @@
 
 ---
 
+## ✅ Session 11 ธ.ค. 2569 — CI บน GitHub (branch `ci-green`)
+
+- **ก่อนแก้:** CI ล้มทุก run บน `main` อย่างน้อยตั้งแต่ 8 พ.ย. ที่ขั้น `black --check .` (repo ไม่เคยจัดรูปแบบ + `test_ml.py` ที่ root อ่านไม่ออก) จึงไม่เคยถึงขั้นรันเทสต์ · แอปรายงาน "ไม่มี check" บน PR #28 ทั้งที่ล้ม · `package-lock.json` ไม่ตรง `package.json` (ขาด `openapi-typescript`) `npm ci` จึงล้มด้วย
+- **CI ใหม่ (`.github/workflows/ci.yml`):** Python 3.12 + torch CPU → `compileall` + `pytest tests/unit` · Node 24 → `npm ci` + `tsc --noEmit` + `jest --ci` (`CI=true` ข้าม `__tests__/integration/`) · ตัดขั้นจัดรูปแบบออก · ไม่รัน integration/Playwright เพราะไม่มี Supabase/FastAPI/`model_cache/`
+- **แก้ประกอบ:** ลบ `test_ml.py` · เทสต์แปลง path โมเดลใช้ `tests/fixtures` แทน `model_cache/` และข้ามเทสต์โหลดโมเดล fine-tune เมื่อไม่มีไฟล์ · `jest.config.js` ไม่นับ `__tests__/setup/` เป็นเทสต์ · ซิงก์ lock · เพิ่ม `scipy` ใน `requirements.txt` (ใช้ตรงใน `src/utils/error_bound.py`)
+- **จำลองบนสำเนาสะอาด (git worktree ไม่มี `.env.local`/`model_cache/`):** pytest unit 349 ผ่าน 1 ข้าม · `npm ci` ผ่าน · jest 377/377 (44 suites) · tsc ผ่าน — ยังไม่ได้รันบน GitHub จริง (Python 3.12 บน Linux ยังไม่ได้ยืนยัน)
+
 ## ✅ Session 10 ธ.ค. 2569 (รอบแปด) — วงเรียนรู้จัดหมวด: อนุมัติหมวดเองเมื่อพิสูจน์ได้ + เทรนใหม่จากคน (branch `category-learning-loop` ต่อจาก `ml-dedup-loop-phase1`)
 
 - **มติเจ้าของ:** อนุมัติหมวดเองที่ความมั่นใจ ≥ 0.7 · เทรนใหม่อัตโนมัติทุก 50 ตัวที่คนยืนยันหมวด

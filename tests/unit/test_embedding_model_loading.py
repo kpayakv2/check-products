@@ -17,6 +17,8 @@ from src.utils.legacy_dataset import LegacyProduct
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FINETUNED_MODEL_DIR = REPO_ROOT / "model_cache" / "minilm-thai-products-v1"
+# ไดเรกทอรีที่มีใน git เสมอ — ทดสอบการแปลง path สัมพัทธ์ได้โดยไม่ต้องมีไฟล์โมเดล (model_cache/ ไม่อยู่ใน git)
+RELATIVE_DIR = "tests/fixtures"
 
 
 def test_resolve_embedding_model_name_defaults_when_unset(monkeypatch):
@@ -29,9 +31,9 @@ def test_resolve_embedding_model_name_defaults_when_unset(monkeypatch):
 def test_resolve_embedding_model_name_resolves_relative_and_missing(monkeypatch, tmp_path):
     monkeypatch.setattr("dotenv.load_dotenv", lambda *args, **kwargs: False, raising=False)
 
-    monkeypatch.setenv("EMBEDDING_MODEL_PATH", "model_cache/minilm-thai-products-v1")
+    monkeypatch.setenv("EMBEDDING_MODEL_PATH", RELATIVE_DIR)
     resolved = dependencies.resolve_embedding_model_name()
-    assert Path(resolved).resolve() == FINETUNED_MODEL_DIR.resolve()
+    assert Path(resolved).resolve() == (REPO_ROOT / RELATIVE_DIR).resolve()
 
     missing_dir = tmp_path / "does_not_exist"
     monkeypatch.setenv("EMBEDDING_MODEL_PATH", str(missing_dir))
@@ -63,9 +65,9 @@ def test_resolve_dedup_embedding_model_name_defaults_and_resolves(monkeypatch, t
 
     assert dependencies.resolve_dedup_embedding_model_name() == dependencies.DEFAULT_DEDUP_EMBEDDING_MODEL
 
-    monkeypatch.setenv("DEDUP_EMBEDDING_MODEL_PATH", "model_cache/minilm-thai-products-v1")
+    monkeypatch.setenv("DEDUP_EMBEDDING_MODEL_PATH", RELATIVE_DIR)
     resolved = dependencies.resolve_dedup_embedding_model_name()
-    assert Path(resolved).resolve() == FINETUNED_MODEL_DIR.resolve()
+    assert Path(resolved).resolve() == (REPO_ROOT / RELATIVE_DIR).resolve()
 
     missing_dir = tmp_path / "missing_dedup_model"
     monkeypatch.setenv("DEDUP_EMBEDDING_MODEL_PATH", str(missing_dir))
@@ -97,8 +99,11 @@ def test_initialize_dedup_embedding_model_rejects_wrong_dim_and_reuses_same(monk
     assert dependencies.initialize_dedup_embedding_model() is shared_model
 
 
+@pytest.mark.skipif(
+    not FINETUNED_MODEL_DIR.is_dir(),
+    reason="ไม่มีโมเดล fine-tune ในเครื่องนี้ (model_cache/ ไม่อยู่ใน git เช่นบน CI)",
+)
 def test_local_finetuned_model_loads_offline_and_outputs_384_dim():
-    assert FINETUNED_MODEL_DIR.is_dir(), f"Missing fine-tuned model directory: {FINETUNED_MODEL_DIR}"
 
     model = SentenceTransformerModel(model_name=str(FINETUNED_MODEL_DIR), device="cpu")
     assert model.get_dimension() == 384
