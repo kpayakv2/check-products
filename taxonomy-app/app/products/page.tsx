@@ -185,7 +185,7 @@ export default function ProductsPage() {
         <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-50/30 rounded-full blur-[120px] -mr-64 -mt-64 pointer-events-none" />
         <Header title="คลังสินค้า" subtitle="Product Stock Browser" />
         
-        <main className="flex-1 overflow-x-hidden overflow-y-auto p-10 relative z-10">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-10 relative z-10">
           <div className="max-w-7xl mx-auto">
             {/* Header Area */}
             <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between mb-16 gap-8">

@@ -54,7 +54,7 @@ export default function DataQualityCenter() {
     <div className="flex h-screen bg-[#F8FAFC]">
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
+        <Header title="ศูนย์ตรวจสอบข้อมูล" />
         
         {/* Navigation Tabs Header */}
         <div className="bg-white border-b border-slate-200 px-8 py-4 z-10 relative shadow-sm">

@@ -43,10 +43,11 @@ export default function Header({ title = 'แดชบอร์ด', subtitle }:
 
   return (
     <header className="bg-white/70 backdrop-blur-lg border-b border-slate-200/50 sticky top-0 z-30">
-      <div className="px-8 py-5">
+      <div className="px-4 sm:px-6 lg:px-8 py-5">
         <div className="flex items-center justify-between">
           {/* Title Section */}
-          <div className="flex-1">
+          {/* pl-14: เว้นที่ให้ปุ่ม ☰ ของ Sidebar ที่ลอยอยู่มุมซ้ายบนบนจอเล็ก */}
+          <div className="flex-1 min-w-0 pl-14 lg:pl-0">
             <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight thai-text">
               {title}
             </h1>

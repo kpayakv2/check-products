@@ -241,7 +241,7 @@ export default function TaxonomyManager() {
         <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-50/40 rounded-full blur-[120px] -mr-64 -mt-64 pointer-events-none" />
         <div className="absolute bottom-10 left-10 w-[400px] h-[400px] bg-emerald-50/40 rounded-full blur-[120px] pointer-events-none" />
         
-        <Header />
+        <Header title="โครงสร้างหมวดหมู่" />
         
         {/* Taxonomy Tabs Header */}
         <div className="bg-white border-b border-slate-200 px-8 py-4 z-20 relative shadow-sm">
@@ -315,7 +315,7 @@ export default function TaxonomyManager() {
             id="taxonomy-panel-tree"
             aria-labelledby="taxonomy-tab-tree"
             tabIndex={0}
-            className="flex-1 overflow-x-hidden overflow-y-auto p-10 relative z-10 focus:outline-none"
+            className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-10 relative z-10 focus:outline-none"
           >
           <div className="max-w-7xl mx-auto">
             {/* Page Header Area */}

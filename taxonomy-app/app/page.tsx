@@ -177,7 +177,7 @@ export default function Dashboard() {
         
         <Header />
         
-        <main id="main-content" className="flex-1 overflow-x-hidden overflow-y-auto p-10 relative z-10" tabIndex={-1}>
+        <main id="main-content" className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-10 relative z-10" tabIndex={-1}>
           <div className="max-w-7xl mx-auto">
             {/* Hero Section */}
             <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between mb-16 gap-8">

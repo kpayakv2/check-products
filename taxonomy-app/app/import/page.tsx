@@ -29,7 +29,7 @@ export default function ImportPage() {
     <div className="flex h-screen bg-gray-50 font-sans">
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
+        <Header title="นำเข้าข้อมูล" />
         
         {activeTab === 'wizard' && (
           <div className="flex-1 overflow-hidden">
@@ -38,7 +38,7 @@ export default function ImportPage() {
         )}
 
         {activeTab === 'dashboard' && (
-        <main className="flex-1 overflow-x-hidden overflow-y-auto p-8 relative">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8 relative">
           {/* Decorative Background Elements */}
           <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-50/50 rounded-full blur-[120px] -mr-48 -mt-48 pointer-events-none" />
           <div className="absolute bottom-10 left-10 w-[300px] h-[300px] bg-emerald-50/50 rounded-full blur-[100px] pointer-events-none" />
