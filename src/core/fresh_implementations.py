@@ -77,15 +77,56 @@ class BasicTextProcessor(TextProcessor):
         return [self.process(text) for text in texts]
 
 
+_THAI_CHAR = r"฀-๿"
+
+# เครื่องหมายที่เป็นส่วนหนึ่งของตัวตนสินค้า — แทนด้วยตัวยึดที่ punct_pattern ไม่ลบ (`_` เป็น \w)
+# แล้วคืนค่าหลังลบเครื่องหมายอื่นไปแล้ว ลำดับใน tuple คือลำดับที่คืนค่า
+_IDENTITY_MARK_PLACEHOLDERS = (("_tms_", "x"), ("_sls_", "/"), ("_cln_", ":"), ("_tdt_", "."), ("_hyp_", "-"))
+
+
+def _protect_identity_marks(text: str) -> str:
+    """ใส่ตัวยึดแทนเครื่องหมายที่ต้องเก็บ ตามกฎที่ตกลงกับเจ้าของ 2026-12-10
+
+    เก็บ: `*` `×` `x` ระหว่างตัวเลข (รวมเป็น `x`) · `/` และ `:` ระหว่างตัวเลข · `.` หลังอักษรไทย
+    (`มล.` `น.ส.`) · `-` ภายในรหัส (`DS-15111`) · `"` (นิ้ว) โดยยุบ `""` เหลือ `"`
+    ทิ้ง: `"` ที่ครอบทั้งชื่อ — ที่เหลือ (`#` ` - ` `( )` `/` ระหว่างคำ `+ , & … !`) punct_pattern ลบให้เอง
+    """
+    s = text.strip().replace('""', '"')
+    if len(s) >= 2 and s[0] == '"' and s[-1] == '"':
+        s = s[1:-1].strip()
+    s = re.sub(r"(\d)\s*[*×xX]\s*(?=\d)", r"\1_tms_", s)
+    s = re.sub(r"(\d)/(?=\d)", r"\1_sls_", s)
+    s = re.sub(r"(\d):(?=\d)", r"\1_cln_", s)
+    s = re.sub(rf"([{_THAI_CHAR}])\.", r"\1_tdt_", s)
+    previous = None
+    while previous != s:  # วนซ้ำเพราะรหัสอย่าง `a-b-c` มีขีดติดกันหลายตัว
+        previous = s
+        s = re.sub(r"([A-Za-z0-9])-(?=[A-Za-z0-9])", r"\1_hyp_", s)
+    return s
+
+
+def _restore_identity_marks(text: str) -> str:
+    for placeholder, mark in _IDENTITY_MARK_PLACEHOLDERS:
+        text = text.replace(placeholder, mark)
+    return text
+
+
 class ThaiTextProcessor(BasicTextProcessor):
-    """Thai-specific text processing with advanced cleaning."""
-    
-    def __init__(self, 
+    """Thai-specific text processing with advanced cleaning.
+
+    `keep_identity_marks=True` keeps the size/ratio/code marks the owner agreed on (see
+    `_protect_identity_marks`). Off by default: keyword rules, synonyms and the training data
+    were all built with the default behaviour, so only the import wizard path turns it on —
+    use `create_import_name_cleaner()` rather than setting the flag by hand.
+    """
+
+    def __init__(self,
                  normalize_thai_chars: bool = True,
                  remove_tone_marks: bool = False,
                  standardize_spaces: bool = True,
                  normalize_numbers: bool = True,
                  remove_all_spaces: bool = False,
+                 keep_identity_marks: bool = False,
                  **kwargs):
         super().__init__(**kwargs)
         self.normalize_thai_chars = normalize_thai_chars
@@ -93,6 +134,7 @@ class ThaiTextProcessor(BasicTextProcessor):
         self.standardize_spaces = standardize_spaces
         self.normalize_numbers = normalize_numbers
         self.remove_all_spaces = remove_all_spaces
+        self.keep_identity_marks = keep_identity_marks
         
         # Thai character range
         self.thai_pattern = re.compile(r'[\u0e00-\u0e7f]+')
@@ -110,7 +152,7 @@ class ThaiTextProcessor(BasicTextProcessor):
             
         # 1. Unicode Normalization (DISABLED: NFKC breaks Thai SARA AM)
         # result = unicodedata.normalize('NFKC', text)
-        result = text
+        result = _protect_identity_marks(text) if self.keep_identity_marks else text
         
         # 2. Lowercase
         if self.lowercase:
@@ -158,8 +200,20 @@ class ThaiTextProcessor(BasicTextProcessor):
             result = re.sub(r'[\u00A0\u1680\u2000-\u200B\u202F\u205F\u3000]', ' ', result)
             # Remove multiple spaces into one
             result = self.whitespace_pattern.sub(' ', result)
-            
+
+        if self.keep_identity_marks:
+            result = _restore_identity_marks(result)
+
         return result.strip()
+
+
+def create_import_name_cleaner() -> ThaiTextProcessor:
+    """ตัวทำความสะอาดชื่อสินค้าของ import wizard — ตัวเดียวที่ทุกจุดในเส้นทางนำเข้าต้องใช้
+
+    `/api/v1/clean` (ขั้นทำความสะอาด) และ `/import-dedup` (ทั้งฝั่งชื่อนำเข้าและชื่อสตอก)
+    ต้องได้ผลตรงกัน ไม่งั้นการเทียบสองฝั่งจะเพี้ยน — สร้างจากที่นี่ที่เดียว
+    """
+    return ThaiTextProcessor(remove_all_spaces=False, keep_identity_marks=True)
 
 
 # =============================================================================

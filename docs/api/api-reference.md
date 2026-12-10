@@ -37,19 +37,22 @@
 - **Response (200 OK):** `{ "status": "success", "reloaded": { "taxonomy_loaded": true, "categories": 134, "l1_categories": 118, "synonyms_loaded": true, "synonym_mappings": 37, "keyword_rules_loaded": true, "keyword_rules": 143, "logreg_loaded": true, "logreg_classes": 115 }, "processing_time": 0.45 }`
 
 #### `POST /api/v1/clean`
-ทำความสะอาดและ Normalize ชื่อสินค้าภาษาไทย (ตัดโปรโมชั่น, แปลงเลขไทย, จัดการหน่วยวัด)
+ทำความสะอาดชื่อสินค้าสำหรับขั้นที่ 2 ของ Import Wizard ด้วย `create_import_name_cleaner()` (`src/core/fresh_implementations.py`) — ตัวเดียวกับที่ `/api/v1/match/import-dedup` ใช้ล้างทั้งสองฝั่ง
+- **กฎที่ตกลงกับเจ้าของ (2026-12-10):** เก็บ `*` `×` `x` ระหว่างตัวเลข (รวมเป็น `x`), ทศนิยม, `.` หลังอักษรไทย (`มล.` `น.ส.`), `/` และ `:` ระหว่างตัวเลข, `"` (นิ้ว, ยุบ `""` เป็น `"`), `-` ภายในรหัส (`DS-15111`) · ทิ้ง `#`, ` - ` ที่มีช่องว่าง, `( )`, `/` ระหว่างคำ, `+ , & … !`, `"` ที่ครอบทั้งชื่อ · แปลงเลขไทยและตัวพิมพ์เล็ก
+- ชื่อที่ล้างแล้วใช้เทียบหาของซ้ำและจัดหมวดเท่านั้น — ชื่อสินค้าที่บันทึก (`name_th`) คือข้อความเดิมในไฟล์ (ดู `/api/import/commit`)
 - **Request Body:**
 ```json
 {
-  "texts": ["มาม่า(หมู) 60กรัม", "ข้าวสาร ๕ กก"]
+  "texts": ["กระจกด้ามจับ 25*17CM #5114 IMM", "รถเก๋งบังคับวิทยุ 1:16 (MTY)", "ข้าวสาร ๕ กก"]
 }
 ```
 - **Response (200 OK):**
 ```json
 {
   "results": [
-    { "original": "มาม่า(หมู) 60กรัม", "cleaned": "มาม่า หมู 60 กรัม" },
-    { "original": "ข้าวสาร ๕ กก", "cleaned": "ข้าวสาร 5 กก." }
+    { "original": "กระจกด้ามจับ 25*17CM #5114 IMM", "cleaned": "กระจกด้ามจับ 25x17cm 5114 imm" },
+    { "original": "รถเก๋งบังคับวิทยุ 1:16 (MTY)", "cleaned": "รถเก๋งบังคับวิทยุ 1:16 mty" },
+    { "original": "ข้าวสาร ๕ กก", "cleaned": "ข้าวสาร 5 กก" }
   ],
   "processing_time": 0.005
 }
@@ -231,7 +234,7 @@
 
 #### `POST /api/v1/match/import-dedup`
 ตรวจจับความซ้ำซ้อนของสินค้านำเข้าเทียบกับฐานข้อมูลสินค้าจริง
-- ใช้โมเดลตรวจซ้ำเฉพาะทาง (`DEDUP_EMBEDDING_MODEL_PATH`, ค่าตั้งต้น `paraphrase-multilingual-MiniLM-L12-v2`) ผ่าน in-RAM cache และ `ThaiTextProcessor(remove_all_spaces=False)` ตรงกันทั้งฝั่งนำเข้าและฝั่งสตอก (ไม่ใช้อันเดียวกับ `products.embedding` ที่ใช้จัดหมวด)
+- ใช้โมเดลตรวจซ้ำเฉพาะทาง (`DEDUP_EMBEDDING_MODEL_PATH`, ค่าตั้งต้น `paraphrase-multilingual-MiniLM-L12-v2`) ผ่าน in-RAM cache และ `create_import_name_cleaner()` (ตัวเดียวกับ `/api/v1/clean`) ตรงกันทั้งฝั่งนำเข้าและฝั่งสตอก (ไม่ใช้อันเดียวกับ `products.embedding` ที่ใช้จัดหมวด) — กฎอ่านตัวเลข (`classify_pair`) ก็เทียบชื่อที่ล้างแล้วทั้งสองฝั่ง ส่วน `newProduct`/`oldProduct` ที่ส่งกลับเป็นชื่อตามที่ได้รับ/ตามสตอก
 - คัดผู้สมัครจาก **top-20** ที่คะแนน ≥ `threshold`: เลือกคู่ที่กฎตัวเลขยืนยันว่า `DUPLICATE` ก่อน, รองลงมาคือคู่ที่กฎเงียบ (`NEEDS_JUDGMENT`) และตกกลับเป็นอันดับ 1 (`DIFFERENT`) ต่อเมื่อทุกคู่ใน top-20 ติดกฎคนละสินค้า · คู่ที่คะแนน < `threshold` ไม่ถูกส่งกลับ (= ของใหม่)
 - **ML ไม่ทิ้งคู่เอง** (ตั๋ว 02 + ตั๋ว 06): ส่งกลับทุกคู่พร้อม `mlPrediction` และ `reason` ให้คนเห็น · frontend (`classifyDedupBucket`) ตัดสินด้วยคะแนน (≥0.95 + `duplicate` + ราคาไม่ต่าง → `duplicate`, ≥0.80 → `review`, ต่ำกว่านั้น → `new`; ถอดกิ่ง `mlPrediction === 'similar'` ที่ `< 0.80` แล้ว)
 - **Request Body:**
@@ -289,7 +292,7 @@
 | `/api/unlock` | POST | ปลดล็อก Session Cookie (30 วัน, `secure` เมื่ออยู่บน HTTPS) ด้วย `INTERNAL_API_SECRET` |
 | `/api/lock` | POST | ลบคุกกี้ Session เพื่อล็อกหน้าระบบ |
 | `/api/import/history` | GET | ดึงประวัติการนำเข้าไฟล์จากตาราง `imports` ผ่าน Service Role |
-| `/api/import/commit` | POST | บันทึกชุดสินค้านำเข้า (`name_th`, `sku`, `barcode`, `price`, `cost`, `unit_name`) เข้าสู่ `products`, `imports`, `similarity_matches` |
+| `/api/import/commit` | POST | บันทึกชุดสินค้านำเข้า (`name_th`, `sku`, `barcode`, `price`, `cost`, `unit_name`) เข้าสู่ `products`, `imports`, `similarity_matches` · `name_th` = ข้อความเดิมในไฟล์, `cleaned_name` เก็บที่ `metadata.clean_name` และใช้ทำ `embedding` เท่านั้น |
 | `/api/taxonomy` | POST | สร้างโหนดหมวดหมู่ใหม่ใน `taxonomy_nodes` |
 | `/api/taxonomy/[id]` | PUT, DELETE | แก้ไขหรือลบโหนดหมวดหมู่ |
 | `/api/synonyms` | POST | สร้างชุดคำพ้องเสียง/คำพ้องรูป (`synonym_lemmas`, `synonym_terms`) |

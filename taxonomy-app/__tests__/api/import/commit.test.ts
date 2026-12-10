@@ -249,6 +249,31 @@ describe('/api/import/commit — คู่ที่บันทึกลง simi
     expect(human.labelled_by).toBe('wizard_review')
   })
 
+  it('name_th คือชื่อเดิมในไฟล์ ชื่อที่ล้างแล้วอยู่ใน metadata.clean_name และใช้ทำ embedding', async () => {
+    const original = 'ถังปูน 15 สี (SP) #12'
+    const cleaned = 'ถังปูน 15 สี sp 12'
+    results['imports.select'] = { data: null, error: null }
+    results['imports.insert'] = { data: { id: 'batch-ใหม่' }, error: null }
+    results['products.insert'] = { data: [{ id: 'new-1', name_th: original, status: 'pending_review_category' }], error: null }
+
+    await POST(new NextRequest('http://127.0.0.1:3000/api/import/commit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'dedup',
+        wizard_run_id: RUN_ID,
+        items: [{ name_th: original, cleaned_name: cleaned, bucket: 'new', similarity: 0 }]
+      })
+    }))
+
+    const rows = calls.find((c) => c.table === 'products' && c.op === 'insert')?.payload as Array<Record<string, any>>
+    expect(rows[0].name_th).toBe(original)
+    expect(rows[0].metadata.clean_name).toBe(cleaned)
+    // embedding ของสินค้าอื่นในฐานข้อมูลทำจากชื่อที่ล้างแล้ว — ของใหม่ต้องทำแบบเดียวกัน
+    const embedCall = (global.fetch as jest.Mock).mock.calls.find(([url]) => String(url).includes('/api/embed/batch'))
+    expect(JSON.parse(embedCall[1].body).texts).toEqual([cleaned])
+  })
+
   it('บันทึก sku, barcode, price, cost, unit_name ลงตาราง products', async () => {
     await commitDuplicate({
       sku: 'SKU-001',

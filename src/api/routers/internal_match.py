@@ -5,7 +5,7 @@ import re
 import threading
 import time
 import numpy as np
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from src.api.models import (
     ScanInternalRequest, ScanInternalResponse, InternalDuplicatePair,
@@ -18,6 +18,7 @@ from src.api.dependencies import (
     initialize_dedup_embedding_model,
 )
 from src.services.human_feedback_system import ProductComparison, FeedbackType
+from src.core.fresh_implementations import create_import_name_cleaner
 from src.core.product_identity import PairVerdict, classify_pair
 
 # Global in-memory storage for asynchronous scan tasks
@@ -62,17 +63,22 @@ def is_pair_resolved(pair_key, reviewed_pairs, name_a: str, name_b: str) -> bool
     return classify_pair(name_a, name_b) is PairVerdict.DIFFERENT
 
 
-def annotate_identity(matches: List[ProductMatchResult]) -> List[ProductMatchResult]:
+def annotate_identity(
+    matches: List[ProductMatchResult],
+    clean: Callable[[str], str] = lambda name: name,
+) -> List[ProductMatchResult]:
     """ติดคำตัดสินของกฎอ่านตัวเลขให้ทุกคู่ที่จับคู่ได้ตอนนำเข้า
 
     wizard เคยตัดสินว่าสินค้านำเข้า "มีในสตอกแล้ว" (ทิ้งโดยไม่มีคนเห็น) จากคะแนนความคล้ายอย่างเดียว
     วัดกับไฟล์ทดสอบ 405 รายการแล้วทิ้งผิด 3 จาก 37 เช่น `กะละมัง 004 58` ถูกจับคู่กับ `004/53`
     ส่งคำตัดสินไปให้ frontend ใช้ ไม่ให้มีกฎซ้ำสองภาษา
+
+    `clean` ล้างทั้งสองฝั่งก่อนเทียบ — ชื่อที่แสดงในคู่ (newProduct/oldProduct) ไม่ถูกแก้
     """
     for match in matches:
         if getattr(match, "matched_by", "embedding") == "barcode_exact":
             continue
-        match.identityVerdict = classify_pair(match.newProduct, match.oldProduct).name.lower()
+        match.identityVerdict = classify_pair(clean(match.newProduct), clean(match.oldProduct)).name.lower()
     return matches
 
 
@@ -739,12 +745,12 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
             else:
                 remaining_indices.append(i)
 
-        # 3. Clean both stock names and remaining input names (remove_all_spaces=False)
+        # 3. Clean both stock names and remaining input names with the wizard's cleaner
+        # (the same one /api/v1/clean used, so already-cleaned input comes out unchanged)
+        # — embeddings and the numeric rule both see the two sides cleaned the same way
+        processor = create_import_name_cleaner()
         candidates: List[Tuple[int, int, float]] = []
         if remaining_indices:
-            from src.core.fresh_implementations import ThaiTextProcessor
-            processor = ThaiTextProcessor(remove_all_spaces=False)
-
             db_names = [p["name_th"] for p in db_products]
             cleaned_db_names = [processor.process(name) for name in db_names]
             cleaned_input_products = [processor.process(input_products[i]) for i in remaining_indices]
@@ -756,9 +762,9 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
                 similarity_matrix = np.dot(normalized_in, normalized_db.T)
                 for row_idx, orig_i in enumerate(remaining_indices):
                     picked = select_best_import_candidate(
-                        input_products[orig_i],
+                        cleaned_input_products[row_idx],
                         similarity_matrix[row_idx],
-                        db_names,
+                        cleaned_db_names,
                         request.threshold,
                     )
                     if picked is not None:
@@ -881,7 +887,7 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
             elif i in embedding_match_by_input:
                 matches.append(embedding_match_by_input[i])
 
-        return annotate_identity(matches)
+        return annotate_identity(matches, clean=processor.process)
 
     except HTTPException:
         raise

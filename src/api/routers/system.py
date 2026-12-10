@@ -12,7 +12,7 @@ from src.api.models import (
     CacheReloadResponse,
 )
 from src.api.dependencies import app_state, reload_classification_caches
-from src.core.fresh_implementations import ComponentFactory
+from src.core.fresh_implementations import create_import_name_cleaner
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["System"])
@@ -60,7 +60,8 @@ def clean_texts(request: CleanTextRequest):
     """
     try:
         start_time = time.time()
-        processor = ComponentFactory.create_text_processor("thai")
+        # ต้องเป็นตัวเดียวกับที่ /import-dedup ใช้ล้างทั้งสองฝั่ง — ดู create_import_name_cleaner
+        processor = create_import_name_cleaner()
         
         results = []
         for text in request.texts:

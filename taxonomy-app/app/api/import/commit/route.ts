@@ -148,7 +148,9 @@ async function commitDedup(body: z.infer<typeof DedupCommitSchema>) {
     .maybeSingle()
   if (priorBatch) return existingBatchResponse(priorBatch.id)
 
-  const embeddings = await embedAll(items.map((item) => item.name_th))
+  // name_th คือข้อความเดิมในไฟล์ (ชื่อที่คนเห็น) — embedding ทำจากชื่อที่ล้างแล้ว
+  // ให้เหมือนสินค้าตัวอื่นในฐานข้อมูล (scripts/reembed_all_products.py ล้างก่อน encode)
+  const embeddings = await embedAll(items.map((item) => item.cleaned_name || item.name_th))
   const embeddedCount = embeddings.filter(Boolean).length
 
   // ดึงชื่อสินค้าในสตอกที่จับคู่ได้ เพื่อให้หน้า Verify แสดงว่า "คล้ายกับตัวไหน"
@@ -206,7 +208,8 @@ async function commitDedup(body: z.infer<typeof DedupCommitSchema>) {
     // ไม่งั้นหน้าจะขึ้น "Match Score: NaN%" และช่องชื่อว่าง
     metadata: {
       source: 'import_wizard',
-      clean_name: item.cleaned_name ?? item.name_th,
+      // ชื่อที่ล้างแล้วอยู่ที่นี่ที่เดียว — ห้ามเอาไปเขียนทับ name_th
+      clean_name: item.cleaned_name || item.name_th,
       similarity_score: item.similarity,
       duplicate_of: item.matched_product_id ? matchedNames.get(item.matched_product_id) ?? null : null,
       dedup_bucket: item.bucket,

@@ -21,7 +21,7 @@ jest.mock('@/components/Import/StorageImport', () => () => null)
 const mockCleaned: WizardItem[] = [{ _cleaned_name: 'ปากกาลูกลื่น', price: 15 }]
 const defaultDeduped: WizardItem[] = [{ _cleaned_name: 'ปากกาลูกลื่น', price: 15, _bucket: 'new', _source: 'backend' }]
 let mockDeduped: WizardItem[] = defaultDeduped
-const mockCategorized: WizardItem[] = [{
+const defaultCategorized: WizardItem[] = [{
   _cleaned_name: 'ปากกาลูกลื่น',
   _bucket: 'new',
   _source: 'backend',
@@ -29,6 +29,7 @@ const mockCategorized: WizardItem[] = [{
   _suggested_category_id: '33333333-3333-3333-3333-333333333333',
   _confidence: 0.9
 }]
+let mockCategorized: WizardItem[] = defaultCategorized
 
 // แทนแต่ละขั้นด้วยปุ่มเดียวที่ยิง onComplete — เทสต์นี้สนใจการประสานงานของ WizardTab
 // ไม่ใช่ UI ภายในของแต่ละขั้น ซึ่งมีเทสต์ของตัวเองแยกอยู่แล้ว
@@ -99,6 +100,7 @@ describe('WizardTab — กันบันทึกซ้ำและราย�
   beforeEach(() => {
     jest.clearAllMocks()
     mockDeduped = defaultDeduped
+    mockCategorized = defaultCategorized
     mockCommit()
   })
 
@@ -209,6 +211,53 @@ describe('WizardTab — กันบันทึกซ้ำและราย�
       barcode: '8850001234567',
       unit_name: 'ด้าม'
     })
+  })
+
+  it('ชื่อที่บันทึกเป็นชื่อสินค้าคือข้อความเดิมในไฟล์ ชื่อที่ล้างแล้วส่งไปแยกต่างหาก', async () => {
+    // ไฟล์ทั่วไปไม่มีคอลัมน์ชื่อ name_th/name — เคยตกไปใช้ _cleaned_name เป็นชื่อสินค้า
+    // ชื่อในสตอกจึงกลายเป็น "25x17cm 5114 imm" แทนที่คนพิมพ์ไว้
+    const original = 'กระจกด้ามจับ 25*17CM #5114 IMM'
+    const cleaned = 'กระจกด้ามจับ 25x17cm 5114 imm'
+    mockDeduped = [{
+      'ชื่อสินค้า': original,
+      _original_name: original,
+      _cleaned_name: cleaned,
+      _bucket: 'new',
+      _source: 'backend'
+    }]
+
+    render(<WizardTab />)
+    await runToDedup()
+
+    const [dedupCall] = commitCalls()
+    expect(dedupCall.items[0].name_th).toBe(original)
+    expect(dedupCall.items[0].cleaned_name).toBe(cleaned)
+  })
+
+  it('ขั้นจัดหมวดยังจับคู่สินค้าที่บันทึกด้วยชื่อเดิมในไฟล์ได้', async () => {
+    const original = 'กระจกด้ามจับ 25*17CM #5114 IMM'
+    const cleaned = 'กระจกด้ามจับ 25x17cm 5114 imm'
+    mockDeduped = [{ _original_name: original, _cleaned_name: cleaned, _bucket: 'new', _source: 'backend' }]
+    mockCategorized = [{
+      _original_name: original,
+      _cleaned_name: cleaned,
+      _bucket: 'new',
+      _source: 'backend',
+      _suggested_category: 'ของใช้ในบ้าน',
+      _suggested_category_id: '33333333-3333-3333-3333-333333333333',
+      _confidence: 0.8
+    }]
+    mockCommit({ products: [{ id: '55555555-5555-5555-5555-555555555555', name_th: original, status: 'pending_review_category' }] })
+
+    render(<WizardTab />)
+    await runToDedup()
+    fireEvent.click(screen.getByText('stub-categorize'))
+
+    await waitFor(() => expect(commitCalls().filter((c) => c.action === 'categorize')).toHaveLength(1))
+    const [categorizeCall] = commitCalls().filter((c) => c.action === 'categorize')
+    expect(categorizeCall.assignments).toEqual([
+      expect.objectContaining({ product_id: '55555555-5555-5555-5555-555555555555' })
+    ])
   })
 
   it('เมื่อไม่มีสินค้าใหม่หลัง dedup สามารถกดดูสรุปผลการนำเข้าเพื่อไปยัง CompleteStep ได้', async () => {
