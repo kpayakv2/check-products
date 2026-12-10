@@ -279,6 +279,7 @@
 ทริกเกอร์การเทรนโมเดล ML ใหม่จากข้อมูลรีวิวใน `similarity_matches` (เฉพาะคู่ที่กฎตัวเลขตัดสินไม่ได้)
 - คู่ประมาณ 1 ใน 5 ถูกกันไว้เป็นชุดทดสอบตายตัว (`is_holdout_pair` ใช้ชื่อที่ล้างแล้วเป็นกุญแจ) และไม่ถูกใช้เทรน
 - โมเดลใหม่ใช้แทนตัวเดิมได้เมื่อบนชุดทดสอบ ทายว่า "ซ้ำ" ผิด (`false_duplicate`) ไม่มากขึ้น และตอบถูก (`correct`) ไม่น้อยลง ไฟล์เดิมถูกสำรองไว้ที่ `feedback_model.joblib.bak`
+- เซิร์ฟเวอร์เรียกเส้นทางเดียวกันเองทุก 10 นาทีเมื่อคนตรวจคู่ใหม่ครบ 20 คู่ (`retrain_if_due`, ตัวนับอยู่ที่ `feedback_model.joblib.state.json`) — ปุ่มกับรอบอัตโนมัติไม่เทรนพร้อมกัน
 - **200** `{ "status": "success", "data": { ...training_result, "holdout": { "current": {...} | null, "candidate": {...} } } }`
 - **200** `{ "status": "kept_current", "message": "...", "data": { "holdout": {...} } }` เทรนได้แต่ไม่ผ่านด่าน ยังใช้โมเดลเดิม
 - **400** ข้อมูลไม่พอ (น้อยกว่า 10 คู่)
@@ -298,7 +299,7 @@
 | `/api/unlock` | POST | ปลดล็อก Session Cookie (30 วัน, `secure` เมื่ออยู่บน HTTPS) ด้วย `INTERNAL_API_SECRET` |
 | `/api/lock` | POST | ลบคุกกี้ Session เพื่อล็อกหน้าระบบ |
 | `/api/import/history` | GET | ดึงประวัติการนำเข้าไฟล์จากตาราง `imports` ผ่าน Service Role |
-| `/api/import/commit` | POST | บันทึกชุดสินค้านำเข้า (`name_th`, `sku`, `barcode`, `price`, `cost`, `unit_name`) เข้าสู่ `products`, `imports`, `similarity_matches` · `name_th` = ข้อความเดิมในไฟล์, `cleaned_name` เก็บที่ `metadata.clean_name` และใช้ทำ `embedding` เท่านั้น |
+| `/api/import/commit` | POST | บันทึกชุดสินค้านำเข้า (`name_th`, `sku`, `barcode`, `price`, `cost`, `unit_name`) เข้าสู่ `products`, `imports`, `similarity_matches` · `name_th` = ข้อความเดิมในไฟล์, `cleaned_name` เก็บที่ `metadata.clean_name` และใช้ทำ `embedding` เท่านั้น · คู่ที่บันทึกลง `similarity_matches`: ของซ้ำทุกตัว (`reviewed` เฉพาะเมื่อ `reviewed_by_user`) และของใหม่ที่คนกดว่าไม่ซ้ำในขั้นรีวิว (`is_duplicate: false`, `reviewed: true`) — ของใหม่ที่เครื่องตัดสินเองไม่บันทึก |
 | `/api/taxonomy` | POST | สร้างโหนดหมวดหมู่ใหม่ใน `taxonomy_nodes` |
 | `/api/taxonomy/[id]` | PUT, DELETE | แก้ไขหรือลบโหนดหมวดหมู่ |
 | `/api/synonyms` | POST | สร้างชุดคำพ้องเสียง/คำพ้องรูป (`synonym_lemmas`, `synonym_terms`) |
@@ -306,7 +307,7 @@
 | `/api/keyword-rules/[id]` | DELETE | ลบกฎ Keyword Rule จากตาราง `keyword_rules` อย่างปลอดภัย |
 | `/api/similarity/resolve` | POST | จัดการคู่สินค้าซ้ำ (Action: `merge` หรือ `keep_both`) |
 | `/api/recheck` | GET, POST | ดึงคู่สินค้าสำหรับตรวจซ้ำ (Recheck) และบันทึกผลการยืนยัน |
-| `/api/verify` | POST | ยืนยันเดี่ยว (`keep`, `discard`, `confirm_category` พร้อมแก้ไข `price`/`unit_name`/`barcode` inline) หรืออนุมัติแบบกลุ่ม (`batch_confirm_category`) และส่งต่อการเรียนรู้ไปยัง FastAPI `/learn/verify` |
+| `/api/verify` | POST | ยืนยันเดี่ยว (`keep`, `discard`, `confirm_category` พร้อมแก้ไข `price`/`unit_name`/`barcode` inline) หรืออนุมัติแบบกลุ่ม (`batch_confirm_category`) และส่งต่อการเรียนรู้ไปยัง FastAPI `/learn/verify` · `keep`/`discard` บันทึกคู่ที่คนตัดสินลง `similarity_matches` (คู่กับ `metadata.matched_product_id`) ให้ ML ตรวจซ้ำเรียนรู้ และตอบ `data.feedback_recorded` (false เมื่อแถวไม่มีสินค้าที่ถูกจับคู่) · `discard` เปลี่ยนสถานะเป็น `rejected` แทนการลบแถว เพราะลบแล้วคู่จะหายตาม FK |
 | `/api/pos-export` | GET, POST | พรีวิว (GET) และ export (POST) สินค้าใหม่ที่ยืนยันหมวดแล้วและมีราคา เป็นไฟล์ POS |
 | `/api/settings` | GET, POST | อ่านและบันทึกการตั้งค่าระบบลงในตาราง `system_settings` |
 

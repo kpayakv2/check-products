@@ -6,6 +6,7 @@ Phase 5: FastAPI Backend for Product Similarity API
 Production-ready REST API with real-time capabilities.
 """
 
+import asyncio
 import os
 import sys
 
@@ -34,7 +35,11 @@ load_dotenv(dotenv_path=str(env_path))
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api.dependencies import initialize_embedding_model, initialize_dedup_embedding_model
+from src.api.dependencies import (
+    get_ml_learning_system,
+    initialize_dedup_embedding_model,
+    initialize_embedding_model,
+)
 from src.api.routers import embed, system, learn, internal_match, classify, import_parse
 
 
@@ -74,6 +79,23 @@ async def startup_event():
     # Create necessary directories
     os.makedirs(BASE_DIR / "results", exist_ok=True)
     os.makedirs(BASE_DIR / "uploads", exist_ok=True)
+
+    asyncio.create_task(_auto_retrain_loop())
+
+
+AUTO_RETRAIN_CHECK_SECONDS = 600
+
+
+async def _auto_retrain_loop():
+    """ทุก 10 นาที: เทรน ML ตรวจซ้ำใหม่ถ้าคนตรวจคู่ใหม่ครบ (ดู retrain_if_due) — งานหนักรันนอก event loop"""
+    while True:
+        await asyncio.sleep(AUTO_RETRAIN_CHECK_SECONDS)
+        try:
+            ml_system = get_ml_learning_system()
+            if ml_system is not None:
+                await asyncio.to_thread(ml_system.retrain_if_due)
+        except Exception:
+            logger.exception("เช็กเทรน ML ตรวจซ้ำอัตโนมัติไม่สำเร็จ จะลองใหม่รอบหน้า")
 
 
 @app.get("/")

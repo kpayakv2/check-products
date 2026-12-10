@@ -22,6 +22,7 @@ import hashlib
 import joblib
 import json
 import shutil
+import threading
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import List, Dict, Any, Tuple, Optional
@@ -187,6 +188,8 @@ class FeatureExtractor:
 
 _HOLDOUT_KEY_CLEANER = create_standard_name_cleaner()
 HOLDOUT_ONE_IN = 5
+# เทรนใหม่อัตโนมัติเมื่อคนตรวจคู่ใหม่ครบเท่านี้ (มติเจ้าของ 2026-12-10)
+AUTO_RETRAIN_EVERY = 20
 
 
 def is_holdout_pair(name1: str, name2: str) -> bool:
@@ -484,6 +487,8 @@ class ContinuousLearningSystem:
         self.model_path = model_path
         self.model = FeedbackLearningModel()
         self.embedding_model = embedding_model
+        # ปุ่มเทรนกับการเทรนอัตโนมัติเขียนไฟล์โมเดลไฟล์เดียวกัน ห้ามทำพร้อมกัน
+        self._retrain_lock = threading.Lock()
         self.cosine_text_processor = create_standard_name_cleaner()
         
         # โหลดคำพ้องที่ verified แล้วเข้า FeatureExtractor (ไม่กระทบโมเดลเก่าถ้าไม่มีตาราง/ม็อก)
@@ -596,8 +601,60 @@ class ContinuousLearningSystem:
 
         return comparisons
     
+    @property
+    def _retrain_state_path(self) -> Path:
+        return Path(f"{self.model_path}.state.json")
+
+    def _read_retrain_state(self) -> Optional[int]:
+        """จำนวนคู่ที่คนตรวจแล้ว ณ รอบเทรนอัตโนมัติล่าสุด — None ถ้ายังไม่เคยนับ"""
+        try:
+            return int(json.loads(self._retrain_state_path.read_text(encoding="utf-8"))["reviewed_count"])
+        except (FileNotFoundError, KeyError, ValueError, json.JSONDecodeError):
+            return None
+
+    def _write_retrain_state(self, reviewed_count: int) -> None:
+        self._retrain_state_path.write_text(
+            json.dumps({"reviewed_count": reviewed_count, "checked_at": datetime.now().isoformat()}),
+            encoding="utf-8",
+        )
+
+    def count_reviewed_pairs(self) -> int:
+        """จำนวนคู่ใน similarity_matches ที่คนตัดสินแล้ว"""
+        res = (
+            self.supabase.table("similarity_matches")
+            .select("id", count="exact")
+            .eq("reviewed", True)
+            .limit(1)
+            .execute()
+        )
+        return int(res.count or 0)
+
+    def retrain_if_due(self, every: int = AUTO_RETRAIN_EVERY) -> Optional[Dict[str, Any]]:
+        """เทรนใหม่เมื่อคนตรวจคู่ใหม่ครบ `every` คู่นับจากรอบก่อน คืน None ถ้ายังไม่ถึงเวลา
+
+        ผลไม่ผ่านด่านหรือข้อมูลไม่พอก็เลื่อนตัวนับ ไม่งั้นจะเทรนซ้ำทุกครั้งที่เช็ก
+        error เท่านั้นที่ไม่เลื่อน เพื่อให้รอบถัดไปลองใหม่
+        """
+        reviewed = self.count_reviewed_pairs()
+        last = self._read_retrain_state()
+        if last is None and self.model.is_trained:
+            self._write_retrain_state(reviewed)
+            return None
+        if last is not None and reviewed - last < every:
+            return None
+
+        result = self.retrain_model()
+        if result.get("status") != "error":
+            self._write_retrain_state(reviewed)
+        logger.info(f"เทรน ML ตรวจซ้ำอัตโนมัติ (คู่ที่ตรวจแล้ว {reviewed}): {result.get('status')}")
+        return result
+
     def retrain_model(self, min_new_feedback: int = 5) -> Dict[str, Any]:
         """เทรนโมเดลใหม่เมื่อมี feedback เพิ่ม"""
+        with self._retrain_lock:
+            return self._retrain_model_locked()
+
+    def _retrain_model_locked(self) -> Dict[str, Any]:
         # ดึงข้อมูล feedback ทั้งหมด
         training_data = self._fetch_training_data()
         

@@ -18,6 +18,15 @@
 
 ---
 
+## ✅ Session 10 ธ.ค. 2569 (รอบห้า) — ปิดช่องที่คำตัดสินของคนไม่ถึง ML ตรวจซ้ำ + เทรนใหม่อัตโนมัติ (branch `ml-dedup-loop-phase1`)
+
+- **wizard:** คนกด "ไม่ซ้ำ" ในขั้นรีวิว → บันทึกคู่ลง `similarity_matches` (`is_duplicate: false`, `reviewed: true`, `labelled_by: wizard_review`) · เดิมบันทึกเฉพาะของซ้ำ คำตัดสิน "ไม่ซ้ำ" หายหมด · ของใหม่ที่เครื่องตัดสินเองยังไม่บันทึก (ไม่มีคนยืนยัน)
+- **หน้า Verify (ด่านตรวจของซ้ำ):** `keep`/`discard` บันทึกคู่กับ `metadata.matched_product_id` ลง `similarity_matches` แทน `human_feedback` ที่ตัวเทรนไม่เคยอ่าน (ตอนนี้ตารางนั้นไม่มีใครเขียนแล้ว) · `discard` เปลี่ยนเป็นสถานะ `rejected` แทนการลบแถว เพราะ FK `ON DELETE CASCADE` จะลบคู่ทิ้งไปด้วย · ตอบ `feedback_recorded`
+- **เทรนอัตโนมัติ:** FastAPI เช็กทุก 10 นาที (`_auto_retrain_loop` ใน `api_server.py`) เทรนเมื่อคู่ที่คนตรวจเพิ่มครบ 20 (`retrain_if_due`) ผ่านด่านเดิมของรอบสี่ ตัวนับอยู่ที่ `model_cache/feedback_model.joblib.state.json` · ไม่ผ่านด่านก็เลื่อนตัวนับ error ไม่เลื่อน · ล็อกกันปุ่มกับรอบอัตโนมัติเทรนพร้อมกัน · วัดกับ DB จริง: คู่ที่คนตรวจแล้ว 529 รอบแรกแค่จดตัวเลข (โมเดลใช้งานได้อยู่)
+- `tests/unit/test_reviewed_means_human.py` เพิ่ม `verify/route.ts` เป็นจุดที่คนตัดสินจริง
+- เทสต์: pytest 355 ผ่าน 1 ข้าม · jest 364/364 (4 suite integration ล้มตามที่รู้กัน) · `tsc` ผ่าน · insert คู่รูปแบบใหม่กับ DB จริงใน transaction แล้ว rollback ผ่าน
+- **ยังไม่ได้ทดสอบผ่าน UI จริง** (ต้องเปิด Next.js + unlock) — route ทดสอบด้วย jest แบบ mock DB
+
 ## ✅ Session 10 ธ.ค. 2569 (รอบสี่) — ซ่อมโมเดล ML ตรวจซ้ำที่พังเงียบ + ด่านวัดผลก่อนใช้โมเดลใหม่ (branch `ml-dedup-loop-phase1`)
 
 - **ตรวจทั้งเส้นนำเข้า:** สคริปต์ `.scratch/import-pipeline-audit/measure_mismatches.py` วัดจุดที่สองฝั่งไม่ตรงกัน 11 จุด ผลอยู่ใน `results.json` ข้างกัน
