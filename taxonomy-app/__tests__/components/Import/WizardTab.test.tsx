@@ -260,6 +260,34 @@ describe('WizardTab — กันบันทึกซ้ำและราย�
     ])
   })
 
+  it('ส่ง auto_approved เฉพาะตัวที่เครื่องอนุมัติเองและคนไม่ได้กดปฏิเสธ', async () => {
+    const base = { _bucket: 'new' as const, _source: 'backend' as const, _suggested_category: 'เครื่องเขียน', _confidence: 0.9 }
+    const categoryId = '33333333-3333-3333-3333-333333333333'
+    mockDeduped = [
+      { ...base, _original_name: 'ปากกา' },
+      { ...base, _original_name: 'ดินสอ' },
+      { ...base, _original_name: 'ยางลบ' },
+    ]
+    mockCategorized = [
+      { ...base, _original_name: 'ปากกา', _suggested_category_id: categoryId, _category_auto_approved: true, _status: 'approve' },
+      { ...base, _original_name: 'ดินสอ', _suggested_category_id: categoryId, _category_auto_approved: true, _status: 'reject' },
+      { ...base, _original_name: 'ยางลบ', _suggested_category_id: categoryId, _status: 'approve' },
+    ]
+    mockCommit({ products: [
+      { id: '55555555-5555-5555-5555-555555555551', name_th: 'ปากกา', status: 'pending_review_category' },
+      { id: '55555555-5555-5555-5555-555555555552', name_th: 'ดินสอ', status: 'pending_review_category' },
+      { id: '55555555-5555-5555-5555-555555555553', name_th: 'ยางลบ', status: 'pending_review_category' },
+    ] })
+
+    render(<WizardTab />)
+    await runToDedup()
+    fireEvent.click(screen.getByText('stub-categorize'))
+
+    await waitFor(() => expect(commitCalls().filter((c) => c.action === 'categorize')).toHaveLength(1))
+    const [categorizeCall] = commitCalls().filter((c) => c.action === 'categorize')
+    expect(categorizeCall.assignments.map((a: { auto_approved: boolean }) => a.auto_approved)).toEqual([true, false, false])
+  })
+
   it('เมื่อไม่มีสินค้าใหม่หลัง dedup สามารถกดดูสรุปผลการนำเข้าเพื่อไปยัง CompleteStep ได้', async () => {
     mockDeduped = [{
       _cleaned_name: 'ปากกาลูกลื่น',

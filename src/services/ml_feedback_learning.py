@@ -12,7 +12,6 @@ Features:
 """
 
 import numpy as np
-from scipy.stats import beta
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
@@ -34,6 +33,7 @@ from src.services.human_feedback_system import (
     ProductComparison, FeedbackType
 )
 from src.core.fresh_implementations import create_standard_name_cleaner, tokenize_thai
+from src.utils.error_bound import upper_error_bound
 from src.core.product_identity import PairVerdict, classify_pair
 from supabase import Client
 
@@ -265,7 +265,7 @@ def measure_auto_new(
     ]
     pairs = len(picked)
     wrong = sum(t == FeedbackType.DUPLICATE.value for t in picked)
-    upper = float(beta.ppf(0.95, wrong + 1, pairs - wrong)) if pairs > wrong else 1.0
+    upper = upper_error_bound(wrong, pairs)
     return AutoNewPolicy(
         min_proba=AUTO_NEW_MIN_PROBA,
         pairs=pairs,

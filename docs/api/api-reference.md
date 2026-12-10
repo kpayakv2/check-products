@@ -133,9 +133,11 @@
       "matched_keyword": "กาแฟ"
     }
   ],
+  "auto_approve": true,
   "processing_time": 0.042
 }
 ```
+- `auto_approve`: `true` เมื่อโมเดลได้สิทธิ์อนุมัติหมวดเอง (`metadata.auto_approve.enabled` วัดตอน retrain) และ `confidence` ≥ `min_confidence` (0.7) — เฉพาะ `method: hybrid` ซึ่งเป็นสเกลที่วัดไว้ · `/api/classify/batch` คืนค่าเดียวกันในแต่ละผล
 
 #### `POST /api/classify/batch`
 จำแนกหมวดหมู่สินค้าเป็นชุด
@@ -149,9 +151,12 @@
 ```
 
 #### `POST /api/classify/retrain`
-ฝึกโมเดล `CategoryClassifier` (`LogisticRegression`, 384-dim) ใหม่ลง `model_cache/category_logreg.joblib` และสลับใช้งานในหน่วยความจำทันที (กันข้อมูล `test` split ออกเสมอแม้เปิด `include_approved_db`)
-- **Request Body:** `{ "include_approved_db": false }`
-- **Response (200 OK):** `{ "status": "success", "message": "Category classifier retrained successfully", "metadata": { "n_samples": 2508, "n_classes": 115, ... }, "processing_time": 12.4 }`
+ฝึก `CategoryClassifier` (`LogisticRegression`, 384-dim) ใหม่จาก legacy `train` split + สินค้านำเข้าที่คนยืนยันหมวด (`human_confirmed_rows`: `approved`, ไม่ใช่ `legacy_labelled`, ไม่ใช่ `category_decided_by: ml_auto`, กรองตัวที่ชนกับ `test` split ออก) — ไม่มี request body
+- **ด่าน:** จัดหมวด legacy `test` split (595) ผ่านเส้นทาง hybrid จริงทั้งโมเดลเดิมและโมเดลใหม่ · ใช้ตัวใหม่เมื่อ top-1 ไม่ลดลง (กฎข้อ 6) ไฟล์เดิมสำรองที่ `category_logreg.joblib.bak` · ไม่งั้น `kept_current`
+- **สิทธิ์อนุมัติเอง (`auto_approve`):** วัดจากโมเดลที่ใช้อยู่หลังรอบนั้น — รายการที่มั่นใจ ≥ 0.7, `enabled` เมื่อขอบบน 95% (Clopper–Pearson) ของอัตราผิด ≤ 5% · เก็บใน `metadata` ของไฟล์โมเดล (ไม่มี = ปิด)
+- เซิร์ฟเวอร์เรียกเส้นทางเดียวกันเองทุก 10 นาทีเมื่อคนยืนยันหมวดครบ 50 ตัวตั้งแต่รอบก่อน (`retrain_category_if_due`, ตัวนับที่ `category_logreg.joblib.state.json`) — ยังไม่มีปุ่มในหน้าเว็บ เรียกด้วยมือ (curl) ได้ และการเรียกมือกับรอบอัตโนมัติไม่เทรนพร้อมกัน
+- **200** `{ "status": "success" | "kept_current", "message": "...", "training": { "n_samples": 2508, "human_confirmed_added": 0, ... }, "test_split": { "current": { "top1_correct": 531, "total": 595 }, "candidate": {...} }, "auto_approve": { "min_confidence": 0.7, "items": 489, "wrong": 9, "upper_bound": 0.0319, "enabled": true }, "processing_time": 109.1 }`
+- **503** ไม่มี Supabase · `scripts/train_category_classifier.py` เขียนทับไฟล์ตรงๆ ไม่ผ่านด่านและไม่วัดสิทธิ์ (โมเดลจากสคริปต์จึงอนุมัติเองไม่ได้จนกว่าจะ retrain)
 
 ---
 
@@ -303,7 +308,7 @@
 | `/api/unlock` | POST | ปลดล็อก Session Cookie (30 วัน, `secure` เมื่ออยู่บน HTTPS) ด้วย `INTERNAL_API_SECRET` |
 | `/api/lock` | POST | ลบคุกกี้ Session เพื่อล็อกหน้าระบบ |
 | `/api/import/history` | GET | ดึงประวัติการนำเข้าไฟล์จากตาราง `imports` ผ่าน Service Role |
-| `/api/import/commit` | POST | บันทึกชุดสินค้านำเข้า (`name_th`, `sku`, `barcode`, `price`, `cost`, `unit_name`) เข้าสู่ `products`, `imports`, `similarity_matches` · `name_th` = ข้อความเดิมในไฟล์, `cleaned_name` เก็บที่ `metadata.clean_name` และใช้ทำ `embedding` เท่านั้น · คู่ที่บันทึกลง `similarity_matches`: ของซ้ำทุกตัว (`reviewed` เฉพาะเมื่อ `reviewed_by_user`) และของใหม่ที่คนกดว่าไม่ซ้ำในขั้นรีวิว (`is_duplicate: false`, `reviewed: true`) — ของใหม่ที่ ML ตัดสินเอง (`ml_auto_new`) บันทึกคู่ `match_type: import_ml_new`, `reviewed: false`, `labelled_by: ml_auto` และ `metadata.dedup_decided_by: ml_auto` ที่สินค้า (ตามรอยได้ ไม่สอน ML) — ของใหม่ที่เครื่องตัดสินด้วยคะแนนไม่บันทึก |
+| `/api/import/commit` | POST | บันทึกชุดสินค้านำเข้า (`name_th`, `sku`, `barcode`, `price`, `cost`, `unit_name`) เข้าสู่ `products`, `imports`, `similarity_matches` · `name_th` = ข้อความเดิมในไฟล์, `cleaned_name` เก็บที่ `metadata.clean_name` และใช้ทำ `embedding` เท่านั้น · คู่ที่บันทึกลง `similarity_matches`: ของซ้ำทุกตัว (`reviewed` เฉพาะเมื่อ `reviewed_by_user`) และของใหม่ที่คนกดว่าไม่ซ้ำในขั้นรีวิว (`is_duplicate: false`, `reviewed: true`) — ของใหม่ที่ ML ตัดสินเอง (`ml_auto_new`) บันทึกคู่ `match_type: import_ml_new`, `reviewed: false`, `labelled_by: ml_auto` และ `metadata.dedup_decided_by: ml_auto` ที่สินค้า (ตามรอยได้ ไม่สอน ML) — ของใหม่ที่เครื่องตัดสินด้วยคะแนนไม่บันทึก · `action: categorize` เติมหมวด และเมื่อ `assignments[].auto_approved` กับสินค้าที่ยัง `pending_review_category` → `status: approved` + `metadata.category_decided_by: ml_auto` (ไม่ประทับ `reviewed_at`, ไม่ถูกนำไปเทรน) · ตอบ `{ success, updated, auto_approved, suggestions }` นับเฉพาะแถวที่ถูกแก้จริง |
 | `/api/taxonomy` | POST | สร้างโหนดหมวดหมู่ใหม่ใน `taxonomy_nodes` |
 | `/api/taxonomy/[id]` | PUT, DELETE | แก้ไขหรือลบโหนดหมวดหมู่ |
 | `/api/synonyms` | POST | สร้างชุดคำพ้องเสียง/คำพ้องรูป (`synonym_lemmas`, `synonym_terms`) |

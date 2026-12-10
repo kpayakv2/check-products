@@ -2,8 +2,10 @@
 """ฝึกและบันทึกโมเดล Logistic Regression (384-dim) สำหรับจัดหมวดหมู่สินค้า.
 
 ค่าเริ่มต้นใช้ข้อมูล `train` split จาก `src/utils/legacy_dataset.py` (กัน test 595 รายการไว้เสมอ)
-และสามารถเปิด `--include-approved-db` เพื่อดึงสินค้าที่ `status='approved'` จาก Supabase มาเสริม
-โดยกรอง SKU/ชื่อที่ซ้ำกับ `test` split ออกอัตโนมัติ (Zero Test-Set Leakage)
+รวมกับสินค้านำเข้าที่คนยืนยันหมวดแล้ว (`human_confirmed_rows`) โดยกรอง SKU/ชื่อที่ซ้ำกับ `test` split ออก
+
+สคริปต์นี้เขียนทับไฟล์โมเดลตรงๆ ไม่ผ่านด่าน — งานประจำให้ใช้ `POST /api/classify/retrain`
+ซึ่งเทียบ top-1 บน test split ก่อนเปลี่ยนโมเดล และวัดสิทธิ์อนุมัติหมวดเอง (`auto_approve`)
 """
 from __future__ import annotations
 
@@ -23,7 +25,7 @@ import requests  # noqa: E402
 from supabase import create_client  # noqa: E402
 
 from src.api.dependencies import initialize_embedding_model  # noqa: E402
-from src.services.category_trainer import train_and_save_category_classifier  # noqa: E402
+from src.services.category_trainer import train_category_classifier  # noqa: E402
 
 load_dotenv(BASE_DIR / "taxonomy-app" / ".env.local")
 
@@ -35,11 +37,6 @@ def main() -> int:
         choices=["train", "all"],
         default="train",
         help="แหล่งข้อมูล legacy: 'train' (ค่าเริ่มต้น, กัน test set) หรือ 'all'",
-    )
-    parser.add_argument(
-        "--include-approved-db",
-        action="store_true",
-        help="รวมสินค้า status='approved' จาก Supabase (กรอง test split ออกอัตโนมัติ)",
     )
     parser.add_argument(
         "--output",
@@ -65,18 +62,17 @@ def main() -> int:
     supabase = create_client(url, key)
     embedding_model = initialize_embedding_model()
 
-    print(f"🎓 กำลังเทรน CategoryClassifier (source={args.source}, include_approved_db={args.include_approved_db})...")
-    _, meta = train_and_save_category_classifier(
+    print(f"🎓 กำลังเทรน CategoryClassifier (source={args.source})...")
+    classifier, meta = train_category_classifier(
         supabase_client=supabase,
         embedding_model=embedding_model,
         source=args.source,
-        include_approved_db=args.include_approved_db,
-        output_path=args.output,
     )
+    saved = classifier.save(args.output)
     print(f"✅ เทรนสำเร็จ: {meta['n_samples']} samples, {meta['n_classes']} classes, "
-          f"legacy={meta['legacy_count']}, db_added={meta['approved_db_added']}, "
-          f"db_excluded_leak={meta['approved_db_excluded_test_leak']}")
-    print(f"💾 บันทึกที่ {meta['model_path']} ({meta['size_kb']} KB)")
+          f"legacy={meta['legacy_count']}, human_confirmed={meta['human_confirmed_added']}, "
+          f"excluded_leak={meta['human_confirmed_excluded_test_leak']}")
+    print(f"💾 บันทึกที่ {saved} ({round(saved.stat().st_size / 1024.0, 1)} KB)")
 
     if args.reload_api:
         api_base = os.environ.get("FASTAPI_URL", "http://127.0.0.1:8000")

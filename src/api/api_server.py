@@ -41,6 +41,7 @@ from src.api.dependencies import (
     initialize_embedding_model,
 )
 from src.api.routers import embed, system, learn, internal_match, classify, import_parse
+from src.api.routers.classify import retrain_category_if_due
 
 
 # =============================================================================
@@ -87,7 +88,8 @@ AUTO_RETRAIN_CHECK_SECONDS = 600
 
 
 async def _auto_retrain_loop():
-    """ทุก 10 นาที: เทรน ML ตรวจซ้ำใหม่ถ้าคนตรวจคู่ใหม่ครบ (ดู retrain_if_due) — งานหนักรันนอก event loop"""
+    """ทุก 10 นาที: เทรนใหม่เมื่อคนตัดสินครบ — ตรวจซ้ำทุก 20 คู่ (retrain_if_due), จัดหมวดทุก 50 ตัว
+    (retrain_category_if_due) · งานหนักรันนอก event loop"""
     while True:
         await asyncio.sleep(AUTO_RETRAIN_CHECK_SECONDS)
         try:
@@ -96,6 +98,10 @@ async def _auto_retrain_loop():
                 await asyncio.to_thread(ml_system.retrain_if_due)
         except Exception:
             logger.exception("เช็กเทรน ML ตรวจซ้ำอัตโนมัติไม่สำเร็จ จะลองใหม่รอบหน้า")
+        try:
+            await asyncio.to_thread(retrain_category_if_due)
+        except Exception:
+            logger.exception("เช็กเทรนตัวจัดหมวดอัตโนมัติไม่สำเร็จ จะลองใหม่รอบหน้า")
 
 
 @app.get("/")

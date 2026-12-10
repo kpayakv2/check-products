@@ -273,19 +273,17 @@ class CacheReloadResponse(BaseModel):
     processing_time: float
 
 
-class CategoryRetrainRequest(BaseModel):
-    """Request to retrain the 384-dim CategoryClassifier head."""
-    include_approved_db: bool = Field(
-        False,
-        description="Include approved Supabase products (excluding legacy test split to avoid leakage)",
-    )
-
-
 class CategoryRetrainResponse(BaseModel):
-    """Response from retraining CategoryClassifier."""
-    status: str
+    """Response from retraining CategoryClassifier.
+
+    `kept_current`: the candidate answered fewer legacy test-split items right, so the live model stays.
+    `auto_approve` is the measured right to approve categories without a person (see category_learning).
+    """
+    status: Literal["success", "kept_current"]
     message: str
-    metadata: Dict[str, Any]
+    training: Dict[str, Any]
+    test_split: Dict[str, Optional[Dict[str, int]]]
+    auto_approve: Dict[str, Any]
     processing_time: float
 
 

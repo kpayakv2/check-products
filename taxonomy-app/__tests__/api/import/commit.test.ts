@@ -326,3 +326,63 @@ describe('/api/import/commit — คู่ที่บันทึกลง simi
     })
   })
 })
+
+describe('/api/import/commit — หมวดที่เครื่องอนุมัติเอง (มติเจ้าของ 2026-12-10)', () => {
+  const PRODUCT = '66666666-6666-4666-8666-666666666666'
+  const CATEGORY = '77777777-7777-4777-8777-777777777777'
+  const BATCH = '88888888-8888-4888-8888-888888888888'
+
+  beforeEach(() => {
+    calls.length = 0
+    results = {}
+  })
+
+  const categorize = (autoApproved: boolean, status = 'pending_review_category', updatedRows = [{ id: PRODUCT }]) => {
+    results['products.select'] = { data: { metadata: { source: 'import_wizard' }, status }, error: null }
+    results['products.update'] = { data: updatedRows, error: null }
+    return POST(new NextRequest('http://127.0.0.1:3000/api/import/commit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'categorize',
+        wizard_run_id: RUN_ID,
+        import_batch_id: BATCH,
+        assignments: [{ product_id: PRODUCT, category_id: CATEGORY, category_name: 'กาว',
+                        confidence_score: 0.82, auto_approved: autoApproved }],
+      }),
+    }))
+  }
+
+  const productUpdate = () =>
+    calls.find((c) => c.table === 'products' && c.op === 'update')?.payload as Record<string, any>
+
+  it('เครื่องได้สิทธิ์ → อนุมัติทันทีและติดป้าย ml_auto ไม่ประทับเวลาตรวจของคน', async () => {
+    const body = await (await categorize(true)).json()
+
+    expect(productUpdate()).toMatchObject({ status: 'approved', category_id: CATEGORY })
+    expect(productUpdate().metadata).toMatchObject({ source: 'import_wizard', category_decided_by: 'ml_auto' })
+    expect(productUpdate().reviewed_at).toBeUndefined()
+    expect(body).toMatchObject({ success: true, updated: 1, auto_approved: 1 })
+  })
+
+  it('ไม่ได้สิทธิ์ → ใส่หมวดแนะนำแล้วรอคนที่หน้า Verify เหมือนเดิม', async () => {
+    const body = await (await categorize(false)).json()
+
+    expect(productUpdate().status).toBeUndefined()
+    expect(productUpdate().metadata.category_decided_by).toBeUndefined()
+    expect(body).toMatchObject({ updated: 1, auto_approved: 0 })
+  })
+
+  it('สินค้าที่ยังรอตัดสินว่าซ้ำไหม ไม่อนุมัติหมวดเองแม้เครื่องได้สิทธิ์', async () => {
+    await categorize(true, 'pending_review_dedup')
+
+    expect(productUpdate().status).toBeUndefined()
+    expect(productUpdate().metadata.category_decided_by).toBeUndefined()
+  })
+
+  it('แถวไม่ถูกแก้ (id ผิด) ไม่นับว่าบันทึกสำเร็จ', async () => {
+    const body = await (await categorize(true, 'pending_review_category', [])).json()
+
+    expect(body).toMatchObject({ updated: 0, auto_approved: 0 })
+  })
+})

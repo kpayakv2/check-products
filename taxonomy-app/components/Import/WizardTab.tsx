@@ -165,6 +165,8 @@ export default function WizardTab() {
           category_id: categoryId,
           category_name: item._suggested_category,
           confidence_score: item._confidence ?? 0,
+          // คนกดปฏิเสธในขั้นจัดหมวด = ไม่ยอมให้เครื่องอนุมัติเอง ส่งไปรอคนที่หน้า Verify
+          auto_approved: item._category_auto_approved === true && item._status !== 'reject',
         }
       })
       .filter(Boolean)
