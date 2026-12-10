@@ -18,7 +18,7 @@ from src.api.dependencies import (
     initialize_dedup_embedding_model,
 )
 from src.services.human_feedback_system import ProductComparison, FeedbackType
-from src.core.fresh_implementations import create_import_name_cleaner
+from src.core.fresh_implementations import create_import_name_cleaner, create_standard_name_cleaner
 from src.core.product_identity import PairVerdict, classify_pair
 
 # Global in-memory storage for asynchronous scan tasks
@@ -472,11 +472,10 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
             supabase, "id, name_th, sku, category_id, price, cost, barcode, metadata"
         )
 
-        # 3. Clean product names using ThaiTextProcessor
+        # 3. Clean product names with the standard cleaner
         SCAN_TASKS[task_id]["message"] = "กำลังทำความสะอาดชื่อสินค้าภาษาไทย..."
         SCAN_TASKS[task_id]["progress"] = 40
-        from src.core.fresh_implementations import ThaiTextProcessor
-        processor = ThaiTextProcessor()
+        processor = create_standard_name_cleaner()
         
         valid_products = [p for p in all_products if p.get('name_th')]
         
@@ -543,14 +542,11 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
         # --- STAGE 2: Batch ML Inference ---
         if ml_system and ml_system.model.is_trained and open_candidates:
             try:
-                cleaned_names_ml = [ml_system.text_processor.process(name) for name in names]
                 comparisons = [
                     ProductComparison(
                         id="inference",
                         product1=names[i],
                         product2=names[j],
-                        product1_cleaned=cleaned_names_ml[i],
-                        product2_cleaned=cleaned_names_ml[j],
                         similarity_score=sim,
                         confidence_score=0.8,
                         ml_prediction=FeedbackType.SIMILAR,
@@ -795,16 +791,11 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
         if ml_system and ml_system.model.is_trained and candidates:
             try:
                 logger.info(f"Running ML inference on {len(candidates)} candidates...")
-                cleaned_new_names = [ml_system.text_processor.process(input_products[i]) for i, _, _ in candidates]
-                cleaned_old_names = [ml_system.text_processor.process(db_products[j]["name_th"]) for _, j, _ in candidates]
-
                 comparisons = [
                     ProductComparison(
                         id="inference",
                         product1=input_products[i],
                         product2=db_products[j]["name_th"],
-                        product1_cleaned=cleaned_new_names[idx],
-                        product2_cleaned=cleaned_old_names[idx],
                         similarity_score=sim,
                         confidence_score=0.8,
                         ml_prediction=FeedbackType.SIMILAR,

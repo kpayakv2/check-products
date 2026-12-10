@@ -35,7 +35,7 @@ load_dotenv(dotenv_path=str(env_path))
 sys.path.append(str(BASE_DIR))
 
 from src.api.dependencies import get_supabase_client, initialize_embedding_model
-from src.core.fresh_implementations import ThaiTextProcessor
+from src.core.fresh_implementations import create_standard_name_cleaner
 
 async def update_product_emb(client: httpx.AsyncClient, product_id: str, embedding: list, sem: asyncio.Semaphore, headers: dict) -> bool:
     """Async task to update a single product embedding in PostgreSQL via PostgREST."""
@@ -82,9 +82,9 @@ async def main_async():
         logger.error(f"❌ Failed to load local embedding model: {e}")
         return 1
 
-    # 3. Initialize ThaiTextProcessor matching live classification/inference preprocessing
-    processor = ThaiTextProcessor(remove_all_spaces=False)
-    logger.info("🌐 ThaiTextProcessor initialized with remove_all_spaces=False & unit protection!")
+    # 3. Standard cleaner — same one the live scan and ML features use
+    processor = create_standard_name_cleaner()
+    logger.info("🌐 Standard name cleaner ready (create_standard_name_cleaner)")
 
     # 4. Fetch all Approved Products from Database
     logger.info("🔍 Fetching approved products from Supabase database...")

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-from src.core.fresh_implementations import ThaiTextProcessor, tokenize_thai
+from src.core.fresh_implementations import ThaiTextProcessor, create_standard_name_cleaner, tokenize_thai
 
 
 class SynonymCanonicalizer:
@@ -34,7 +34,7 @@ class SynonymCanonicalizer:
         processor: Optional[ThaiTextProcessor] = None,
     ) -> "SynonymCanonicalizer":
         """Build canonicalizer from `synonym_lemmas` and `synonym_terms` rows."""
-        proc = processor or ThaiTextProcessor(remove_all_spaces=False)
+        proc = processor or create_standard_name_cleaner()
 
         active_lemmas = {
             row["id"]: row

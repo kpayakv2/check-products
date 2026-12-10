@@ -28,7 +28,7 @@ from pathlib import Path
 from src.services.human_feedback_system import (
     ProductComparison, FeedbackType
 )
-from src.core.fresh_implementations import ThaiTextProcessor, tokenize_thai
+from src.core.fresh_implementations import create_standard_name_cleaner, tokenize_thai
 from src.core.product_identity import PairVerdict, classify_pair
 from supabase import Client
 
@@ -44,7 +44,7 @@ class FeatureExtractor:
         self.scaler = StandardScaler()
         self.is_fitted = False
         self.canonicalizer = canonicalizer
-        self._word_processor = ThaiTextProcessor(remove_all_spaces=False)
+        self._word_processor = create_standard_name_cleaner()
     
     def extract_features(self, comparisons: List[ProductComparison]) -> np.ndarray:
         """สกัดฟีเจอร์จากการเปรียบเทียบสินค้า"""
@@ -405,8 +405,7 @@ class ContinuousLearningSystem:
         self.model_path = model_path
         self.model = FeedbackLearningModel()
         self.embedding_model = embedding_model
-        self.text_processor = ThaiTextProcessor(remove_all_spaces=True)
-        self.cosine_text_processor = ThaiTextProcessor(remove_all_spaces=False)
+        self.cosine_text_processor = create_standard_name_cleaner()
         
         # โหลดคำพ้องที่ verified แล้วเข้า FeatureExtractor (ไม่กระทบโมเดลเก่าถ้าไม่มีตาราง/ม็อก)
         if supabase_client is not None:
@@ -449,7 +448,7 @@ class ContinuousLearningSystem:
         """ดึงข้อมูล feedback จาก Supabase similarity_matches ที่รีวิวแล้ว
 
         ตั๋ว 06: กรองเฉพาะคู่ที่กฎตัวเลขเงียบ (NEEDS_JUDGMENT) และคำนวณคะแนน cosine สด
-        ด้วย dedup embedding model + ThaiTextProcessor(remove_all_spaces=False) ให้ตรงสเกล
+        ด้วย dedup embedding model + create_standard_name_cleaner() ให้ตรงสเกล
         ตอนใช้งานจริง แทนการอ่าน `similarity_score` ที่บันทึกค้างไว้จากโมเดลเก่า
         """
         rows = []
@@ -500,8 +499,6 @@ class ContinuousLearningSystem:
             # human_feedback interpretation
             feedback = FeedbackType.DUPLICATE if row.get('is_duplicate') else FeedbackType.DIFFERENT
 
-            clean1 = self.text_processor.process(name1)
-            clean2 = self.text_processor.process(name2)
             idx1 = txt_to_idx[self.cosine_text_processor.process(name1)]
             idx2 = txt_to_idx[self.cosine_text_processor.process(name2)]
             live_sim = float(np.dot(emb_matrix[idx1], emb_matrix[idx2]))
@@ -510,8 +507,6 @@ class ContinuousLearningSystem:
                 id=str(row['id']),
                 product1=name1,
                 product2=name2,
-                product1_cleaned=clean1,
-                product2_cleaned=clean2,
                 similarity_score=live_sim,
                 confidence_score=0.8,
                 ml_prediction=feedback,

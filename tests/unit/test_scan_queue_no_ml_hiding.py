@@ -78,7 +78,6 @@ def _fake_ml_system():
         return ["different" if "แป้ง" in c.product1 else "duplicate" for c in comparisons]
 
     return SimpleNamespace(
-        text_processor=SimpleNamespace(process=lambda name: name),
         model=SimpleNamespace(
             is_trained=True,
             feature_extractor=SimpleNamespace(extract_features=lambda comparisons: comparisons),

@@ -13,7 +13,7 @@ if sys.platform == 'win32':
 
 # Import local modules
 from src.core.advanced_models import SentenceTransformerModel
-from src.core.fresh_implementations import ThaiTextProcessor
+from src.core.fresh_implementations import create_standard_name_cleaner
 from src.services.taxonomy_service import TaxonomyService
 
 # Configuration
@@ -27,7 +27,7 @@ supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 class LessonImporter:
     def __init__(self):
         print("🔧 Initializing Lesson Importer...")
-        self.processor = ThaiTextProcessor()
+        self.processor = create_standard_name_cleaner()
         self.model = SentenceTransformerModel(model_name="paraphrase-multilingual-MiniLM-L12-v2")
         self.taxonomy = TaxonomyService(supabase)
         

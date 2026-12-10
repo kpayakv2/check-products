@@ -106,7 +106,7 @@ The rules every endpoint must meet — FastAPI (`src/api/routers/`) and Next.js 
 - **Docs in the same change** — adding, removing or changing a route updates `docs/api/api-reference.md` (and `API_ARCHITECTURE.md` if the shape of the system changes) in the same commit
 
 ## Thai Text / Product Data
-- Normalize all Thai product text through `ThaiTextProcessor` (`fresh_implementations.py`) before comparing — never compare raw strings
+- Normalize Thai product text before comparing — never compare raw strings. Build cleaners only through the three factories in `fresh_implementations.py` (`create_standard_name_cleaner`, `create_import_name_cleaner`, `create_space_insensitive_cleaner`); both sides of a comparison use the same one. `tests/unit/test_cleaner_factories.py` fails on a hand-built `ThaiTextProcessor(...)`
 - Naming: TypeScript `camelCase`, Python `snake_case`; no `any` in TypeScript
 - See `.agents/rules/rules-thai-product.md` for examples
 

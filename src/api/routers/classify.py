@@ -14,7 +14,7 @@ from src.api.dependencies import (
 )
 from src.api.models import CategoryRetrainRequest, CategoryRetrainResponse
 from src.core.fresh_implementations import (
-    ThaiTextProcessor,
+    create_standard_name_cleaner,
     tokenize_thai,
     tokens_contain_phrase,
     tokens_contain_token_seq,
@@ -25,7 +25,7 @@ from src.services.category_trainer import train_and_save_category_classifier
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/classify", tags=["Classification"])
 
-_KEYWORD_TEXT_PROCESSOR = ThaiTextProcessor(remove_all_spaces=False)
+_KEYWORD_TEXT_PROCESSOR = create_standard_name_cleaner()
 
 
 # =============================================================================

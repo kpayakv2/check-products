@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 import numpy as np
 
 from src.core.category_classifier import CategoryClassifier
-from src.core.fresh_implementations import ThaiTextProcessor
+from src.core.fresh_implementations import create_space_insensitive_cleaner
 from src.utils.legacy_dataset import load_legacy_products, stratified_split
 
 logger = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ def filter_approved_db_rows_against_test_split(
     l1_ids: Set[str],
 ) -> Tuple[List[Tuple[str, str]], int]:
     """Keep only L1 approved DB products that do NOT appear in the legacy test split."""
-    norm_proc = ThaiTextProcessor(remove_all_spaces=True)
+    norm_proc = create_space_insensitive_cleaner()
     test_skus = {p.sku.strip() for p in test_products if p.sku and p.sku.strip()}
     test_names = {norm_proc.process(p.name) for p in test_products if p.name}
 

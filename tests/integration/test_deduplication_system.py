@@ -41,8 +41,6 @@ class TestProductModels:
             id="test_id",
             product1="iPhone 14 สีดำ",
             product2="iPhone 14 Black",
-            product1_cleaned="iphone 14 สีดำ",
-            product2_cleaned="iphone 14 black",
             similarity_score=0.92,
             confidence_score=0.8,
             ml_prediction=FeedbackType.SIMILAR

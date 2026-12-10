@@ -13,7 +13,7 @@ if sys.platform == 'win32':
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
 # Import local modules
-from src.core.fresh_implementations import ThaiTextProcessor, ComponentFactory
+from src.core.fresh_implementations import create_standard_name_cleaner, ComponentFactory
 from src.core.advanced_models import SentenceTransformerModel
 from src.services.taxonomy_service import TaxonomyService
 from src.core.scoring_logic import calculate_hybrid_score, classify_confidence
@@ -26,7 +26,7 @@ class StandardizedImportPipeline:
                  dedup_threshold: float = 0.95, 
                  classify_threshold: float = 0.80):
         print(f"🔧 Initializing Pipeline (Dedup: {dedup_threshold}, Classify: {classify_threshold})...")
-        self.processor = ThaiTextProcessor(normalize_numbers=True, normalize_thai_chars=True)
+        self.processor = create_standard_name_cleaner()
         self.model = SentenceTransformerModel(model_name="paraphrase-multilingual-MiniLM-L12-v2")
         self.dedup_threshold = dedup_threshold
         self.classify_threshold = classify_threshold

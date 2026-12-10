@@ -6,6 +6,7 @@ import { TagsIcon, CheckCircleIcon, ArrowRightIcon, AlertTriangleIcon, CheckIcon
 import { FOCUS_RING } from '@/components/ui/Modal'
 
 import type { WizardItem } from '@/types/import'
+import { wizardItemOriginalName } from '@/utils/wizard-item-name'
 
 /** ขั้นนี้เติมค่าให้ครบทุกรายการก่อนแสดงผลเสมอ จึงบังคับให้มีจริงไม่ใช่ optional */
 interface CategorySuggestion extends WizardItem {
@@ -47,7 +48,7 @@ export default function CategorizationStep({
 
     try {
       const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
-      const items = dedupedData.filter((item: any) => item._cleaned_name || item.name_th || item.name)
+      const items = dedupedData.filter((item) => wizardItemOriginalName(item))
 
       setProgress(15)
       setStatusMsg(`กำลังวิเคราะห์หมวดหมู่สำหรับสินค้า ${items.length} รายการ...`)
@@ -61,7 +62,8 @@ export default function CategorizationStep({
         
         // ส่ง parallel requests สำหรับ batch นี้
         const batchPromises = batch.map(async (item: any) => {
-          const productName = item._cleaned_name || item.name_th || item.name || ''
+          // ชื่อเดิมในไฟล์ ไม่ใช่ชื่อที่ล้างแล้ว — โมเดลจัดหมวดเทรนจากชื่อดิบ (ดู wizardItemOriginalName)
+          const productName = wizardItemOriginalName(item)
           try {
             const res = await fetch(`${apiBase}/api/classify/category`, {
               method: 'POST',

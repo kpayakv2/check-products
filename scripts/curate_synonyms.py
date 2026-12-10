@@ -30,7 +30,7 @@ sys.path.insert(0, str(BASE_DIR))
 from dotenv import load_dotenv  # noqa: E402
 from supabase import create_client  # noqa: E402
 
-from src.core.fresh_implementations import ThaiTextProcessor, tokenize_thai  # noqa: E402
+from src.core.fresh_implementations import create_standard_name_cleaner, tokenize_thai  # noqa: E402
 from src.utils.legacy_dataset import load_legacy_products, stratified_split  # noqa: E402
 
 load_dotenv(BASE_DIR / "taxonomy-app" / ".env.local")
@@ -109,7 +109,7 @@ def audit_curated_groups_on_train(
     train_products: list,
 ) -> Tuple[List[Tuple[str, str, str, List[Tuple[str, bool, str]]]], List[Dict[str, Any]]]:
     """ตรวจสอบแต่ละกลุ่มบน train split เท่านั้น: ถ้า term รองชี้ไปคนละหมวดหลักกับคำหลักอย่างชัดเจน ให้ตัดtermนั้นออก."""
-    proc = ThaiTextProcessor(remove_all_spaces=False)
+    proc = create_standard_name_cleaner()
     tokenized_train = [
         (p.sub_category, set(tokenize_thai(proc.process(p.name))))
         for p in train_products

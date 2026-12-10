@@ -28,6 +28,7 @@ import {
 import type { ParsedCSV } from '@/utils/csv-parser'
 import type { SaveResult, WizardItem } from '@/types/import'
 import { FOCUS_RING } from '@/components/ui/Modal'
+import { wizardItemOriginalName } from '@/utils/wizard-item-name'
 
 const wizardSteps: WizardStep[] = [
   {
@@ -71,20 +72,6 @@ const wizardSteps: WizardStep[] = [
 const newRunId = () =>
   globalThis.crypto?.randomUUID?.() ??
   `${Date.now()}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}`
-
-/**
- * ชื่อสินค้าที่บันทึกเป็น name_th = ข้อความเดิมในไฟล์ ไม่ใช่ชื่อที่ล้างแล้ว
- *
- * ชื่อที่ล้างแล้ว (_cleaned_name) ใช้เทียบหาของซ้ำ/จัดหมวด และเก็บไว้ใน metadata.clean_name เท่านั้น
- * ไฟล์ทั่วไปไม่มีคอลัมน์ name_th/name จึงเคยตกไปใช้ _cleaned_name เป็นชื่อสินค้าในสตอก
- * ใช้ทั้งตอนบันทึก (commitDedup) และตอนจับคู่ชื่อ → id (commitCategories) ต้องเป็นฟังก์ชันเดียวกัน
- */
-const itemName = (item: WizardItem): string => {
-  for (const value of [item._original_name, item.name_th, item.name, item._cleaned_name]) {
-    if (typeof value === 'string' && value.trim()) return value.trim()
-  }
-  return ''
-}
 
 export default function WizardTab() {
   const [currentStep, setCurrentStep] = useState(0)
@@ -130,7 +117,7 @@ export default function WizardTab() {
           wizard_run_id: runId,
           file_name: file?.name,
           items: deduped.map((item) => ({
-            name_th: itemName(item),
+            name_th: wizardItemOriginalName(item),
             cleaned_name: item._cleaned_name,
             bucket: item._bucket ?? 'new',
             similarity: item._similarity_score ?? 0,
@@ -167,8 +154,8 @@ export default function WizardTab() {
     )
     const assignments = categorized
       .map((item) => {
-        // จับคู่ด้วย itemName ตัวเดียวกับที่ commitDedup ใช้บันทึก name_th (ข้อความเดิมในไฟล์)
-        const productId = idByName.get(itemName(item))
+        // จับคู่ด้วยฟังก์ชันเดียวกับที่ commitDedup ใช้บันทึก name_th (ข้อความเดิมในไฟล์)
+        const productId = idByName.get(wizardItemOriginalName(item))
         // CategorizationStep เก็บผลไว้ในคีย์ที่ขึ้นต้นด้วย _ ไม่ใช่ object suggested_category
         const categoryId = item._suggested_category_id
         if (!productId || !categoryId) return null

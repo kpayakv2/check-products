@@ -27,8 +27,6 @@ class ProductComparison:
     id: str
     product1: str
     product2: str
-    product1_cleaned: str  # เพิ่มข้อความที่ทำความสะอาดแล้ว
-    product2_cleaned: str  # เพิ่มข้อความที่ทำความสะอาดแล้ว
     similarity_score: float
     confidence_score: float
     ml_prediction: FeedbackType

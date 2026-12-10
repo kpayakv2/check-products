@@ -29,7 +29,6 @@ async def health_check():
         version="5.0.0",
         uptime=uptime,
         components={
-            "pipeline": "operational" if app_state.get("pipeline") else "initializing",
             "embedding_model": "operational" if app_state.get("embedding_model") else "initializing",
             "dedup_embedding_model": "operational" if app_state.get("dedup_embedding_model") else "initializing",
             "taxonomy_service": "operational" if app_state.get("taxonomy_service") else "initializing",

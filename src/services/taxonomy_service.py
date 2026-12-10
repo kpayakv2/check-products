@@ -12,9 +12,8 @@ import re
 import numpy as np
 from typing import List, Dict, Any, Optional, Tuple
 
-# Import ThaiTextProcessor
 from src.core.fresh_implementations import (
-    ThaiTextProcessor,
+    create_standard_name_cleaner,
     merge_short_token_runs,
     tokenize_thai,
 )
@@ -42,8 +41,8 @@ class TaxonomyService:
         self.keyword_rules = []
         self.reference_lessons = []
         self.synonym_canonicalizer = None
-        self.processor = ThaiTextProcessor()
-        self.keyword_text_processor = ThaiTextProcessor(remove_all_spaces=False)
+        self.processor = create_standard_name_cleaner()
+        self.keyword_text_processor = create_standard_name_cleaner()
         
         # Stopwords for Thai products
         self.product_stopwords = {
@@ -64,7 +63,7 @@ class TaxonomyService:
         if not product_name:
             return []
             
-        # 1. Clean with ThaiTextProcessor
+        # 1. Clean with the standard cleaner
         cleaned = self.processor.process(product_name)
 
         # 2. แบ่งตามช่องว่างที่คนพิมพ์ไว้ก่อน — เป็นขอบเขตคำที่เชื่อถือได้ที่สุด

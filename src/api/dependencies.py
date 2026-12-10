@@ -7,11 +7,6 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-# Import our Phase 4 pipeline
-from src.core.fresh_architecture import ProductSimilarityPipeline
-from src.core.fresh_implementations import ComponentFactory
-from src.main import Phase4Config
-
 # Import embedding model
 from src.core.advanced_models import SentenceTransformerModel
 
@@ -29,7 +24,6 @@ app_state = {
     "start_time": time.time(),
     "jobs": {},  # job_id -> JobStatus
     "config": APIConfig(),
-    "pipeline": None,  # Lazy initialization
     "embedding_model": None,  # Lazy initialization for embeddings (classification)
     "dedup_embedding_model": None,  # Lazy initialization for deduplication embeddings
     "taxonomy_service": None,
@@ -37,48 +31,6 @@ app_state = {
     "supabase_client": None,
     "ml_learning_system": None,
 }
-
-def initialize_pipeline():
-    """Initialize the product similarity pipeline."""
-    if app_state["pipeline"] is None:
-        print("[PIPELINE] Initializing Phase 4 pipeline...")
-        
-        # Create configuration
-        config = Phase4Config()
-        config.model_name = "tfidf"
-        config.similarity_method = "cosine"
-        config.enable_performance_tracking = True
-        config.include_metadata = True
-        config.include_confidence_scores = True
-        
-        # Create components
-        data_source = ComponentFactory.create_data_source("csv")
-        data_sink = ComponentFactory.create_data_sink("csv")
-        text_processor = ComponentFactory.create_text_processor("thai", remove_all_spaces=True)
-        embedding_model = ComponentFactory.create_embedding_model("tfidf")
-        similarity_calculator = ComponentFactory.create_similarity_calculator("cosine")
-        
-        # Create matcher
-        from src.core.fresh_architecture import ProductMatcher
-        matcher = ProductMatcher(
-            embedding_model=embedding_model,
-            similarity_calculator=similarity_calculator,
-            text_processor=text_processor,
-            config=config
-        )
-        
-        # Create pipeline
-        pipeline = ProductSimilarityPipeline(
-            data_source=data_source,
-            data_sink=data_sink,
-            product_matcher=matcher
-        )
-        
-        app_state["pipeline"] = pipeline
-        print("[PIPELINE] Pipeline initialized successfully!")
-    
-    return app_state["pipeline"]
-
 
 def get_supabase_client() -> Optional[Client]:
     """Initialize and return the Supabase Client."""

@@ -207,6 +207,20 @@ class ThaiTextProcessor(BasicTextProcessor):
         return result.strip()
 
 
+# =============================================================================
+# ตัวล้างชื่อสินค้า 3 แบบ — สร้างผ่านฟังก์ชันข้างล่างเท่านั้น ห้าม ThaiTextProcessor(...) เองที่อื่น
+# (tests/unit/test_cleaner_factories.py ตรวจให้) สองฝั่งของการเทียบใดๆ ต้องใช้แบบเดียวกัน
+# =============================================================================
+
+def create_standard_name_cleaner() -> ThaiTextProcessor:
+    """แบบมาตรฐาน: ลบเครื่องหมายเกือบหมด เก็บทศนิยม `"` `%` และช่องว่างระหว่างคำ
+
+    keyword rules, คำพ้อง, สแกนของซ้ำในสตอก, ฟีเจอร์ ML ตรวจซ้ำ และ `products.embedding`
+    ทั้งหมดสร้างด้วยแบบนี้ — เปลี่ยนแล้วต้องขุด/เทรนของเหล่านั้นใหม่
+    """
+    return ThaiTextProcessor(remove_all_spaces=False)
+
+
 def create_import_name_cleaner() -> ThaiTextProcessor:
     """ตัวทำความสะอาดชื่อสินค้าของ import wizard — ตัวเดียวที่ทุกจุดในเส้นทางนำเข้าต้องใช้
 
@@ -214,6 +228,15 @@ def create_import_name_cleaner() -> ThaiTextProcessor:
     ต้องได้ผลตรงกัน ไม่งั้นการเทียบสองฝั่งจะเพี้ยน — สร้างจากที่นี่ที่เดียว
     """
     return ThaiTextProcessor(remove_all_spaces=False, keep_identity_marks=True)
+
+
+def create_space_insensitive_cleaner() -> ThaiTextProcessor:
+    """แบบมาตรฐานแล้วลบช่องว่างทั้งหมด — `ถาด 32cm` กับ `ถาด32cm` ได้ค่าเดียวกัน
+
+    ใช้เป็นกุญแจกันชื่อชุดทดสอบหลุดไปเทรน (`category_trainer`) และเตรียมคู่ฝึกให้ fine-tune
+    (`scripts/prepare_colab_finetune_data.py` — โมเดล v1 เทรนด้วยแบบนี้) ไม่ใช้กับการจับคู่ตอนรันจริง
+    """
+    return ThaiTextProcessor(remove_all_spaces=True)
 
 
 # =============================================================================

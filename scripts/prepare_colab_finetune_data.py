@@ -7,7 +7,7 @@ Exports:
    name-overlap filtering so no test product name leaks into training).
 2. Human-labelled deduplication train/test splits from
    `tests/fixtures/dedup_human_labels_v2.json` and `dedup_human_labels_v1.json`,
-   normalized via `ThaiTextProcessor(remove_all_spaces=True)` and symmetrically
+   normalized via `create_space_insensitive_cleaner()` and symmetrically
    deduplicated so no unordered pair crosses train/test.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ BASE_DIR = Path(__file__).resolve().parents[1]
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from src.core.fresh_implementations import ThaiTextProcessor
+from src.core.fresh_implementations import ThaiTextProcessor, create_space_insensitive_cleaner
 from src.utils.legacy_dataset import LegacyProduct, load_legacy_products, stratified_split
 
 DEFAULT_OUTPUT = BASE_DIR / ".scratch" / "colab-finetune" / "finetune_dataset.json"
@@ -145,7 +145,7 @@ def build_finetune_dataset(
             }
     categories = [category_map[k] for k in sorted(category_map)]
 
-    processor = ThaiTextProcessor(remove_all_spaces=True)
+    processor = create_space_insensitive_cleaner()
 
     with open(v2_path, "r", encoding="utf-8") as f:
         v2_rows = json.load(f)

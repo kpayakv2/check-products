@@ -3,7 +3,7 @@
 Sources:
 1. Legacy 3,103 products (`input/รายการสินค้าพร้อมหมวดหมู่_AI.txt`, UTF-16 + cp874) matched by `sku = itemid`.
 2. Import 404 products (`input/new_product/POS_เพิ่มสินค้า_20250727_063658_จากไฟล์สินค้าใหม่.csv`) matched to
-   `metadata->>'source' = 'import_wizard'` using `ThaiTextProcessor` normalized names.
+   `metadata->>'source' = 'import_wizard'` using `create_standard_name_cleaner()` normalized names.
 
 Dirty values (e.g. cost > price or suspect short/scientific barcodes) are preserved faithfully and flagged in
 `metadata.data_warnings` (`cost_exceeds_price`, `barcode_suspect`). Valid non-EAN-13 barcodes such as EAN-8,
@@ -32,7 +32,7 @@ if str(BASE_DIR) not in sys.path:
 from dotenv import load_dotenv  # noqa: E402
 from supabase import create_client  # noqa: E402
 
-from src.core.fresh_implementations import ThaiTextProcessor  # noqa: E402
+from src.core.fresh_implementations import ThaiTextProcessor, create_standard_name_cleaner  # noqa: E402
 
 load_dotenv(BASE_DIR / "taxonomy-app" / ".env.local")
 
@@ -162,7 +162,7 @@ def build_backfill_plan(
     import_rows: List[Dict[str, Any]],
     processor: Optional[ThaiTextProcessor] = None,
 ) -> List[Dict[str, Any]]:
-    proc = processor or ThaiTextProcessor()
+    proc = processor or create_standard_name_cleaner()
     legacy_by_sku = {r["sku"]: r for r in legacy_rows if r.get("sku")}
 
     import_by_norm: Dict[str, Dict[str, Any]] = {}

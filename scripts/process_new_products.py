@@ -14,7 +14,7 @@ if sys.platform == 'win32':
 
 # Import local modules
 from src.core.advanced_models import SentenceTransformerModel
-from src.core.fresh_implementations import ThaiTextProcessor, ComponentFactory
+from src.core.fresh_implementations import create_standard_name_cleaner, ComponentFactory
 from src.services.taxonomy_service import TaxonomyService
 from src.core.scoring_logic import calculate_hybrid_score
 
@@ -30,7 +30,7 @@ supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 class NewProductProcessor:
     def __init__(self):
         print("🔧 Initializing New Product Processor...")
-        self.processor = ThaiTextProcessor()
+        self.processor = create_standard_name_cleaner()
         self.model = SentenceTransformerModel(model_name="paraphrase-multilingual-MiniLM-L12-v2")
         self.taxonomy = TaxonomyService(supabase)
         self.sim_calc = ComponentFactory.create_similarity_calculator("cosine")

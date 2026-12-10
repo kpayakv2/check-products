@@ -15,7 +15,7 @@ trigger: model_decision
 ใช้เมื่อมีการจัดการข้อมูลสินค้าภาษาไทย, การพัฒนาอัลกอริทึมแยกหมวดหมู่, หรือการสร้าง UI สำหรับแสดงผลข้อมูลสินค้าไทย
 
 ## Standards
-- **Normalization**: ต้องใช้ `ThaiTextProcessor` (จาก `fresh_implementations.py`) เสมอ เพื่อให้การเปรียบเทียบข้อความเป็นมาตรฐานเดียวกัน
+- **Normalization**: สร้างตัวล้างผ่าน factory 3 ตัวใน `fresh_implementations.py` เท่านั้น (`create_standard_name_cleaner` / `create_import_name_cleaner` / `create_space_insensitive_cleaner`) และสองฝั่งของการเทียบต้องใช้ตัวเดียวกัน — ห้ามสร้าง `ThaiTextProcessor(...)` เอง (`tests/unit/test_cleaner_factories.py` ตรวจให้)
 - **Tokenization**: การตัดคำต้องใช้ชุดพจนานุกรมที่รองรับศัพท์เฉพาะของสินค้า
 - **Embedding Dimension**: ต้องใช้ **384 dimensions** (โมเดล `paraphrase-multilingual-MiniLM-L12-v2`) เท่านั้น
 - **Naming Convention**:
@@ -48,12 +48,12 @@ trigger: model_decision
 
 ### ✅ Good: การทำความสะอาดข้อความก่อนประมวลผล
 ```python
-# ใช้ ThaiTextProcessor ที่โปรเจกต์กำหนด (fresh_implementations.py)
-from fresh_implementations import ThaiTextProcessor
+# ใช้ factory ที่โปรเจกต์กำหนด (src/core/fresh_implementations.py)
+from src.core.fresh_implementations import create_standard_name_cleaner
 
-processor = ThaiTextProcessor()
-cleaned_name = processor.clean_text("สบู่ โพรเทคส์  ๑๐๐ก. (แพ็ค 4)")
-# ผลลัพธ์: "สบู่ โพรเทคส์ 100ก. (แพ็ค 4)" (แปลงเลขไทย + ตัดช่องว่างซ้ำ)
+processor = create_standard_name_cleaner()
+cleaned_name = processor.process("สบู่ โพรเทคส์  ๑๐๐ก. (แพ็ค 4)")
+# ผลลัพธ์: "สบู่ โพรเทคส์ 100ก แพ็ค 4" (แปลงเลขไทย + ลบเครื่องหมาย + ตัดช่องว่างซ้ำ)
 ```
 
 ### ❌ Bad: การเปรียบเทียบข้อความดิบ

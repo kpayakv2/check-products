@@ -18,6 +18,16 @@
 
 ---
 
+## ✅ Session 10 ธ.ค. 2569 (รอบสาม) — จัดตัวล้างชื่อเหลือ 3 แบบที่มีชื่อ + ขั้นจัดหมวดส่งชื่อเดิม (branch `feat/import-agreed-cleaner`)
+
+- **ทำไมไม่รวมทุกแบบเป็นตัวเดียวแล้วสร้างใหม่หมด:** ตัวทายหมวด (LogReg, centroid, โมเดล fine-tune ฝั่งจัดหมวด) เทรนจาก**ชื่อดิบ** ไม่ผ่านตัวล้างใดเลย จึงไม่ได้อะไรจากการรวม · ต้องขุด keyword/ตรวจคำพ้อง/เทรน ML ตรวจซ้ำใหม่ (~1-2 ชม.) และกฎอ่านตัวเลข (`_collapse` ใน `product_identity.py`) ห้ามรวมเพราะผล "ทิ้งผิด 0" วัดกับกฎตัวนั้น
+- **ขั้นจัดหมวดส่งชื่อเดิมในไฟล์:** `utils/wizard-item-name.ts` (`wizardItemOriginalName`) ใช้ทั้ง `CategorizationStep` (ชื่อที่ส่งไป `/api/classify/category`) และ `WizardTab` (`name_th` + จับคู่ชื่อ → id) · ชื่อที่ล้างแล้วเหลือใช้แค่หาของซ้ำ
+- **factory 3 ตัว** ใน `fresh_implementations.py`: `create_standard_name_cleaner` (แบบเดิมค่าตั้งต้น) · `create_import_name_cleaner` · `create_space_insensitive_cleaner` (กันชุดทดสอบหลุด + ข้อมูล fine-tune) — เปลี่ยนทุกจุดที่เคยสร้าง `ThaiTextProcessor(...)` เอง (src 8 จุด, scripts 8 ไฟล์) ผลเหมือนเดิมทุกตัวอักษร · `tests/unit/test_cleaner_factories.py` ห้ามสร้างเอง
+- **ลบของที่ไม่มีใครใช้:** ตัวล้างแบบลบช่องว่างใน `MLLearningSystem.text_processor` + ช่อง `product1_cleaned`/`product2_cleaned` ของ `ProductComparison` (ไม่มีใครอ่าน) · TF-IDF pipeline ที่สร้างตอนเปิดเซิร์ฟเวอร์ (`initialize_pipeline`, ไม่มี router ใช้) — `/api/v1/health` ไม่มีคีย์ `pipeline` แล้ว
+- **วัด:** เส้นทาง wizard top-1 **531/595** (รอบสอง 527) · top-3 562 · หมวดหลัก 547 · ตรวจซ้ำ 516 คู่: ทิ้งผิด 0 · พลาดคู่ซ้ำ 0 · ROC-AUC 0.8428 (เท่ารอบสอง) · `test_classification_accuracy.py` 531/595
+- เทสต์: pytest 338 ผ่าน · jest ส่วน import/rules 46/46 · `tsc` ผ่าน
+- **ข้อสังเกต:** uvicorn `reload=True` เฝ้าไฟล์ `.py` ทั้งรีโปรวม `.scratch/` แก้ไฟล์ระหว่างวัดผลแล้วเซิร์ฟเวอร์ตายเงียบๆ บนเครื่องนี้ ต้องเปิดใหม่
+
 ## ✅ Session 10 ธ.ค. 2569 (รอบสอง) — Import Wizard ล้างชื่อตามกฎที่ตกลงกับเจ้าของ + เก็บชื่อเดิมเป็นชื่อสินค้า (branch `feat/import-agreed-cleaner`)
 
 - **ตัวทำความสะอาดตัวเดียว:** `ThaiTextProcessor(keep_identity_marks=True)` ผ่าน `create_import_name_cleaner()` (`src/core/fresh_implementations.py`) · เก็บ `x` ระหว่างตัวเลข (`25*17`→`25x17`), ทศนิยม, `.` หลังอักษรไทย, `/` `:` ระหว่างตัวเลข, `"` นิ้ว, `-` ในรหัส · ทิ้ง `#`, ` - `, `( )`, `/` ระหว่างคำ, `+ , & … !`, `"` ครอบทั้งชื่อ · ค่าตั้งต้น (flag ปิด) ไม่เปลี่ยน ผู้เรียกอื่น (keyword rules, คำพ้อง, เทรน) ได้ผลเดิม

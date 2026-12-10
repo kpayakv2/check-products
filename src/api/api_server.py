@@ -34,7 +34,7 @@ load_dotenv(dotenv_path=str(env_path))
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api.dependencies import initialize_pipeline, initialize_embedding_model, initialize_dedup_embedding_model
+from src.api.dependencies import initialize_embedding_model, initialize_dedup_embedding_model
 from src.api.routers import embed, system, learn, internal_match, classify, import_parse
 
 
@@ -68,7 +68,6 @@ app.add_middleware(
 async def startup_event():
     """Initialize the application on startup."""
     print("[PHAYAK] Starting Product Similarity API v5.0.0")
-    initialize_pipeline()
     initialize_embedding_model()
     initialize_dedup_embedding_model()
     

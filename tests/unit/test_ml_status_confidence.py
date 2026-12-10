@@ -24,8 +24,6 @@ def _comparison(name_a: str, name_b: str, similarity: float, verdict: FeedbackTy
         id=str(uuid.uuid4()),
         product1=name_a,
         product2=name_b,
-        product1_cleaned=name_a,
-        product2_cleaned=name_b,
         similarity_score=similarity,
         confidence_score=similarity,
         ml_prediction=verdict,

@@ -31,7 +31,7 @@ from dotenv import load_dotenv  # noqa: E402
 from supabase import create_client  # noqa: E402
 
 from src.core.fresh_implementations import (  # noqa: E402
-    ThaiTextProcessor,
+    create_standard_name_cleaner,
     tokenize_thai,
     tokens_contain_phrase,
 )
@@ -46,7 +46,7 @@ def _evaluate_contains_keywords_on_train(
     train_products: list,
 ) -> Dict[Tuple[str, str], Tuple[int, int]]:
     """นับ (total_hits, cat_hits) บน train split สำหรับแต่ละ (category_id, keyword)."""
-    processor = ThaiTextProcessor(remove_all_spaces=False)
+    processor = create_standard_name_cleaner()
     tokenized_train = [
         (p.sub_category, tokenize_thai(processor.process(p.name)))
         for p in train_products

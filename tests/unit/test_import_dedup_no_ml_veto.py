@@ -22,7 +22,6 @@ NEW = "ชอล์คมด แมลงสาบ ผง ขวด 50 ตรา
 
 def _ml_saying(label: str, confidence: float):
     return SimpleNamespace(
-        text_processor=SimpleNamespace(process=lambda name: name),
         model=SimpleNamespace(
             is_trained=True,
             feature_extractor=SimpleNamespace(extract_features=lambda comparisons: comparisons),
