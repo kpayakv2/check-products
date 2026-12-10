@@ -202,4 +202,25 @@ describe('DeduplicationStep — โซนรีวิวตัดสินได
     expect(screen.getByText('ทุน ฿9')).toBeInTheDocument()
     expect(screen.getAllByText('บาร์โค้ด: 8850001234567')).toHaveLength(2)
   })
+  it('ส่งชื่อตามไฟล์ให้ /import-dedup (ML เทรนจากชื่อดิบ) แล้วผูกผลกลับเข้ารายการเดิมได้', async () => {
+    const items: WizardItem[] = [
+      { name_th: 'ปากกาลูกลื่น (สีน้ำเงิน)', _cleaned_name: 'ปากกาลูกลื่น สีน้ำเงิน', price: 15 }
+    ]
+    mockBackend([{ ...reviewPairs[0], newProduct: 'ปากกาลูกลื่น (สีน้ำเงิน)' }])
+    const onComplete = jest.fn()
+
+    render(<DeduplicationStep cleanedData={items} onComplete={onComplete} onBack={jest.fn()} />)
+    await waitFor(() => {
+      expect(screen.getByText(/สินค้าชิ้นนี้ซ้ำกับของในสตอกหรือไม่/)).toBeInTheDocument()
+    })
+
+    const [, fetchInit] = (global.fetch as jest.Mock).mock.calls[0]
+    expect(JSON.parse(String(fetchInit.body)).products).toEqual(['ปากกาลูกลื่น (สีน้ำเงิน)'])
+
+    proceed()
+    const [item] = onComplete.mock.calls[0][0] as WizardItem[]
+    expect(item._bucket).toBe('review')
+    expect(item._matched_id).toBe(reviewPairs[0].oldProductId)
+  })
 })
+

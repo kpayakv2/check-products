@@ -21,7 +21,7 @@ CLEANED_INPUT = "กระจกด้ามจับ 25x17cm 5114 imm"  # ส�
 
 @pytest.fixture
 def run_dedup(monkeypatch):
-    def run(stock_name: str, input_name: str):
+    def run(stock_name: str, input_name: str, ml_system=None):
         stock = [{"id": "s1", "name_th": stock_name, "price": None}]
         monkeypatch.setattr(internal_match, "get_supabase_client", lambda: object())
         monkeypatch.setattr(internal_match, "fetch_all_approved_products", lambda *_: stock)
@@ -30,7 +30,7 @@ def run_dedup(monkeypatch):
             "initialize_dedup_embedding_model",
             lambda: SimpleNamespace(encode=lambda texts: np.ones((len(texts), 2), dtype=np.float32) / np.sqrt(2)),
         )
-        monkeypatch.setattr(internal_match, "get_ml_learning_system", lambda: None)
+        monkeypatch.setattr(internal_match, "get_ml_learning_system", lambda: ml_system)
         req = ImportDeduplicationRequest(products=[input_name], threshold=0.75)
         return asyncio.run(internal_match.deduplicate_imports(req))
 
@@ -57,3 +57,35 @@ def test_names_shown_to_the_reviewer_stay_as_given(run_dedup):
     [match] = run_dedup(STOCK_NAME, CLEANED_INPUT)
     assert match.old_product == STOCK_NAME
     assert match.new_product == CLEANED_INPUT
+
+
+RAW_INPUT = "กระจกด้ามจับ 25 * 17 CM #5114 IMM"  # ชื่อตามไฟล์ที่ wizard ส่งมา
+
+
+def test_raw_input_is_cleaned_here_and_matches_like_cleaned_input(run_dedup):
+    """wizard ส่งชื่อตามไฟล์มาตรงๆ ได้ เพราะ endpoint ล้างด้วยตัวเดียวกับ /clean เอง"""
+    [match] = run_dedup(STOCK_NAME, RAW_INPUT)
+    assert match.identity_verdict == "duplicate"
+    assert match.new_product == RAW_INPUT
+
+
+def test_ml_sees_the_name_as_given_like_in_training(monkeypatch, run_dedup):
+    """ML เทรนจากชื่อดิบทั้งสองฝั่ง (ml_feedback_learning._fetch_training_data)
+    ส่งชื่อที่ล้างแล้วให้มัน = ป้อนข้อมูลคนละแบบกับที่วัดผลไว้"""
+    seen = []
+
+    def extract(comparisons):
+        seen.extend(comparisons)
+        return np.zeros((len(comparisons), 1))
+
+    model = SimpleNamespace(
+        is_trained=True,
+        feature_extractor=SimpleNamespace(extract_features=extract),
+        model=SimpleNamespace(
+            predict=lambda X: np.zeros(len(X), dtype=int),
+            predict_proba=lambda X: np.tile([0.9, 0.1], (len(X), 1)),
+        ),
+        label_encoder=SimpleNamespace(inverse_transform=lambda p: ["different"] * len(p)),
+    )
+    run_dedup(STOCK_NAME, RAW_INPUT, ml_system=SimpleNamespace(model=model))
+    assert [(c.product1, c.product2) for c in seen] == [(RAW_INPUT, STOCK_NAME)]
