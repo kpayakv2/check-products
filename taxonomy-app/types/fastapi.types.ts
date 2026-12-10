@@ -732,6 +732,13 @@ export interface components {
             reason: string;
             /** Identityverdict */
             identityVerdict?: string | null;
+            /** Mldifferentprobability */
+            mlDifferentProbability?: number | null;
+            /**
+             * Mlautonew
+             * @default false
+             */
+            mlAutoNew: boolean;
         };
         /**
          * ScanInternalRequest

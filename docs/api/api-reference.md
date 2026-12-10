@@ -26,7 +26,8 @@
     "embedding_model": "operational",
     "dedup_embedding_model": "operational",
     "taxonomy_service": "operational",
-    "category_classifier": "operational"
+    "category_classifier": "operational",
+    "ml_dedup_model": "operational"
   }
 }
 ```
@@ -234,8 +235,10 @@
 #### `POST /api/v1/match/import-dedup`
 ตรวจจับความซ้ำซ้อนของสินค้านำเข้าเทียบกับฐานข้อมูลสินค้าจริง
 - ใช้โมเดลตรวจซ้ำเฉพาะทาง (`DEDUP_EMBEDDING_MODEL_PATH`, ค่าตั้งต้น `paraphrase-multilingual-MiniLM-L12-v2`) ผ่าน in-RAM cache และ `create_import_name_cleaner()` (ตัวเดียวกับ `/api/v1/clean`) ตรงกันทั้งฝั่งนำเข้าและฝั่งสตอก (ไม่ใช้อันเดียวกับ `products.embedding` ที่ใช้จัดหมวด) — กฎอ่านตัวเลข (`classify_pair`) ก็เทียบชื่อที่ล้างแล้วทั้งสองฝั่ง ส่วน `newProduct`/`oldProduct` ที่ส่งกลับเป็นชื่อตามที่ได้รับ/ตามสตอก
+- **ส่งชื่อตามไฟล์ ไม่ใช่ชื่อที่ล้างแล้ว** (wizard ทำแบบนี้ตั้งแต่ 2026-12-10): endpoint ล้างเองอยู่แล้ว และ ML ตรวจซ้ำได้ชื่อตามที่ได้รับ ซึ่งต้องเป็นชื่อดิบเหมือนตอนเทรน — ยิงจริง 150 ชื่อ: คู่ในสตอกและกฎตัวเลขเหมือนเดิมทุกชื่อ แต่ส่งชื่อที่ล้างแล้วทำให้ ML ทาย "ไม่ซ้ำ" เกิน 20 ชื่อ
 - คัดผู้สมัครจาก **top-20** ที่คะแนน ≥ `threshold`: เลือกคู่ที่กฎตัวเลขยืนยันว่า `DUPLICATE` ก่อน, รองลงมาคือคู่ที่กฎเงียบ (`NEEDS_JUDGMENT`) และตกกลับเป็นอันดับ 1 (`DIFFERENT`) ต่อเมื่อทุกคู่ใน top-20 ติดกฎคนละสินค้า · คู่ที่คะแนน < `threshold` ไม่ถูกส่งกลับ (= ของใหม่)
 - **ML ไม่ทิ้งคู่เอง** (ตั๋ว 02 + ตั๋ว 06): ส่งกลับทุกคู่พร้อม `mlPrediction` และ `reason` ให้คนเห็น · frontend (`classifyDedupBucket`) ตัดสินด้วยคะแนน (≥0.95 + `duplicate` + ราคาไม่ต่าง → `duplicate`, ≥0.80 → `review`, ต่ำกว่านั้น → `new`; ถอดกิ่ง `mlPrediction === 'similar'` ที่ `< 0.80` แล้ว)
+- **ML ตัดสิน "ไม่ซ้ำ" เองได้ทิศเดียว** (มติเจ้าของ 2026-12-10): ทุกคู่ที่ ML ทำงานมี `mlDifferentProbability` และ `mlAutoNew` (`true` เมื่อโมเดลได้สิทธิ์ตาม `auto_new` และมั่นใจ ≥ `min_proba`) · frontend (`isMlAutoNew`) ใช้เฉพาะคะแนน 0.80–0.95 ที่ `identityVerdict === 'needs_judgment'` → `new` แทน `review` · คู่ที่ ML คิดว่าซ้ำไปถึงคนเสมอ
 - **Request Body:**
 ```json
 {
@@ -273,9 +276,18 @@
 
 #### `GET /api/v1/learn/status`
 ดึงความแม่นยำ (Accuracy) และ Feature Importance ของโมเดล ML ล่าสุด
+- `auto_new`: `{min_proba, pairs, wrong, upper_bound, enabled}` — สิทธิ์ตัดสิน "ไม่ซ้ำ → ของใหม่" แทนคน วัดบนชุดทดสอบตายตัวเฉพาะคู่คะแนน 0.80–0.95 ที่ ML มั่นใจว่าไม่ซ้ำ ≥ 0.9 · `enabled` เมื่อขอบบน 95% (Clopper–Pearson) ของอัตราผิด ≤ 5% · ไฟล์โมเดลที่ไม่มีค่านี้ = ปิด
 
 #### `POST /api/v1/learn/retrain`
-ทริกเกอร์การเทรนโมเดล ML ใหม่จากข้อมูลรีวิวใน `similarity_matches`
+ทริกเกอร์การเทรนโมเดล ML ใหม่จากข้อมูลรีวิวใน `similarity_matches` (เฉพาะคู่ที่กฎตัวเลขตัดสินไม่ได้)
+- คู่ประมาณ 1 ใน 5 ถูกกันไว้เป็นชุดทดสอบตายตัว (`is_holdout_pair` ใช้ชื่อที่ล้างแล้วเป็นกุญแจ) และไม่ถูกใช้เทรน
+- โมเดลใหม่ใช้แทนตัวเดิมได้เมื่อบนชุดทดสอบ ทายว่า "ซ้ำ" ผิด (`false_duplicate`) ไม่มากขึ้น และตอบถูก (`correct`) ไม่น้อยลง ไฟล์เดิมถูกสำรองไว้ที่ `feedback_model.joblib.bak`
+- เซิร์ฟเวอร์เรียกเส้นทางเดียวกันเองทุก 10 นาทีเมื่อคนตรวจคู่ใหม่ครบ 20 คู่ (`retrain_if_due`, ตัวนับอยู่ที่ `feedback_model.joblib.state.json`) — ปุ่มกับรอบอัตโนมัติไม่เทรนพร้อมกัน
+- **200** `{ "status": "success", "data": { ...training_result, "holdout": { "current": {...} | null, "candidate": {...} } } }`
+- **200** `{ "status": "kept_current", "message": "...", "data": { "holdout": {...} } }` เทรนได้แต่ไม่ผ่านด่าน ยังใช้โมเดลเดิม
+- ทุกรอบวัด `auto_new` ใหม่ด้วยชุดทดสอบล่าสุด (ทั้ง `success` และ `kept_current`) แล้วเก็บไว้ในไฟล์โมเดล — ตอบใน `data.auto_new`
+- **400** ข้อมูลไม่พอ (น้อยกว่า 10 คู่)
+- ไฟล์โมเดลเก็บ `feature_version` ถ้าไม่ตรงกับ `FeatureExtractor.FEATURE_VERSION` จะไม่ถูกโหลด (`/learn/status` และ `/health` บอกเหตุผล) ต้องเทรนใหม่
 
 #### `GET /api/v1/learn/history`
 ดึงประวัติการเทรนโมเดลจากตาราง `ml_training_history`
@@ -291,7 +303,7 @@
 | `/api/unlock` | POST | ปลดล็อก Session Cookie (30 วัน, `secure` เมื่ออยู่บน HTTPS) ด้วย `INTERNAL_API_SECRET` |
 | `/api/lock` | POST | ลบคุกกี้ Session เพื่อล็อกหน้าระบบ |
 | `/api/import/history` | GET | ดึงประวัติการนำเข้าไฟล์จากตาราง `imports` ผ่าน Service Role |
-| `/api/import/commit` | POST | บันทึกชุดสินค้านำเข้า (`name_th`, `sku`, `barcode`, `price`, `cost`, `unit_name`) เข้าสู่ `products`, `imports`, `similarity_matches` · `name_th` = ข้อความเดิมในไฟล์, `cleaned_name` เก็บที่ `metadata.clean_name` และใช้ทำ `embedding` เท่านั้น |
+| `/api/import/commit` | POST | บันทึกชุดสินค้านำเข้า (`name_th`, `sku`, `barcode`, `price`, `cost`, `unit_name`) เข้าสู่ `products`, `imports`, `similarity_matches` · `name_th` = ข้อความเดิมในไฟล์, `cleaned_name` เก็บที่ `metadata.clean_name` และใช้ทำ `embedding` เท่านั้น · คู่ที่บันทึกลง `similarity_matches`: ของซ้ำทุกตัว (`reviewed` เฉพาะเมื่อ `reviewed_by_user`) และของใหม่ที่คนกดว่าไม่ซ้ำในขั้นรีวิว (`is_duplicate: false`, `reviewed: true`) — ของใหม่ที่ ML ตัดสินเอง (`ml_auto_new`) บันทึกคู่ `match_type: import_ml_new`, `reviewed: false`, `labelled_by: ml_auto` และ `metadata.dedup_decided_by: ml_auto` ที่สินค้า (ตามรอยได้ ไม่สอน ML) — ของใหม่ที่เครื่องตัดสินด้วยคะแนนไม่บันทึก |
 | `/api/taxonomy` | POST | สร้างโหนดหมวดหมู่ใหม่ใน `taxonomy_nodes` |
 | `/api/taxonomy/[id]` | PUT, DELETE | แก้ไขหรือลบโหนดหมวดหมู่ |
 | `/api/synonyms` | POST | สร้างชุดคำพ้องเสียง/คำพ้องรูป (`synonym_lemmas`, `synonym_terms`) |
@@ -299,7 +311,7 @@
 | `/api/keyword-rules/[id]` | DELETE | ลบกฎ Keyword Rule จากตาราง `keyword_rules` อย่างปลอดภัย |
 | `/api/similarity/resolve` | POST | จัดการคู่สินค้าซ้ำ (Action: `merge` หรือ `keep_both`) |
 | `/api/recheck` | GET, POST | ดึงคู่สินค้าสำหรับตรวจซ้ำ (Recheck) และบันทึกผลการยืนยัน |
-| `/api/verify` | POST | ยืนยันเดี่ยว (`keep`, `discard`, `confirm_category` พร้อมแก้ไข `price`/`unit_name`/`barcode` inline) หรืออนุมัติแบบกลุ่ม (`batch_confirm_category`) และส่งต่อการเรียนรู้ไปยัง FastAPI `/learn/verify` |
+| `/api/verify` | POST | ยืนยันเดี่ยว (`keep`, `discard`, `confirm_category` พร้อมแก้ไข `price`/`unit_name`/`barcode` inline) หรืออนุมัติแบบกลุ่ม (`batch_confirm_category`) และส่งต่อการเรียนรู้ไปยัง FastAPI `/learn/verify` · `keep`/`discard` บันทึกคู่ที่คนตัดสินลง `similarity_matches` (คู่กับ `metadata.matched_product_id`) ให้ ML ตรวจซ้ำเรียนรู้ และตอบ `data.feedback_recorded` (false เมื่อแถวไม่มีสินค้าที่ถูกจับคู่) · `discard` เปลี่ยนสถานะเป็น `rejected` แทนการลบแถว เพราะลบแล้วคู่จะหายตาม FK |
 | `/api/pos-export` | GET, POST | พรีวิว (GET) และ export (POST) สินค้าใหม่ที่ยืนยันหมวดแล้วและมีราคา เป็นไฟล์ POS |
 | `/api/settings` | GET, POST | อ่านและบันทึกการตั้งค่าระบบลงในตาราง `system_settings` |
 

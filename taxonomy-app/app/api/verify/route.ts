@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { supabaseAdmin } from '@/utils/supabase-admin'
-import { createRow, deleteRow, readRowById, updateRow } from '@/utils/admin-db'
+import { readRowById, updateRow } from '@/utils/admin-db'
 import { rateLimit } from '@/utils/rate-limit'
 import { withErrorHandling } from '@/utils/error-handler'
 import { validateRequest } from '@/utils/validation'
@@ -59,19 +59,34 @@ interface ProductRow {
 }
 
 /**
- * human_feedback เก็บ "คู่ที่คนตัดสินว่าซ้ำ/ไม่ซ้ำ" ไม่ใช่ผลจัดหมวด
- * คอลัมน์ที่โค้ดเดิมส่งไป (product_id/category_id/is_correct/comment) ไม่มีในตารางเลย
- * และ old_product/new_product/similarity_score/human_decision เป็น NOT NULL ทั้งหมด
+ * บันทึกคำตัดสินของคนเป็นคู่ใน similarity_matches — ตารางเดียวที่ตัวเทรน ML ตรวจซ้ำอ่าน
+ * (เดิมเขียน human_feedback ซึ่งไม่มีใครอ่าน คำตัดสินจากหน้านี้จึงไม่เคยถูกใช้สอน)
+ *
+ * คู่อีกฝั่งคือสินค้าในสตอกที่ขั้นนำเข้าจับคู่ไว้ (`metadata.matched_product_id`)
+ * ถ้าไม่มี (แถวที่นำเข้าก่อนเก็บค่านี้) บันทึกไม่ได้ และต้องบอกผู้เรียกตรงๆ
+ * เขียนไม่ผ่านไม่ทำให้คำตัดสินล้ม เพราะสถานะสินค้าบันทึกเป็นหลักแล้ว
  */
-async function recordDedupFeedback(product: ProductRow, decision: 'duplicate' | 'different') {
+async function recordDedupPair(product: ProductRow, decision: 'duplicate' | 'different'): Promise<boolean> {
   const metadata = (product.metadata ?? {}) as Record<string, unknown>
-  await createRow('human_feedback', {
-    old_product: String(metadata.duplicate_of ?? 'ไม่ระบุของเดิม'),
-    new_product: product.name_th,
+  const stockId = typeof metadata.matched_product_id === 'string' ? metadata.matched_product_id : null
+  if (!stockId) return false
+
+  const { error } = await supabaseAdmin.from('similarity_matches').insert({
+    product_a_id: product.id,
+    product_b_id: stockId,
     similarity_score: Number(metadata.similarity_score ?? 0),
-    human_decision: decision,
-    comments: 'ตัดสินจากหน้า Data Quality → Verify',
+    match_type: 'import_review',
+    algorithm: 'verify_page',
+    is_duplicate: decision === 'duplicate',
+    reviewed: true,
+    reviewed_at: new Date().toISOString(),
+    metadata: { product_a_name: product.name_th, labelled_by: 'verify_page' },
   })
+  if (error) {
+    console.error('บันทึกคู่ที่คนตัดสินไม่สำเร็จ:', error)
+    return false
+  }
+  return true
 }
 
 /** สอนคีย์เวิร์ดจากหมวดที่คนยืนยัน — ไม่ให้ล้มทั้งคำขอถ้า FastAPI ไม่ว่าง */
@@ -243,22 +258,22 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       )
     }
 
+    // ทิ้งของซ้ำด้วยสถานะ rejected เหมือนที่ wizard ทำ — ถ้าลบแถว คู่ใน similarity_matches
+    // จะหายตาม FK (ON DELETE CASCADE) และคำตัดสินนี้จะไม่ได้ใช้สอน ML
     if (action === 'discard') {
-      // เก็บคำตัดสินก่อนลบ — review_history ผูก FK แบบ CASCADE จึงหายไปพร้อมสินค้า
-      // ส่วน human_feedback ไม่มี FK ถึง products ประวัติจึงอยู่ต่อได้
-      await recordDedupFeedback(product, 'duplicate')
-
-      const deleted = await deleteRow('products', product_id)
-      if (!deleted) {
+      const rejected = await updateRow('products', product_id, {
+        status: 'rejected',
+        updated_at: new Date().toISOString(),
+      })
+      if (!rejected) {
         return NextResponse.json(
-          { success: false, error: 'ลบไม่สำเร็จ ไม่มีแถวไหนถูกลบ' },
+          { success: false, error: 'บันทึกไม่สำเร็จ ไม่มีแถวไหนถูกแก้' },
           { status: 404 }
         )
       }
-      return NextResponse.json({ success: true, action })
+      const recorded = await recordDedupPair(product, 'duplicate')
+      return NextResponse.json({ success: true, data: { action, feedback_recorded: recorded }, action })
     }
-
-    await recordDedupFeedback(product, 'different')
 
     const updated = await updateRow('products', product_id, {
       status: 'pending_review_category',
@@ -270,6 +285,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         { status: 404 }
       )
     }
-    return NextResponse.json({ success: true, data: { action }, action })
+    const recorded = await recordDedupPair(product, 'different')
+    return NextResponse.json({ success: true, data: { action, feedback_recorded: recorded }, action })
   })
 }

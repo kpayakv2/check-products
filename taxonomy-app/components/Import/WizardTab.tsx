@@ -124,6 +124,7 @@ export default function WizardTab() {
             matched_product_id: item._matched_id,
             // ต้องส่งไปด้วย ไม่งั้นการตัดสินของคนในขั้นรีวิวจะถูกบันทึกเป็นของเครื่อง
             reviewed_by_user: item._reviewed_by_user === true,
+            ml_auto_new: item._ml_auto_new === true,
             sku: item.sku,
             barcode: item.barcode,
             price: item.price,

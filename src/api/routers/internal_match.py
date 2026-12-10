@@ -770,7 +770,10 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
         # 7. Build embedding matches (with ML badges or fallback) and merge with EAN-13 matches
         embedding_match_by_input: Dict[int, ProductMatchResult] = {}
 
-        def _make_embedding_match(i: int, j: int, sim: float, confidence: float, ml_pred: str, reason: str) -> ProductMatchResult:
+        def _make_embedding_match(
+            i: int, j: int, sim: float, confidence: float, ml_pred: str, reason: str,
+            p_different: Optional[float] = None, auto_new: bool = False,
+        ) -> ProductMatchResult:
             stock_item = db_products[j]
             return ProductMatchResult(
                 id=f"review_{i + 1}",
@@ -786,6 +789,8 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
                 mlPrediction=ml_pred,
                 status="pending",
                 reason=reason,
+                mlDifferentProbability=p_different,
+                mlAutoNew=auto_new,
             )
 
         if ml_system and ml_system.model.is_trained and candidates:
@@ -807,8 +812,11 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
                 predictions = ml_system.model.model.predict(X)
                 probabilities = ml_system.model.model.predict_proba(X)
                 predicted_labels = ml_system.model.label_encoder.inverse_transform(predictions)
+                different_col = list(ml_system.model.label_encoder.classes_).index("different")
+                policy = ml_system.model.auto_new
 
                 for idx, (i, j, sim) in enumerate(candidates):
+                    p_different = round(float(probabilities[idx][different_col]), 4)
                     pred_label = predicted_labels[idx]
                     conf = float(max(probabilities[idx]))
                     matched = is_match_label(pred_label)
@@ -822,6 +830,8 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
                         confidence,
                         ml_pred,
                         f"ความคล้าย {sim*100:.1f}% - ML เดาว่า{ml_guess} (มั่นใจ {conf*100:.0f}%)",
+                        p_different=p_different,
+                        auto_new=policy.enabled and p_different >= policy.min_proba,
                     )
             except Exception as ml_err:
                 logger.exception(f"ML inference failed in batch import deduplication: {ml_err}")

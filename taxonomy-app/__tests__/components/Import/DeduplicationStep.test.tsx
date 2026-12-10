@@ -202,4 +202,46 @@ describe('DeduplicationStep — โซนรีวิวตัดสินได
     expect(screen.getByText('ทุน ฿9')).toBeInTheDocument()
     expect(screen.getAllByText('บาร์โค้ด: 8850001234567')).toHaveLength(2)
   })
+  it('ส่งชื่อตามไฟล์ให้ /import-dedup (ML เทรนจากชื่อดิบ) แล้วผูกผลกลับเข้ารายการเดิมได้', async () => {
+    const items: WizardItem[] = [
+      { name_th: 'ปากกาลูกลื่น (สีน้ำเงิน)', _cleaned_name: 'ปากกาลูกลื่น สีน้ำเงิน', price: 15 }
+    ]
+    mockBackend([{ ...reviewPairs[0], newProduct: 'ปากกาลูกลื่น (สีน้ำเงิน)' }])
+    const onComplete = jest.fn()
+
+    render(<DeduplicationStep cleanedData={items} onComplete={onComplete} onBack={jest.fn()} />)
+    await waitFor(() => {
+      expect(screen.getByText(/สินค้าชิ้นนี้ซ้ำกับของในสตอกหรือไม่/)).toBeInTheDocument()
+    })
+
+    const [, fetchInit] = (global.fetch as jest.Mock).mock.calls[0]
+    expect(JSON.parse(String(fetchInit.body)).products).toEqual(['ปากกาลูกลื่น (สีน้ำเงิน)'])
+
+    proceed()
+    const [item] = onComplete.mock.calls[0][0] as WizardItem[]
+    expect(item._bucket).toBe('review')
+    expect(item._matched_id).toBe(reviewPairs[0].oldProductId)
+  })
+
+  it('คู่ที่ ML ได้สิทธิ์ตัดสินว่าไม่ซ้ำ ไม่เข้าคิวรีวิว แต่นับเป็นของใหม่พร้อมป้ายว่าเครื่องตัดสิน', async () => {
+    mockBackend([
+      { ...reviewPairs[0], identityVerdict: 'needs_judgment', mlAutoNew: true, mlDifferentProbability: 0.97 },
+      { ...reviewPairs[1], identityVerdict: 'needs_judgment', mlAutoNew: false }
+    ])
+    const onComplete = jest.fn()
+    render(<DeduplicationStep cleanedData={cleanedData} onComplete={onComplete} onBack={jest.fn()} />)
+    await waitFor(() => {
+      expect(screen.getByText(/สินค้าชิ้นนี้ซ้ำกับของในสตอกหรือไม่/)).toBeInTheDocument()
+    })
+    expect(screen.getByText(/ML ตัดสินว่าเป็นของใหม่ 1 รายการ/)).toBeInTheDocument()
+
+    proceed()
+    const deduped: WizardItem[] = onComplete.mock.calls[0][0]
+    const auto = deduped.find((item) => item._cleaned_name === 'ปากกาลูกลื่น สีน้ำเงิน')!
+    expect(auto._bucket).toBe('new')
+    expect(auto._ml_auto_new).toBe(true)
+    expect(auto._matched_id).toBe(reviewPairs[0].oldProductId)
+    expect(bucketOf(onComplete, 'สมุดโน้ต A5')).toBe('review')
+  })
 })
+

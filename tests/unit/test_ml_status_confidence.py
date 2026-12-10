@@ -16,7 +16,7 @@ import pytest
 
 from src.api.routers import learn as learn_router
 from src.services.human_feedback_system import FeedbackType, ProductComparison
-from src.services.ml_feedback_learning import FeedbackLearningModel
+from src.services.ml_feedback_learning import AutoNewPolicy, FeedbackLearningModel
 
 
 def _comparison(name_a: str, name_b: str, similarity: float, verdict: FeedbackType) -> ProductComparison:
@@ -59,6 +59,7 @@ def _fake_learning_system(training_record):
         is_trained=True,
         model=types.SimpleNamespace(),
         training_history=[training_record],
+        auto_new=AutoNewPolicy(min_proba=0.9, pairs=9, wrong=0, upper_bound=0.2831, enabled=False),
     )
     return types.SimpleNamespace(model=model)
 
@@ -89,3 +90,11 @@ def test_status_reports_nothing_when_the_model_predates_the_field():
     }))
 
     assert status["average_confidence"] is None
+
+
+def test_status_says_whether_ml_may_decide_not_duplicate_on_its_own():
+    status = _status(_fake_learning_system({"test_accuracy": 0.9, "total_samples": 10}))
+
+    assert status["auto_new"] == {
+        "min_proba": 0.9, "pairs": 9, "wrong": 0, "upper_bound": 0.2831, "enabled": False,
+    }

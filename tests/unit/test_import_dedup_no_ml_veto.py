@@ -15,8 +15,10 @@ import pytest
 
 from src.api.models import ImportDeduplicationRequest
 from src.api.routers import internal_match
+from src.services.ml_feedback_learning import AutoNewPolicy
 
 STOCK = [{"id": "s1", "name_th": "ชอล์มด/แมลงสาบ(ผง)ขวด50gตรารถถัง", "price": None}]
+
 NEW = "ชอล์คมด แมลงสาบ ผง ขวด 50 ตรารถถัง"
 
 
@@ -29,7 +31,10 @@ def _ml_saying(label: str, confidence: float):
                 predict=lambda comparisons: [label for _ in comparisons],
                 predict_proba=lambda comparisons: [[confidence, 1 - confidence] for _ in comparisons],
             ),
-            label_encoder=SimpleNamespace(inverse_transform=lambda labels: labels),
+            label_encoder=SimpleNamespace(
+                classes_=["different", "duplicate"], inverse_transform=lambda labels: labels
+            ),
+            auto_new=AutoNewPolicy.off(),
         ),
     )
 

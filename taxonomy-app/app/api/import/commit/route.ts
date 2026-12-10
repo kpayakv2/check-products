@@ -37,6 +37,8 @@ const ItemSchema = z.object({
   matched_product_id: z.string().uuid().optional(),
   // คนกดตัดสินเองในขั้นรีวิวของ wizard — ไม่ส่งมาแปลว่าเครื่องตัดสิน (ดู pairs ด้านล่าง)
   reviewed_by_user: z.boolean().optional(),
+  // ML ตัดสิน "ไม่ซ้ำ" แทนคน (isMlAutoNew) — บันทึกไว้ตามรอย แต่ไม่ใช่คำตัดสินของคน
+  ml_auto_new: z.boolean().optional(),
   sku: z.string().optional(),
   barcode: z.string().optional(),
   price: z.coerce.number().optional(),
@@ -214,6 +216,7 @@ async function commitDedup(body: z.infer<typeof DedupCommitSchema>) {
       duplicate_of: item.matched_product_id ? matchedNames.get(item.matched_product_id) ?? null : null,
       dedup_bucket: item.bucket,
       matched_product_id: item.matched_product_id ?? null,
+      ...(item.ml_auto_new ? { dedup_decided_by: 'ml_auto' } : {}),
     },
   }))
 
@@ -227,27 +230,40 @@ async function commitDedup(body: z.infer<typeof DedupCommitSchema>) {
     inserted.push(...(data ?? []))
   }
 
-  // คู่ที่ระบบมั่นใจว่าซ้ำ — เก็บไว้เป็นหลักฐานและเป็นข้อมูลฝึก ML
-  // ต้องสร้าง product ฝั่งใหม่ด้วย (สถานะ rejected) เพราะ similarity_matches
+  // คู่ที่บันทึกลง similarity_matches — เป็นหลักฐาน และเป็นข้อมูลสอน ML ตรวจซ้ำ
+  //   ซ้ำ (เครื่องหรือคน)          → is_duplicate true  (reviewed เฉพาะเมื่อคนตัดสิน)
+  //   คนกดว่าไม่ซ้ำในขั้นรีวิว      → is_duplicate false, reviewed true
+  //   ML ตัดสินว่าไม่ซ้ำ (ml_auto_new) → is_duplicate false, reviewed false — ตามรอยได้ แต่ไม่สอน ML
+  //   ของใหม่ที่เครื่องตัดสินเอง     → ไม่บันทึก ไม่มีคนยืนยันจึงสอน ML ไม่ได้
+  // ต้องสร้าง product ฝั่งใหม่ด้วย (สถานะ rejected สำหรับของซ้ำ) เพราะ similarity_matches
   // มี FK บังคับทั้งสองฝั่งว่าต้องมีแถวจริงใน products
   const byName = new Map(inserted.map((row) => [row.name_th, row.id]))
   const pairs = items
-    .filter((item) => item.bucket === 'duplicate' && item.matched_product_id && byName.has(item.name_th))
+    .filter((item) => item.matched_product_id && byName.has(item.name_th))
+    .filter(
+      (item) =>
+        item.bucket === 'duplicate' ||
+        (item.bucket === 'new' && (item.reviewed_by_user === true || item.ml_auto_new === true))
+    )
     .map((item) => {
-      // reviewed หมายถึงคนตัดสินแล้วเท่านั้น (CONTEXT.md) — เคยประทับ true ให้ทุกคู่ ทั้งที่
-      // เครื่องตัดสินเองด้วย threshold ผลคือ ML เอาคู่เหล่านั้นไปสอนตัวเอง (ดึงเฉพาะ reviewed=true)
-      // คำตอบของเครื่องยังเก็บไว้ที่ is_duplicate ต่างกันแค่ว่ามีคนยืนยันหรือยัง
+      // reviewed หมายถึงคนตัดสินแล้วเท่านั้น (CONTEXT.md) — เคยประทับ true ให้ทุกคู่ที่
+      // เครื่องตัดสินเองด้วย threshold ผลคือ ML เอาคู่เหล่านั้นไปสอนต่อเป็นความจริง
       const byPerson = item.reviewed_by_user === true
+      const isDuplicate = item.bucket === 'duplicate'
+      const byMl = !byPerson && item.ml_auto_new === true
       return {
         product_a_id: byName.get(item.name_th)!,
         product_b_id: item.matched_product_id!,
         similarity_score: item.similarity,
-        match_type: 'import_duplicate',
+        match_type: isDuplicate ? 'import_duplicate' : byMl ? 'import_ml_new' : 'import_review',
         algorithm: 'import_wizard_dedup',
-        is_duplicate: true,
+        is_duplicate: isDuplicate,
         reviewed: byPerson,
         reviewed_at: byPerson ? new Date().toISOString() : null,
-        metadata: { product_a_name: item.name_th, labelled_by: byPerson ? 'wizard_review' : 'machine_import' },
+        metadata: {
+          product_a_name: item.name_th,
+          labelled_by: byPerson ? 'wizard_review' : byMl ? 'ml_auto' : 'machine_import',
+        },
       }
     })
 

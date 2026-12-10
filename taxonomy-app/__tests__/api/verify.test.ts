@@ -3,10 +3,8 @@
  * ยิงจริงแล้วได้ HTTP 200 พร้อม array ว่าง — ไม่มีแถวไหนเปลี่ยน ไม่มี error ให้จับ
  * งานตรวจ 368 รายการจึงกดแล้วไม่เกิดอะไรขึ้นเลย
  *
- * อีกจุดหนึ่ง: คอลัมน์ที่โค้ดเดิมส่งให้ human_feedback (product_id/category_id/
- * is_correct/comment) ไม่มีอยู่ในตารางเลย — ต่อให้ใช้ service role ก็ยัง insert ไม่ผ่าน
- * ตารางนี้เก็บ "คู่ที่คนตัดสินว่าซ้ำ/ไม่ซ้ำ" (old_product/new_product/
- * similarity_score/human_decision) ซึ่งตรงกับด่านตรวจของซ้ำพอดี
+ * คำตัดสินซ้ำ/ไม่ซ้ำเคยเขียนลง human_feedback ซึ่งตัวเทรน ML ไม่อ่าน ตอนนี้บันทึกเป็น
+ * คู่ที่คนตรวจแล้วใน similarity_matches แทน (ตารางเดียวที่ retrain อ่าน)
  *
  * @jest-environment node
  */
@@ -62,6 +60,7 @@ import { DELETE as deleteKeywordRule } from '@/app/api/keyword-rules/[id]/route'
 const PRODUCT_ID = '11111111-1111-4111-8111-111111111111'
 const CATEGORY_ID = '22222222-2222-4222-8222-222222222222'
 const RULE_ID = '33333333-3333-4333-8333-333333333333'
+const STOCK_ID = '44444444-4444-4444-8444-444444444444'
 
 const post = (body: unknown) =>
   new NextRequest('http://127.0.0.1:3000/api/verify', {
@@ -76,7 +75,7 @@ const productRow = {
   name_th: 'ปากกาลูกลื่น สีน้ำเงิน',
   category_id: CATEGORY_ID,
   status: 'pending_review_dedup',
-  metadata: { duplicate_of: 'ปากกาลูกลื่น น้ำเงิน', similarity_score: 0.93 }
+  metadata: { duplicate_of: 'ปากกาลูกลื่น น้ำเงิน', similarity_score: 0.93, matched_product_id: STOCK_ID }
 }
 
 beforeEach(() => {
@@ -89,7 +88,7 @@ describe('POST /api/verify — ด่าน 1 ตรวจของซ้ำ', (
   it('ย้ายของที่ไม่ซ้ำไปด่านตรวจหมวดหมู่ผ่าน service role', async () => {
     results['products.select'] = { data: productRow, error: null }
     results['products.update'] = { data: { id: PRODUCT_ID }, error: null }
-    results['human_feedback.insert'] = { data: { id: 'hf-1' }, error: null }
+    results['similarity_matches.insert'] = { data: null, error: null }
 
     const response = await verify(post({ product_id: PRODUCT_ID, action: 'keep' }))
 
@@ -98,35 +97,49 @@ describe('POST /api/verify — ด่าน 1 ตรวจของซ้ำ', (
     expect((update.payload as Record<string, unknown>).status).toBe('pending_review_category')
   })
 
-  it('บันทึกคำตัดสินลง human_feedback ด้วยคอลัมน์ที่ตารางนี้มีจริง', async () => {
+  it('บันทึกคำตัดสิน "ไม่ซ้ำ" เป็นคู่ที่คนตรวจแล้วใน similarity_matches ที่ตัวเทรน ML อ่าน', async () => {
     results['products.select'] = { data: productRow, error: null }
     results['products.update'] = { data: { id: PRODUCT_ID }, error: null }
-    results['human_feedback.insert'] = { data: { id: 'hf-1' }, error: null }
+    results['similarity_matches.insert'] = { data: null, error: null }
 
-    await verify(post({ product_id: PRODUCT_ID, action: 'keep' }))
+    const response = await verify(post({ product_id: PRODUCT_ID, action: 'keep' }))
 
-    const [feedback] = callsTo('human_feedback', 'insert')
-    const payload = feedback.payload as Record<string, unknown>
-    expect(payload.human_decision).toBe('different')
-    expect(payload.old_product).toBe('ปากกาลูกลื่น น้ำเงิน')
-    expect(payload.new_product).toBe('ปากกาลูกลื่น สีน้ำเงิน')
+    const [pair] = callsTo('similarity_matches', 'insert')
+    const payload = pair.payload as Record<string, unknown>
+    expect(payload.product_a_id).toBe(PRODUCT_ID)
+    expect(payload.product_b_id).toBe(STOCK_ID)
+    expect(payload.is_duplicate).toBe(false)
+    expect(payload.reviewed).toBe(true)
     expect(payload.similarity_score).toBe(0.93)
-    expect(payload.product_id).toBeUndefined()
+    expect(callsTo('human_feedback', 'insert')).toHaveLength(0)
+    expect((await response.json()).data.feedback_recorded).toBe(true)
   })
 
-  it('เก็บคำตัดสินไว้ก่อนแล้วค่อยลบของซ้ำทิ้ง', async () => {
+  it('ทิ้งของซ้ำด้วยสถานะ rejected ไม่ลบแถว เพราะลบแล้วคู่ที่บันทึกไว้จะหายตาม FK', async () => {
     results['products.select'] = { data: productRow, error: null }
-    results['human_feedback.insert'] = { data: { id: 'hf-1' }, error: null }
-    results['products.delete'] = { data: [{ id: PRODUCT_ID }], error: null }
+    results['products.update'] = { data: { id: PRODUCT_ID }, error: null }
+    results['similarity_matches.insert'] = { data: null, error: null }
 
     const response = await verify(post({ product_id: PRODUCT_ID, action: 'discard' }))
 
     expect(response.status).toBe(200)
-    const feedbackIndex = calls.findIndex(c => c.table === 'human_feedback' && c.op === 'insert')
-    const deleteIndex = calls.findIndex(c => c.table === 'products' && c.op === 'delete')
-    expect(feedbackIndex).toBeGreaterThanOrEqual(0)
-    expect(feedbackIndex).toBeLessThan(deleteIndex)
-    expect((calls[feedbackIndex].payload as Record<string, unknown>).human_decision).toBe('duplicate')
+    expect(callsTo('products', 'delete')).toHaveLength(0)
+    const [update] = callsTo('products', 'update')
+    expect((update.payload as Record<string, unknown>).status).toBe('rejected')
+    const [pair] = callsTo('similarity_matches', 'insert')
+    expect((pair.payload as Record<string, unknown>).is_duplicate).toBe(true)
+  })
+
+  it('บอกตรงๆ เมื่อบันทึกคู่ไม่ได้เพราะไม่รู้ว่าเทียบกับสินค้าตัวไหน', async () => {
+    const { matched_product_id: _unused, ...metadata } = productRow.metadata
+    results['products.select'] = { data: { ...productRow, metadata }, error: null }
+    results['products.update'] = { data: { id: PRODUCT_ID }, error: null }
+
+    const response = await verify(post({ product_id: PRODUCT_ID, action: 'keep' }))
+
+    expect(response.status).toBe(200)
+    expect(callsTo('similarity_matches', 'insert')).toHaveLength(0)
+    expect((await response.json()).data.feedback_recorded).toBe(false)
   })
 
   it('ตอบ 404 เมื่อไม่มีสินค้านั้นแล้ว แทนที่จะรายงานว่าสำเร็จ', async () => {

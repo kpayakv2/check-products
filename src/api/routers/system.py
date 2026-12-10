@@ -22,6 +22,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent
 async def health_check():
     """System health check."""
     uptime = time.time() - app_state["start_time"]
+
+    # โมเดล ML ตรวจซ้ำโหลดตอนใช้ครั้งแรก ถ้าไฟล์ใช้ไม่ได้ต้องบอกเหตุผล ไม่ใช่ปล่อยให้ตกทางสำรองเงียบ
+    ml_system = app_state.get("ml_learning_system")
+    if ml_system is None:
+        ml_dedup = "not_loaded"
+    elif ml_system.model.is_trained:
+        ml_dedup = "operational"
+    else:
+        ml_dedup = f"untrained: {getattr(ml_system.model, 'load_error', None) or 'ยังไม่ได้เทรน'}"
     
     return SystemHealth(
         status="healthy",
@@ -33,6 +42,7 @@ async def health_check():
             "dedup_embedding_model": "operational" if app_state.get("dedup_embedding_model") else "initializing",
             "taxonomy_service": "operational" if app_state.get("taxonomy_service") else "initializing",
             "category_classifier": "operational" if app_state.get("category_classifier") else "fallback_centroid",
+            "ml_dedup_model": ml_dedup,
         }
     )
 

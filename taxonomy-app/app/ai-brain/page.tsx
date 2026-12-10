@@ -128,6 +128,12 @@ export default function AIBrainDashboard() {
         const errJson = await response.json().catch(() => null)
         throw new Error(errJson?.detail || `Error: ${response.status}`)
       }
+      const payload = await response.json()
+      // ไม่ผ่านด่านวัดผล = ยังใช้โมเดลเดิม ห้ามบอกว่าสอนสำเร็จ
+      if (payload.status === 'kept_current') {
+        toast(payload.message || 'โมเดลใหม่ยังไม่ดีกว่าเดิม จึงใช้โมเดลเดิมต่อ')
+        return
+      }
       toast.success('สอน AI สำเร็จ! โมเดลอัปเดตความรู้เรียบร้อยแล้ว')
       await fetchStatus()
     } catch (err) {

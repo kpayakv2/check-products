@@ -19,6 +19,8 @@ REPO = Path(__file__).resolve().parents[2]
 HUMAN_DECISION_WRITERS = {
     # ปุ่ม merge / keep_both ในหน้า Verify
     "taxonomy-app/app/api/similarity/resolve/route.ts",
+    # ปุ่ม "ไม่ซ้ำ" / "ทิ้ง" ในด่านตรวจของซ้ำ (Data Quality → Verify) บันทึกคู่ให้ ML เรียน
+    "taxonomy-app/app/api/verify/route.ts",
     # บันทึกผลที่ผู้ใช้ตัดสินเองจากชุดวัดผลแช่แข็ง
     "scripts/apply_human_dedup_labels.py",
     # รอบสอง: บันทึกคำตอบของผู้ใช้จากชุดวัดผลแช่แข็ง v2 (สินค้านำเข้า + คู่ในสตอก)

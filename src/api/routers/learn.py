@@ -1,3 +1,4 @@
+from dataclasses import asdict
 from fastapi import APIRouter, HTTPException
 import logging
 
@@ -48,7 +49,15 @@ async def trigger_ml_retraining():
         
         if result.get("status") == "error" or result.get("status") == "insufficient_data":
             raise HTTPException(status_code=400, detail=result.get("message"))
-            
+
+        # เทรนได้แต่ไม่ผ่านด่าน — ไม่ใช่ error แต่ห้ามบอกว่าอัปเดตแล้ว
+        if result.get("status") == "kept_current":
+            return {
+                "status": "kept_current",
+                "message": result.get("message"),
+                "data": {"holdout": result.get("holdout"), "auto_new": result.get("auto_new")},
+            }
+
         return {
             "status": "success",
             "message": "ML model retrained successfully",
@@ -74,7 +83,7 @@ async def get_ml_status():
         if not hasattr(learning_system, "model") or not learning_system.model.is_trained:
             return {
                 "is_trained": False,
-                "message": "Model not trained yet"
+                "message": getattr(learning_system.model, "load_error", None) or "Model not trained yet"
             }
             
         # Extract features if available
@@ -121,7 +130,9 @@ async def get_ml_status():
             "accuracy": accuracy,
             "total_samples": total_samples,
             "average_confidence": average_confidence,
-            "feature_importance": feature_importance
+            "feature_importance": feature_importance,
+            # สิทธิ์ตัดสิน "ไม่ซ้ำ → ของใหม่" แทนคน และหลักฐานบนชุดทดสอบ (ดู AutoNewPolicy)
+            "auto_new": asdict(learning_system.model.auto_new),
         }
         
     except HTTPException:
