@@ -14,7 +14,7 @@ AI-powered system สำหรับจัดการหมวดหมู่�
     *   **PostgreSQL 17 + `pgvector` (`ivfflat`):** แหล่งความจริงเดียว (SSOT) สำหรับสินค้า (`products`), หมวดหมู่ (`taxonomy_nodes`), คู่ซ้ำ (`similarity_matches`), กฎคีย์เวิร์ด (`keyword_rules`), และประวัติการเทรน (`ml_training_history`)
     *   **Storage:** Bucket `uploads` สำหรับเก็บไฟล์นำเข้า (ไม่มี Supabase Edge Functions แล้ว — ถูกลบใน commit `c46dcc9f`)
 3.  **FastAPI AI Engine (Port 8000):**
-    *   **Classification Model (`EMBEDDING_MODEL_PATH`):** โมเดล 384-dim `model_cache/minilm-thai-products-v1` (fine-tuned) สำหรับจำแนกหมวดหมู่แบบ Hybrid (Keyword 60% + Embedding 40%)
+    *   **Classification Model (`EMBEDDING_MODEL_PATH`):** โมเดล 384-dim `model_cache/minilm-thai-products-v1` (fine-tuned) สำหรับจำแนกหมวดหมู่แบบ Hybrid (LogReg 85% + Keyword/คำพ้อง 15%)
     *   **Dedup Model (`DEDUP_EMBEDDING_MODEL_PATH`):** โมเดล 384-dim `paraphrase-multilingual-MiniLM-L12-v2` คำนวณ cosine similarity ใน Python RAM ร่วมกับกฎตัวเลข (`classify_pair`), Stage-2 `RandomForestClassifier` (16 features), และผลตัดสินจาก AI Agent Judge (`reviewed=false`, `metadata.agent_judge`)
 
 ---
@@ -40,8 +40,8 @@ npm install
 
 ## 📊 AI Capabilities (ขีดความสามารถของ AI)
 
-*   **Hybrid Classification:** ผสมผสาน Keyword (60%) และ Embedding (40%) เพื่อความแม่นยำสูงสุด
-*   **Accuracy:** วัดจริงได้ **82.2%** top-1 หมวดย่อย (`489/595`, test set ที่กันไว้ 595 รายการ, 30 พ.ย. 2026) · top-3 **92.3%** (`549/595`) · หมวดหลัก **87.4%** (`520/595`) — ขึ้นจาก 72.3% และ 25.5% ดู `tests/integration/test_classification_accuracy.py`
+*   **Hybrid Classification:** ผสมผสานหัว Logistic Regression บน embedding 384-dim (85%) กับ Keyword/คำพ้องที่ล้างแล้ว (15%) เพื่อความแม่นยำสูงสุด
+*   **Accuracy:** วัดจริงได้ **89.2%** top-1 หมวดย่อย (`531/595`, test set ที่กันไว้ 595 รายการ, 9 ธ.ค. 2026) · top-3 **94.5%** (`562/595`) · หมวดหลัก **91.9%** (`547/595`) — ขึ้นจาก 82.2%, 72.3% และ 25.5% ดู `tests/integration/test_classification_accuracy.py`
 *   **Deduplication Pipeline:** Vector cosine similarity ใน Python RAM + กฎแยกตัวเลข SKU (`src/core/product_identity.py`) + Stage-2 `RandomForestClassifier` (16 features) + AI Agent Judge (`metadata.agent_judge`)
 *   **Thai Text Processing:** รองรับการ Normalize ชื่อสินค้าไทย (`ThaiTextProcessor` — ลบสระลอย, แปลงเลขไทย, ล้างคำขยะ)
 *   **Testing:** Backend ใช้ `pytest`, Frontend ใช้ `jest` + `tsc --noEmit` + **Playwright** E2E (`taxonomy-app/e2e/`)

@@ -18,6 +18,16 @@
 
 ---
 
+## ✅ Session 10 ธ.ค. 2569 — ปิดเอกสารค้างจาก 2 เซสชันที่ส่งต่องาน
+
+- เอกสารส่งต่องานทั้งสองฉบับย้ายมาเก็บที่ `.scratch/handoffs/` (เดิมอยู่ในโฟลเดอร์ temp)
+- อัปเดตสูตร Hybrid เป็น LogReg 85% + Keyword/คำพ้อง 15% และตัวเลข 89.2% ใน `AGENTS.md`, `README.md`, `docs/PRD.md`, `docs/api/API_ARCHITECTURE.md`, สกิล `thai-taxonomy-expert` (ทั้งสองสำเนา)
+- `docs/architecture/REAL_DATABASE_RELATIONSHIPS.md`: แก้ว่า `middleware.ts` กัน GET ด้วยตั้งแต่ F-001 และแอปไม่ได้ใช้แค่ใน LAN
+- แยกรายการ "Recheck 635 รายการ" ออกเป็นงานที่ติดอยู่ (ต้องมีช่องหมวดสำหรับการเรียนรู้ก่อน ดู In Progress)
+- `.mcp.json`: socraticode เรียกผ่าน `npx -y socraticode` แทน path ใน `C:\nvm4w\...` ที่หายไปเมื่อเปลี่ยนเวอร์ชัน Node
+- **ยังไม่ได้แก้ — รอสืบก่อน:** ฟังก์ชัน SQL `hybrid_category_classification` ยังเป็นสูตร 60/40 และ comment ของมันใน DB เขียน "72% accuracy" (`docs/CONSOLIDATED_SCHEMA.sql` แค่คัดลอกมาจาก migration) ต้องรู้ก่อนว่ายังมีทางไหนเรียกมันอยู่ไหม: ถ้าไม่มี → ลบด้วย migration ใหม่ ถ้ามี (เช่น ตอนนำเข้า) → ความแม่น 89.2% ไม่ได้ใช้กับเส้นทางนั้น · หัวข้อ Data Flow ใน `REAL_DATABASE_RELATIONSHIPS.md` ยังอ้าง Edge Function ที่ลบไปแล้ว รอผลสืบเดียวกัน
+- เทสต์: `jest __tests__/rules` 9/9 ผ่าน (`AGENTS.md` 21,041 ไบต์)
+
 ## ✅ Session 9 ธ.ค. 2569 — อัปเกรดระบบจัดหมวด (P0 ล้างคีย์เวิร์ด + P1 LogReg/ความเร็ว/สระอำ + P2 คำพ้อง)
 
 1. **P0 — ล้างกฎคีย์เวิร์ดขยะ & แก้สูตร Hybrid (`82.2%` → `87.9%` top-1):**
@@ -864,27 +874,31 @@ migration ที่ apply ลง local DB แล้วและ commit แล้
 
 ## 🚧 In Progress / ยังไม่ได้ทำ
 - [x] **ทดสอบ E2E:** `pytest tests/integration/test_ml_e2e.py -v` — ผ่าน 30 พ.ย. (ตอนนี้อ่านอย่างเดียว ไม่ retrain โมเดลจริงแล้ว)
-- [ ] **วัดเกณฑ์คะแนนตรวจซ้ำใหม่กับ embedding ปัจจุบัน** → [ตั๋ว 05](../.scratch/dedup-evidence-and-ml-filter/issues/05-remeasure-score-thresholds.md) (สแกน 0.90 เหลือ 1,411 คู่)
-- [ ] **ให้โมเดลภาษาตัวใหญ่บน Colab ช่วยตัดสินคู่ก้ำกึ่ง** (เปิด 30 พ.ย.) — ขั้นแรกวัดกับ 91 คู่ยากก่อน ผ่านเมื่อ F1 > 0.549 และกลุ่มที่มั่นใจถูก ≥95% · ก่อนใช้จริงต้องตกลงว่าส่งข้อมูลอะไรขึ้น Google ได้ → [ตั๋ว 04](../.scratch/dedup-evidence-and-ml-filter/issues/04-llm-judge-ambiguous-pairs-colab.md)
+- [x] **วัดเกณฑ์คะแนนตรวจซ้ำใหม่** → [ตั๋ว 05](../.scratch/dedup-evidence-and-ml-filter/issues/05-remeasure-score-thresholds.md) — ปิด 6 ธ.ค. (สแกนที่ 0.90 เหลือ 250 คู่ ดู Session 6 ธ.ค.)
+- [x] **ให้ AI ช่วยตัดสินคู่ก้ำกึ่ง** → [ตั๋ว 04](../.scratch/dedup-evidence-and-ml-filter/issues/04-llm-judge-ambiguous-pairs-colab.md) — ปิด 6 ธ.ค. ด้วย AI Agent Judge แทน Colab (F1 0.9189, มั่นใจสูง 78/78, เหลือให้คน < 5%)
+- [ ] **ขั้น 4 Go-Live:** นำเข้าไฟล์ซัพพลายเออร์จริงล็อตแรก → Verify → POS Export (รอไฟล์จริงจากเจ้าของ)
+- [ ] **คู่ที่ AI ยังก้ำกึ่ง** ส่งให้คนตัดสิน (สแกนสตอก 58 คู่ · คิวนำเข้า 16–17 รายการ · `unsure` 6 คู่)
+- [ ] **⛔ ติดอยู่ — ยังไม่ต้องรีวิว 635 รายการใน Recheck:** เจ้าของตกลงแล้ว (10 ธ.ค.) ว่า **POS คงหมวดเดิมของสินค้าเก่า ส่วนเครื่องเรียนจากหมวดที่แก้ให้ถูก** แต่ตอนนี้ปุ่มรับใน Recheck (`app/api/recheck/route.ts`) เขียนทับ `products.category_id` ซึ่งเป็นหมวดที่ส่ง POS → ต้องมีช่องหมวดสำหรับการเรียนรู้แยกก่อน ("ทาง A": `products.forward_category_id` + `taxonomy_nodes.replaced_by_id` ออกแบบไว้บนกิ่ง `worktree-wayfinder-ticket02` ตั๋ว 06 ยังไม่อยู่ใน `main`) และกัน Recheck ไม่ให้แก้หมวด POS
 
 ---
 
 ## 📋 Next Steps
-1. ทดสอบ E2E: กด Retrain → รอ → เปิดหน้า AI Brain → ตรวจสอบสถิติโชว์ครบ
-2. พิจารณาเพิ่มตาราง `ml_training_history` ใน Supabase เพื่อให้ประวัติการสอนไม่หายเมื่อ Restart Server
-3. อัปเดต `API_ARCHITECTURE.md` ให้สะท้อน ML Layer ใหม่
-4. 🚀 **ประสิทธิภาพและการสเกลระบบในอนาคต (Scalability Improvement):**
-   - [ ] ย้ายการคำนวณและค้นหาคู่สินค้าซ้ำเชิงเวกเตอร์ (Vector Cosine Similarity) ไปประมวลผลที่ฐานข้อมูล Supabase (PostgreSQL) แทนการโหลดขึ้นมาทำที่ Python RAM
-   - [ ] เปิดใช้งาน `pgvector` extension และสร้างดัชนี **HNSW (Hierarchical Navigable Small World) Index** เพื่อปรับปรุงประสิทธิภาพการค้นหาแบบ ANN ลดความซับซ้อนในการเปรียบเทียบจาก $O(N^2)$ เหลือ $O(\log N)$ รองรับสินค้าขนาด 100,000+ SKU
+1. **Go-Live ขั้น 4:** นำเข้าไฟล์จริงล็อตแรก → Verify → POS Export (รอไฟล์จริง)
+2. ตัดสินคู่ก้ำกึ่งที่ AI Agent Judge ส่งต่อให้คน (ดู In Progress)
+3. ~~เพิ่มตาราง `ml_training_history`~~ — **ทำแล้ว** (migration `20260530100000`, เขียนจาก `ml_feedback_learning.py`, อ่านผ่าน `GET /api/v1/learn/history`)
+4. ~~อัปเดต `API_ARCHITECTURE.md` ให้สะท้อน ML Layer~~ — **ทำแล้ว** (6 ธ.ค. + 9 ธ.ค. เพิ่ม LogReg/cache reload)
+5. 🚀 **การสเกลระบบในอนาคต (Scalability):**
+   - [x] pgvector + ดัชนี **HNSW** (`products_embedding_idx`, `taxonomy_nodes_embedding_idx`, migration `20261207000000`) — ทำแล้ว 7 ธ.ค.
+   - [ ] ย้ายการสแกนคู่ซ้ำเชิงเวกเตอร์จาก Python RAM (chunked `512`) ไปคิวรีที่ Postgres ด้วย `<=>` — ยังไม่ทำ ไม่จำเป็นจนกว่าสตอกจะโตเกินหลักหมื่น SKU (ตอนนี้ ~3,100)
 
 ---
 
 ## 💡 System State Summary
 - **Frontend (Next.js):** http://localhost:3000 — **8 เมนู** (เพิ่ม AI Brain), Build ✅ (browser URL ต้องเป็น `localhost` ไม่ใช่ `127.0.0.1` กัน CORS/cookie พัง — ดู AGENTS.md § Windows/PowerShell)
 - **Backend (FastAPI):** http://127.0.0.1:8000
-- **ML Model:** `RandomForestClassifier` (15 features) — เทรนจาก `similarity_matches` ใน Supabase
-- **Hybrid Algorithm:** Keyword 60% + Embedding 40% — accuracy วัดจริงล่าสุดอยู่ในตารางด้านบน (ห้าม regress จากค่านั้น — ดู AGENTS.md กฎเหล็กข้อ 6)
-- **Embedding Model:** `paraphrase-multilingual-MiniLM-L12-v2` (384-dim)
+- **ML Model (ตรวจซ้ำ):** `RandomForestClassifier` (16 features) เทรนจากคู่ `NEEDS_JUDGMENT` ที่คนรีวิวแล้วใน `similarity_matches` + **AI Agent Judge** (`metadata.agent_judge`, `reviewed=false`) · **จัดหมวด:** `LogisticRegression` 384-dim
+- **Hybrid Algorithm:** LogReg 85% + Keyword/คำพ้อง 15% (`model_cache/category_logreg.joblib`, fallback L1 centroid) — accuracy วัดจริงล่าสุดอยู่ในตารางด้านบน (ห้าม regress จากค่านั้น — ดู AGENTS.md กฎเหล็กข้อ 6)
+- **Embedding Model:** 2 ตัว 384-dim — จัดหมวด `minilm-thai-products-v1` (`EMBEDDING_MODEL_PATH`) / ตรวจซ้ำ `paraphrase-multilingual-MiniLM-L12-v2` (`DEDUP_EMBEDDING_MODEL_PATH`)
 - **Model File:** `feedback_model.joblib` (root dir ของ Backend)
 - **LAN Access:** http://192.168.1.80:3000
 

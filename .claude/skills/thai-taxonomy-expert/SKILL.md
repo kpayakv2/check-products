@@ -19,8 +19,8 @@ description: |
 ## ภาพรวมระบบ (System Overview)
 
 โปรเจกต์นี้ใช้ **Hybrid Classification Algorithm**:
-- **Keyword 60%** — ค้นจาก `keyword_rules` + `taxonomy_nodes.keywords` + `name_match`
-- **Embedding 40%** — Cosine Distance (`<=>`) กับ `taxonomy_nodes.embedding` (384 dims)
+- **LogReg 85%** — หัว Logistic Regression บน embedding 384-dim (`model_cache/category_logreg.joblib`) พร้อม L1 centroid fallback สำหรับหมวดที่ยังไม่เคยเทรน
+- **Keyword/คำพ้อง 15%** — `keyword_rules` ที่ล้างแล้ว (precision/support gate) + คำพ้องที่ `is_active` และ `is_verified`; ยังใช้ Cosine Distance (`<=>`) กับ `taxonomy_nodes.embedding` (384 dims) ใน fallback
 - **Endpoint:** `POST /api/v1/classify/category` บน FastAPI
 - **Accuracy baseline:** ห้าม regress จากค่าที่วัดได้จริงล่าสุด — ตัวเลขและเกณฑ์อยู่ที่ AGENTS.md กฎเหล็กข้อ 6 และ `tests/integration/test_classification_accuracy.py` (อย่าจำเลข "72%" — ตัวเลขนั้นเป็น hardcode ปลอมที่ถูกถอดไปแล้ว)
 - **Type ของ `TaxonomyNode`, `Product`, `KeywordRule` ฯลฯ:** มาจาก `@/types` เท่านั้น — กฎเต็มอยู่ที่ `AGENTS.md` กฎเหล็กข้อ 8

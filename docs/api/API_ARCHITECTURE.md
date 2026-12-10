@@ -74,7 +74,7 @@ graph TD
   - **Model A — Classification Embedding (`EMBEDDING_MODEL_PATH`):** `model_cache/minilm-thai-products-v1` (384-dim, fine-tuned) สำหรับจำแนกหมวดหมู่และ `/api/embed*`
   - **Model B — Dedup Embedding (`DEDUP_EMBEDDING_MODEL_PATH`):** `paraphrase-multilingual-MiniLM-L12-v2` (384-dim) สำหรับ `/scan-internal` และ `/import-dedup` (in-RAM cache + `ThaiTextProcessor(remove_all_spaces=False)`) พร้อมจับคู่บาร์โค้ด EAN-13 ตรงเป๊ะก่อนเวกเตอร์และแนบหลักฐานราคา/ต้นทุน/บาร์โค้ด
   - **Spreadsheet Import Parser:** `/api/v1/import/parse-spreadsheet` รองรับ `.xlsx` / `.xls` / `.csv` / `.tsv` สำหรับขั้นตอน mapping ของ Import Wizard
-  - **Hybrid Classification Engine:** จำแนกหมวดหมู่สินค้าด้วยคะแนนผสม (Keyword Rules 60% + Cosine Vector 40%) — วัดจริงได้ **82.2%** top-1 หมวดย่อย / **92.3%** top-3
+  - **Hybrid Classification Engine:** จำแนกหมวดหมู่สินค้าด้วยคะแนนผสม (LogReg 85% + Keyword/คำพ้อง 15%, fallback L1 centroid) — วัดจริงได้ **89.2%** top-1 หมวดย่อย / **94.5%** top-3 · reload cache กฎ/คำพ้องด้วย `POST /api/v1/cache/reload`, retrain หัว LogReg ด้วย `POST /api/classify/retrain`
   - **Pairwise Scan & Deduplication:** คำนวณ vectorized cosine dot-product แบบ chunked ใน **Python RAM** ร่วมกับกฎตัวเลข `classify_pair` (`src/core/product_identity.py`), Stage-2 `RandomForestClassifier` (16 features จาก `ml_feedback_learning.py`), และแนบผล **AI Agent Judge** จาก `similarity_matches.metadata.agent_judge` (โดยคง `reviewed = false` ไว้ให้คนยืนยัน)
   - **Continuous Learning System:** เรียนรู้คีย์เวิร์ดจากการยืนยันหมวดหมู่ของมนุษย์ (`/api/v1/learn/verify`) และเทรนโมเดล `RandomForestClassifier` ใหม่จากคู่ `NEEDS_JUDGMENT` ที่คนรีวิวแล้ว (`/api/v1/learn/retrain`)
 

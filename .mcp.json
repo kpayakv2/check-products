@@ -9,9 +9,10 @@
       ]
     },
     "socraticode": {
-      "command": "node",
+      "command": "npx",
       "args": [
-        "C:\\nvm4w\\nodejs\\node_modules\\socraticode\\dist\\index.js"
+        "-y",
+        "socraticode"
       ]
     },
     "sequential-thinking": {

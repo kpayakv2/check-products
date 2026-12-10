@@ -9,8 +9,8 @@
 
 ## 1. ภาพรวมโครงการ (Project Overview)
 วัตถุประสงค์เพื่อสร้างระบบจัดการโครงสร้างหมวดหมู่สินค้าไทย (Thai Product Taxonomy) และการจับคู่ความคล้ายคลึงของสินค้า (Deduplication / Similarity Matching) เพื่อตรวจหาความซ้ำซ้อนในคลังข้อมูลเดิม (Internal Catalog Audit), คัดกรองสินค้านำเข้าเฉพาะตัวใหม่, และส่งออกไฟล์นำเข้าเครื่องขายหน้าร้าน (POS Export) รองรับการขยายสู่ระดับ 10,000+ SKU
-* **ความแม่นยำเป้าหมาย (Accuracy):** ห้าม regress จาก baseline ที่วัดได้จริงใน `tests/integration/test_classification_accuracy.py` — ปัจจุบัน Hybrid 60/40 วัดได้ **82.2%** top-1 หมวดย่อย (`489/595`), **92.3%** top-3, และ **87.4%** หมวดหลัก (ดู [AGENTS.md](../AGENTS.md) กฎเหล็กข้อ 6)
-* **สถาปัตยกรรมการประมวลผล:** ไฮบริด (Hybrid Algorithm) แบ่งเป็น Keyword Match 60% และ Embedding Semantic Match 40% ร่วมกับ Numeric Identity Rules (`classify_pair`), Stage-2 `RandomForestClassifier` (16 features), และ AI Agent Judge (`reviewed=false`, `metadata.agent_judge`)
+* **ความแม่นยำเป้าหมาย (Accuracy):** ห้าม regress จาก baseline ที่วัดได้จริงใน `tests/integration/test_classification_accuracy.py` — ปัจจุบัน Hybrid (LogReg 85% + Keyword/คำพ้อง 15%) วัดได้ **89.2%** top-1 หมวดย่อย (`531/595`), **94.5%** top-3, และ **91.9%** หมวดหลัก (ดู [AGENTS.md](../AGENTS.md) กฎเหล็กข้อ 6)
+* **สถาปัตยกรรมการประมวลผล:** ไฮบริด (Hybrid Algorithm) แบ่งเป็นหัว Logistic Regression บน Embedding 85% และ Keyword/คำพ้องที่ล้างแล้ว 15% ร่วมกับ Numeric Identity Rules (`classify_pair`), Stage-2 `RandomForestClassifier` (16 features), และ AI Agent Judge (`reviewed=false`, `metadata.agent_judge`)
 * **รูปแบบการติดตั้ง:** รันเป็นระบบ Local Production บน Windows (Win32) รองรับการเข้าถึงผ่าน LAN ในออฟฟิศ (ผ่าน Next.js reverse proxy พอร์ต 3000)
 
 ---
@@ -21,7 +21,7 @@
    * กำหนดและจัดการคำสำคัญ (Keywords) และกฎสำหรับจับคู่คำสำคัญ (`keyword_rules` รวมถึง `mined_legacy` และ `auto_learned`) ในแต่ละหมวดหมู่
 2. **ระบบวิเคราะห์แนะนำหมวดหมู่สินค้าแบบไฮบริด (Hybrid Classification):**
    * วิเคราะห์หาหมวดหมู่ที่เหมาะสมที่สุดให้กับชื่อสินค้าไทยผ่าน **FastAPI AI Engine** (`POST /api/classify/category`, `POST /api/classify/batch`) *(ยกเลิก Supabase Edge Function `hybrid-classification-local` แล้วใน commit `c46dcc9f`)*
-   * ผสมคะแนนจากการจับคู่คำสำคัญ (Keyword Rules) 60% และการเปรียบเทียบความคล้ายเชิงความหมายด้วย Vector Embeddings (384-dim `model_cache/minilm-thai-products-v1` via `EMBEDDING_MODEL_PATH`) 40%
+   * ผสมคะแนนจากหัว Logistic Regression ที่เทรนบน Vector Embeddings (384-dim `model_cache/minilm-thai-products-v1` via `EMBEDDING_MODEL_PATH`, `model_cache/category_logreg.joblib`) 85% และการจับคู่คำสำคัญ/คำพ้อง (Keyword Rules) 15%
 3. **ระบบตรวจสอบและยุบรวมสินค้าซ้ำ (Product Deduplication, Catalog Audit & AI Agent Judge):**
    * รองรับการอัปโหลดไฟล์นำเข้า `.csv`, `.txt` และ `.xlsx` (`POST /api/v1/import/parse-spreadsheet`) พร้อมตรวจสอบบาร์โค้ดสินค้าหลายรูปแบบ (`8–14` หลัก ทั้ง EAN-13, EAN-8 และ `metadata.alt_barcodes`) ก่อนคำนวณความคล้ายด้วยโมเดลตรวจซ้ำเฉพาะทาง 384-dim (`DEDUP_EMBEDDING_MODEL_PATH`, ค่าตั้งต้น `paraphrase-multilingual-MiniLM-L12-v2`) แบบ chunked cosine similarity ใน **Python RAM** (`chunk_size=512`) ร่วมกับกฎแยกตัวเลข SKU (`src/core/product_identity.py`)
    * บันทึกคู่สินค้าไม่สนทิศทางลง `similarity_matches` (`idx_similarity_matches_unordered_pair`, ADR 0003), รองรับผลวินิจฉัยจาก **AI Agent Judge** ใน `metadata.agent_judge` โดยคง `reviewed = false` จนกว่ามนุษย์จะยืนยัน, และเมื่อกด merge ใน `POST /api/similarity/resolve` ระบบจะโอนบาร์โค้ดฝั่งที่ถูกยุบเก็บไว้ใน `metadata.alt_barcodes` ของสินค้าหลักให้อัตโนมัติ

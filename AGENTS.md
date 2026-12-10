@@ -15,7 +15,7 @@ Read `docs/CURRENT_STATUS.md` first — it carries the running session log, the 
 AI-powered Thai product taxonomy management + similarity/dedup matching.
 - **Backend:** Python + FastAPI (embedding provider, 384-dim)
 - **Frontend:** Next.js + Supabase (Edge Functions + pgvector), Tailwind CSS
-- **Algorithm:** Hybrid classification — Keyword 60% + Embedding 40%. Measured top-1 sub-category accuracy: **82.2%** (`489/595`) on the held-out test set (2026-11-30; top-3 **92.3%**, main-category **87.4%**), up from 72.3% (2026-08-26) and 25.5% initial baseline. Lift comes from `keyword_rules` (`match_type='mined_legacy'`, `scripts/mine_keywords_from_legacy.py`) + fine-tuned 384-dim `model_cache/minilm-thai-products-v1` (via `EMBEDDING_MODEL_PATH`) + train-centroid `taxonomy_nodes` embeddings
+- **Algorithm:** Hybrid classification — LogReg head 85% + cleaned keyword/synonym 15% (L1 centroid fallback for unseen categories). Measured top-1 sub-category accuracy: **89.2%** (`531/595`) on the held-out test set (2026-12-09; top-3 **94.5%**, main-category **91.9%**), up from 82.2% (2026-11-30), 72.3% (2026-08-26) and 25.5% initial baseline. Lift comes from pruned `keyword_rules` (`match_type='mined_legacy'`, `scripts/mine_keywords_from_legacy.py`, `scripts/prune_toxic_keyword_rules.py`) + fine-tuned 384-dim `model_cache/minilm-thai-products-v1` (via `EMBEDDING_MODEL_PATH`) + `model_cache/category_logreg.joblib` (`scripts/train_category_classifier.py`)
 
 ## Project Constitution (กฎเหล็ก)
 1. **`src/` structure only** — core code lives under `src/`

@@ -125,7 +125,8 @@ Input: query_embedding vector(384), match_threshold, match_count
 1. USER upload CSV
 2. Auth Gate — middleware.ts (⭐ ใหม่ 22 ส.ค. 2026)
    ต้องมี session cookie จาก POST /api/unlock (shared secret) ก่อน
-   ทุก request ที่ไม่ใช่ GET/HEAD/OPTIONS โดน 401 ถ้าไม่มี cookie valid
+   ทุก request ใต้ /api/* (ทั้ง GET และไม่ใช่ GET) โดน 401 ถ้าไม่มี cookie valid
+   ยกเว้น /api/unlock และ /api/lock · หน้าเว็บอื่นถูกเด้งไป /unlock (ดู AGENTS.md § Authentication)
 3. Next.js API route (/api/import/process[-local|-storage])
    → สร้างแถวใน imports, parse CSV
 4. ต่อ 1 สินค้า:
@@ -214,8 +215,8 @@ graph TD
 - `synonym_lemmas` (หัวข้อหลัก) → `synonym_terms` (คำพ้องความหมาย) — ใช้ขยาย keyword matching
 
 ### **6. Auth Gate (⭐ ใหม่)**
-- `middleware.ts` กันทุก non-GET request บน `/api/*` ยกเว้น `/api/unlock`
-- `/api/unlock` ปลดล็อกด้วย shared secret (constant-time compare, rate-limit 5/60s), ออก session cookie httpOnly 30 วัน — ออกแบบมาสำหรับใช้ในวง LAN ออฟฟิศ ไม่ใช่ auth ระดับ production สาธารณะ
+- `middleware.ts` กันทุก request บน `/api/*` ทั้ง GET และไม่ใช่ GET (รวม `/api/supabase/*`, `/api/fastapi/*`) ยกเว้น `/api/unlock` และ `/api/lock` — กัน GET ด้วยตั้งแต่ F-001 (7 ธ.ค. 2026) · หน้าเว็บที่ไม่ใช่ `/unlock` ถูกเด้งไปปลดล็อกก่อน
+- `/api/unlock` ปลดล็อกด้วย shared secret (constant-time compare, rate-limit 5/60s), ออก session cookie httpOnly 30 วัน — เป็นรหัสเดียวทั้งออฟฟิศ ไม่ใช่ระบบล็อกอิน และแอปเปิดสู่อินเทอร์เน็ตเมื่อรัน Cloudflare Tunnel รายละเอียดทั้งหมดอยู่ที่ AGENTS.md § Authentication
 
 ---
 
