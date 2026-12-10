@@ -39,6 +39,8 @@ export interface WizardItem {
   _bucket?: DedupBucket
   /** true เมื่อคนกดตัดสินเอง ไม่ใช่ค่าที่ระบบเดาให้ */
   _reviewed_by_user?: boolean
+  /** true เมื่อ ML ตัดสินว่า "ไม่ซ้ำ" แทนคน (ดู isMlAutoNew) — ไม่ใช่คำตัดสินของคน */
+  _ml_auto_new?: boolean
   /** 'mock' คือผลจำลองตอน backend ล่ม ห้ามบันทึกลงฐานข้อมูลเด็ดขาด */
   _source?: 'backend' | 'mock'
 

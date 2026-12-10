@@ -1,4 +1,4 @@
-import { parsePrice, isPriceMismatch, classifyDedupBucket } from '@/utils/price'
+import { parsePrice, isPriceMismatch, classifyDedupBucket, isMlAutoNew } from '@/utils/price'
 
 describe('parsePrice', () => {
   it('parses plain numeric strings', () => {
@@ -113,5 +113,24 @@ describe('classifyDedupBucket', () => {
     it('treats below-80% as new even when mlPrediction is similar (ticket 06)', () => {
       expect(classifyDedupBucket(0.78, 'similar', 300, 100, 'needs_judgment')).toBe('new')
     })
+  })
+})
+
+describe('classifyDedupBucket — ML ตัดสิน "ไม่ซ้ำ" เอง (ทิศเดียว)', () => {
+  it('โซนรีวิวที่กฎตัวเลขตัดสินไม่ได้และ ML ได้สิทธิ์ → ของใหม่', () => {
+    expect(classifyDedupBucket(0.87, 'different', 25, 20, 'needs_judgment', true)).toBe('new')
+    expect(isMlAutoNew(0.87, 'needs_judgment', true)).toBe(true)
+  })
+
+  it('ไม่มีสิทธิ์ ยังไปถึงคนเหมือนเดิม', () => {
+    expect(classifyDedupBucket(0.87, 'different', 25, 20, 'needs_judgment', false)).toBe('review')
+  })
+
+  it('ใช้เฉพาะโซนรีวิว 0.80–0.95 และเฉพาะคู่ที่กฎตัวเลขเงียบ', () => {
+    expect(classifyDedupBucket(0.96, 'different', 25, 20, 'needs_judgment', true)).toBe('review')
+    expect(classifyDedupBucket(0.96, 'similar', 20, 20, 'duplicate', true)).toBe('duplicate')
+    expect(isMlAutoNew(0.96, 'needs_judgment', true)).toBe(false)
+    expect(isMlAutoNew(0.87, 'duplicate', true)).toBe(false)
+    expect(isMlAutoNew(0.87, undefined, true)).toBe(false)
   })
 })

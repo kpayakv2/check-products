@@ -12,6 +12,7 @@ Features:
 """
 
 import numpy as np
+from scipy.stats import beta
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
@@ -25,7 +26,7 @@ import shutil
 import threading
 from dataclasses import asdict, dataclass
 from datetime import datetime
-from typing import List, Dict, Any, Tuple, Optional
+from typing import List, Dict, Any, Tuple, Optional, Sequence
 import logging
 from pathlib import Path
 
@@ -225,6 +226,55 @@ def passes_gate(current: Optional[HoldoutMetrics], candidate: HoldoutMetrics) ->
     return candidate.false_duplicate <= current.false_duplicate and candidate.correct >= current.correct
 
 
+# ให้ ML ตัดสิน "ไม่ซ้ำ → ของใหม่" แทนคนได้ (มติเจ้าของ 2026-12-10) — ทิศเดียวเท่านั้น
+# คู่ที่ ML คิดว่าซ้ำไปถึงคนเสมอ เพราะทายซ้ำผิด = สินค้าใหม่จริงไม่ได้เข้า POS
+AUTO_NEW_MIN_PROBA = 0.9
+AUTO_NEW_MAX_ERROR = 0.05
+# โซนรีวิวของ wizard (classifyDedupBucket ใน taxonomy-app/utils/price.ts) — วัดเฉพาะกลุ่มที่จะตัดสินจริง
+REVIEW_BAND = (0.80, 0.95)
+
+
+@dataclass(frozen=True)
+class AutoNewPolicy:
+    min_proba: float
+    pairs: int
+    wrong: int
+    upper_bound: float
+    enabled: bool
+
+    @classmethod
+    def off(cls) -> "AutoNewPolicy":
+        return cls(min_proba=AUTO_NEW_MIN_PROBA, pairs=0, wrong=0, upper_bound=1.0, enabled=False)
+
+
+def measure_auto_new(
+    probs_different: Sequence[float],
+    similarities: Sequence[float],
+    truths: Sequence[str],
+) -> AutoNewPolicy:
+    """วัดบนชุดทดสอบว่าถ้าให้ ML ตัดสิน "ไม่ซ้ำ" เองจะผิดกี่คู่ แล้วเปิดเมื่อพิสูจน์ได้
+
+    นับเฉพาะคู่ในโซนรีวิวที่ ML มั่นใจว่าไม่ซ้ำ ≥ AUTO_NEW_MIN_PROBA · "ผิด" = คนบอกว่าซ้ำ
+    เปิดเมื่อขอบบน 95% (Clopper–Pearson) ของอัตราผิด ≤ 5% — ผิด 0 จาก 9 คู่ยังไม่ใช่หลักฐาน
+    """
+    low, high = REVIEW_BAND
+    picked = [
+        truth
+        for proba, sim, truth in zip(probs_different, similarities, truths)
+        if proba >= AUTO_NEW_MIN_PROBA and low <= sim < high
+    ]
+    pairs = len(picked)
+    wrong = sum(t == FeedbackType.DUPLICATE.value for t in picked)
+    upper = float(beta.ppf(0.95, wrong + 1, pairs - wrong)) if pairs > wrong else 1.0
+    return AutoNewPolicy(
+        min_proba=AUTO_NEW_MIN_PROBA,
+        pairs=pairs,
+        wrong=wrong,
+        upper_bound=round(upper, 4),
+        enabled=pairs > 0 and upper <= AUTO_NEW_MAX_ERROR,
+    )
+
+
 class FeedbackLearningModel:
     """โมเดลสำหรับเรียนรู้จาก human feedback"""
     
@@ -237,6 +287,7 @@ class FeedbackLearningModel:
         self.training_history = []
         # เหตุผลที่ไฟล์โมเดลใช้ไม่ได้ — health และ /learn/status เอาไปแสดง
         self.load_error: Optional[str] = None
+        self.auto_new = AutoNewPolicy.off()
 
     def _create_model(self, model_type: str):
         """สร้างโมเดล ML"""
@@ -430,6 +481,21 @@ class FeedbackLearningModel:
             false_different=sum(p != dup and t == dup for p, t in zip(predicted, truth)),
         )
 
+    def probability_different(self, comparisons: List[ProductComparison]) -> np.ndarray:
+        """ความน่าจะเป็นที่ ML ให้ว่าคู่นี้ "ไม่ซ้ำ" """
+        proba = self.model.predict_proba(self.feature_extractor.extract_features(comparisons))
+        return proba[:, list(self.label_encoder.classes_).index(FeedbackType.DIFFERENT.value)]
+
+    def measure_auto_new(self, holdout: List[ProductComparison]) -> AutoNewPolicy:
+        labeled = [c for c in holdout if c.human_feedback is not None]
+        if not labeled:
+            return AutoNewPolicy.off()
+        return measure_auto_new(
+            self.probability_different(labeled),
+            [c.similarity_score for c in labeled],
+            [c.human_feedback.value for c in labeled],
+        )
+
     def save_model(self, filepath: str):
         """บันทึกโมเดล"""
         # เก็บแค่ scaler ไม่เก็บ FeatureExtractor ทั้งก้อน — ตอนโหลดสร้างจากโค้ดปัจจุบันใหม่
@@ -442,7 +508,8 @@ class FeedbackLearningModel:
             'label_encoder': self.label_encoder,
             'model_type': self.model_type,
             'is_trained': self.is_trained,
-            'training_history': self.training_history
+            'training_history': self.training_history,
+            'auto_new': asdict(self.auto_new),
         }
         joblib.dump(model_data, filepath)
         logger.info(f"💾 บันทึกโมเดลที่ {filepath}")
@@ -469,6 +536,9 @@ class FeedbackLearningModel:
         self.model_type = model_data['model_type']
         self.is_trained = model_data['is_trained']
         self.training_history = model_data.get('training_history', [])
+        # ไฟล์ที่ไม่มีค่านี้ = ยังไม่เคยพิสูจน์ จึงปิดไว้
+        saved_policy = model_data.get('auto_new')
+        self.auto_new = AutoNewPolicy(**saved_policy) if saved_policy else AutoNewPolicy.off()
         logger.info(f"📂 โหลดโมเดลจาก {filepath}")
 
 
@@ -683,12 +753,18 @@ class ContinuousLearningSystem:
 
             if not passes_gate(current_metrics, candidate_metrics):
                 logger.info(f"โมเดลใหม่ไม่ผ่านด่าน ใช้ตัวเดิมต่อ: {holdout_report}")
+                # ชุดทดสอบโตขึ้นทุกรอบ — วัดสิทธิ์ตัดสินเองของโมเดลเดิมใหม่ด้วยหลักฐานล่าสุด
+                self.model.auto_new = self.model.measure_auto_new(holdout)
+                self.model.save_model(self.model_path)
                 return {
                     'status': 'kept_current',
                     'message': 'โมเดลใหม่ทายว่าซ้ำผิดมากขึ้นหรือตอบถูกน้อยลงบนชุดทดสอบ จึงใช้โมเดลเดิมต่อ',
                     'holdout': holdout_report,
+                    'auto_new': asdict(self.model.auto_new),
                 }
 
+            candidate.auto_new = candidate.measure_auto_new(holdout)
+            training_result['auto_new'] = asdict(candidate.auto_new)
             if Path(self.model_path).exists():
                 shutil.copy2(self.model_path, f"{self.model_path}.bak")
             candidate.save_model(self.model_path)
@@ -700,6 +776,7 @@ class ContinuousLearningSystem:
                 'status': 'success',
                 'training_result': training_result,
                 'holdout': holdout_report,
+                'auto_new': asdict(candidate.auto_new),
             }
 
         except Exception as e:

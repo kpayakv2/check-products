@@ -199,6 +199,11 @@ class ProductMatchResult(BaseModel):
     # คำตัดสินของกฎอ่านตัวเลข (src/core/product_identity): 'different' | 'duplicate' | 'needs_judgment'
     # frontend ใช้ตัดสินว่าสินค้านำเข้าจะถูกทิ้ง ส่งให้คนดู หรือนับเป็นของใหม่ — ไม่ต้องมีกฎซ้ำอีกภาษา
     identity_verdict: Optional[str] = Field(None, alias="identityVerdict")
+    # ความน่าจะเป็นที่ ML ให้ว่า "ไม่ซ้ำ" (None เมื่อ ML ไม่ได้ทำงาน)
+    ml_different_probability: Optional[float] = Field(None, alias="mlDifferentProbability")
+    # ML ได้สิทธิ์และมั่นใจพอจะตัดสิน "ไม่ซ้ำ → ของใหม่" เอง (AutoNewPolicy) — frontend ใช้เฉพาะโซนรีวิว
+    # ที่กฎตัวเลขตัดสินไม่ได้ ดู classifyDedupBucket
+    ml_auto_new: bool = Field(False, alias="mlAutoNew")
 
     model_config = {
         "populate_by_name": True,

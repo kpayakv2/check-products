@@ -247,6 +247,21 @@ describe('/api/import/commit — คู่ที่บันทึกลง simi
     expect((pair.metadata as { labelled_by?: string }).labelled_by).toBe('wizard_review')
   })
 
+  it('ของใหม่ที่ ML ตัดสินเอง บันทึกคู่ไว้ตามรอยได้ แต่ไม่นับเป็นคำตัดสินของคน', async () => {
+    await commitDuplicate({ bucket: 'new', ml_auto_new: true })
+
+    const [pair] = savedPair() ?? []
+    expect(pair).toBeDefined()
+    expect(pair.is_duplicate).toBe(false)
+    expect(pair.reviewed).toBe(false)
+    expect(pair.match_type).toBe('import_ml_new')
+    expect((pair.metadata as { labelled_by?: string }).labelled_by).toBe('ml_auto')
+
+    const products = calls.find((c) => c.table === 'products' && c.op === 'insert')?.payload as
+      Array<{ metadata: { dedup_decided_by?: string } }>
+    expect(products[0].metadata.dedup_decided_by).toBe('ml_auto')
+  })
+
   it('ของใหม่ที่เครื่องตัดสินเองไม่ถูกบันทึกเป็นคู่ เพราะไม่มีคนยืนยัน', async () => {
     await commitDuplicate({ bucket: 'new' })
 

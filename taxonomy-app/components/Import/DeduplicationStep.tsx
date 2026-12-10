@@ -6,7 +6,7 @@ import {
   CopyIcon, CheckCircleIcon, ArrowRightIcon, AlertTriangleIcon,
   ScaleIcon, WifiOffIcon, RefreshCwIcon
 } from 'lucide-react'
-import { isPriceMismatch, classifyDedupBucket } from '@/utils/price'
+import { isPriceMismatch, classifyDedupBucket, isMlAutoNew } from '@/utils/price'
 import type { DedupBucket, DedupResults, WizardItem } from '@/types/import'
 import { FOCUS_RING } from '@/components/ui/Modal'
 import { wizardItemOriginalName } from '@/utils/wizard-item-name'
@@ -117,14 +117,19 @@ export default function DeduplicationStep({
             match.mlPrediction,
             item.price,
             match.oldPrice,
-            match.identityVerdict
+            match.identityVerdict,
+            match.mlAutoNew
           )
           if (bucket === 'duplicate') {
             autoMerged.push({ ...enriched, _bucket: 'duplicate' })
           } else if (bucket === 'review') {
             reviewZone.push({ ...enriched, _bucket: 'review' })
           } else {
-            autoCreated.push({ ...enriched, _bucket: 'new' })
+            autoCreated.push({
+              ...enriched,
+              _bucket: 'new',
+              _ml_auto_new: isMlAutoNew(score, match.identityVerdict, match.mlAutoNew),
+            })
           }
         } else {
           autoCreated.push({
@@ -194,6 +199,7 @@ export default function DeduplicationStep({
   }, [reviewIndex, dedupResults.reviewZone.length])
 
   const currentReviewItem = dedupResults.reviewZone[reviewIndex]
+  const mlAutoNewCount = dedupResults.autoCreated.filter((item) => item._ml_auto_new).length
   // ต้องระบุชนิดของตัวสะสมเอง — WizardItem มี index signature จึงรับ object literal นี้ได้ด้วย
   // TypeScript เลยเลือก overload ที่ตัวสะสมเป็น WizardItem แล้วค่าที่นับออกมากลายเป็น unknown
   const reviewDecidedCounts = dedupResults.reviewZone.reduce<{
@@ -325,6 +331,11 @@ export default function DeduplicationStep({
           <h4 className="text-blue-900 font-bold thai-text mb-1">สร้างเป็นของใหม่</h4>
           <p className="text-blue-800 text-xs font-bold uppercase tracking-wider mb-4">ความเหมือน &lt; 80%</p>
           <div className="text-4xl font-black text-blue-800">{dedupResults.autoCreated.length}</div>
+          {mlAutoNewCount > 0 && (
+            <p className="text-xs font-bold text-blue-900 mt-2 thai-text">
+              ML ตัดสินว่าเป็นของใหม่ {mlAutoNewCount} รายการ (ก้ำกึ่ง 80-94%)
+            </p>
+          )}
         </div>
       </div>
 

@@ -39,15 +39,26 @@ export type IdentityVerdict = 'different' | 'duplicate' | 'needs_judgment'
  * กฎว่า "คนละสินค้า" → 'new' ทุกช่วงคะแนน ราคาไม่เคยบล็อกการจับคู่แบบเด็ดขาด —
  * ใช้ลดชั้นความมั่นใจเฉพาะโซนทิ้ง (≥95%) เท่านั้น
  */
+/**
+ * ML ตัดสิน "ไม่ซ้ำ → ของใหม่" แทนคนได้ไหม (มติเจ้าของ 2026-12-10) — ทิศเดียวเท่านั้น
+ *
+ * `mlAutoNew` มาจาก backend: ML พิสูจน์บนชุดทดสอบแล้วว่าผิด ≤5% (ขอบบน 95%) และมั่นใจคู่นี้พอ
+ * ใช้เฉพาะโซนรีวิว 0.80–0.95 ที่กฎตัวเลขตัดสินไม่ได้ — ช่วงเดียวกับที่ backend วัดผลไว้
+ */
+export function isMlAutoNew(score: number, identity: IdentityVerdict | undefined, mlAutoNew: boolean | undefined): boolean {
+  return mlAutoNew === true && identity === 'needs_judgment' && score >= 0.8 && score < 0.95
+}
+
 export function classifyDedupBucket(
   score: number,
   // คงพารามิเตอร์ไว้ให้ผู้เรียกเดิมเข้ากันได้ แต่ไม่ใช้ mlPrediction ดึงคู่ <0.80 เข้า review อีก (ตั๋ว 06)
   _mlPrediction: string | undefined,
   newPrice: number | undefined | null,
   oldPrice: number | undefined | null,
-  identity?: IdentityVerdict
+  identity?: IdentityVerdict,
+  mlAutoNew?: boolean
 ): DedupBucket {
-  if (identity === 'different') {
+  if (identity === 'different' || isMlAutoNew(score, identity, mlAutoNew)) {
     return 'new'
   }
   if (score >= 0.95) {
