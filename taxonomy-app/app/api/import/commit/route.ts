@@ -10,7 +10,7 @@ import { validateRequest } from '@/utils/validation'
  *
  * แยกเป็นสองจังหวะเพราะ wizard ตัดสินใจคนละขั้น:
  *   action='dedup'      จบขั้นตรวจของซ้ำ → สร้าง batch + products ตามกลุ่ม
- *   action='categorize' จบขั้นจัดหมวด    → เติม category_id ให้ของใหม่
+ *   action='categorize' จบขั้นจัดหมวด    → เติม category_id ให้ของใหม่ (อนุมัติทันทีเมื่อเครื่องได้สิทธิ์ auto_approved)
  *
  * ต้องบันทึกตั้งแต่จบขั้นตรวจของซ้ำ ไม่ใช่รอขั้นสุดท้าย ไม่งั้นถ้าปิดเบราว์เซอร์กลางคัน
  * รายการก้ำกึ่งที่ยังตรวจไม่จบจะหายทั้งหมด — รายการเหล่านี้ต้องไปโผล่ที่หน้า
@@ -67,6 +67,8 @@ const CategorizeCommitSchema = z.object({
     // ชื่อหมวด — VerifyTab อ่านจาก metadata.suggested_category เพื่อแสดงว่า "AI แนะนำ: ..."
     category_name: z.string().optional(),
     confidence_score: z.coerce.number().min(0).max(1).default(0),
+    // backend ให้สิทธิ์เครื่องอนุมัติหมวดนี้เอง (auto_approve) และคนไม่ได้กดปฏิเสธใน wizard
+    auto_approved: z.boolean().optional(),
   })).min(1).max(5000),
 })
 
@@ -308,31 +310,41 @@ async function commitCategorize(body: z.infer<typeof CategorizeCommitSchema>) {
   const { import_batch_id, assignments } = body
 
   let updated = 0
+  let autoApproved = 0
   for (const assignment of assignments) {
     // อ่าน metadata เดิมมาก่อนแล้วเติม suggested_category ไม่ให้ทับของที่ commitDedup ใส่ไว้
     const { data: existing } = await supabaseAdmin
       .from('products')
-      .select('metadata')
+      .select('metadata, status')
       .eq('id', assignment.product_id)
       .eq('import_batch_id', import_batch_id)
       .single()
 
     if (!existing) continue
 
-    const { error } = await supabaseAdmin
+    // เครื่องอนุมัติเองได้เฉพาะของใหม่ที่รอหมวด — ตัวที่ยังรอตัดสินว่าซ้ำไหมต้องให้คนดูก่อน
+    // ไม่ประทับ reviewed_at และติดป้าย ml_auto ไว้ ตัวเทรนจึงไม่เอาไปเรียน (category_learning)
+    const approveNow = assignment.auto_approved === true && existing.status === 'pending_review_category'
+
+    const { data: rows, error } = await supabaseAdmin
       .from('products')
       .update({
         category_id: assignment.category_id,
         confidence_score: assignment.confidence_score,
+        ...(approveNow && { status: 'approved' }),
         metadata: {
           ...(existing.metadata as Record<string, unknown>),
           suggested_category: assignment.category_name ?? null,
+          ...(approveNow && { category_decided_by: 'ml_auto' }),
         },
         updated_at: new Date().toISOString(),
       })
       .eq('id', assignment.product_id)
       .eq('import_batch_id', import_batch_id)
-    if (!error) updated += 1
+      .select('id')
+    if (error || !rows?.length) continue
+    updated += 1
+    if (approveNow) autoApproved += 1
   }
 
   const suggestions = assignments.map((assignment) => ({
@@ -357,7 +369,7 @@ async function commitCategorize(body: z.infer<typeof CategorizeCommitSchema>) {
       .insert(suggestions.slice(start, start + INSERT_BATCH))
   }
 
-  return NextResponse.json({ success: true, updated, suggestions: suggestions.length })
+  return NextResponse.json({ success: true, updated, auto_approved: autoApproved, suggestions: suggestions.length })
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {

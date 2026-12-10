@@ -324,7 +324,7 @@ export interface paths {
         put?: never;
         /**
          * Retrain Category Classifier
-         * @description Retrain the 384-dim LogisticRegression category head and hot-swap it in memory.
+         * @description Retrain the LogReg head; it replaces the live one only if top-1 on the legacy test split does not drop.
          */
         post: operations["retrain_category_classifier_api_classify_retrain_post"];
         delete?: never;
@@ -487,32 +487,41 @@ export interface components {
              * @default []
              */
             suggestions: components["schemas"]["CategorySuggestion"][];
+            /**
+             * Auto Approve
+             * @default false
+             */
+            auto_approve: boolean;
             /** Processing Time */
             processing_time: number;
         };
         /**
-         * CategoryRetrainRequest
-         * @description Request to retrain the 384-dim CategoryClassifier head.
-         */
-        CategoryRetrainRequest: {
-            /**
-             * Include Approved Db
-             * @description Include approved Supabase products (excluding legacy test split to avoid leakage)
-             * @default false
-             */
-            include_approved_db: boolean;
-        };
-        /**
          * CategoryRetrainResponse
          * @description Response from retraining CategoryClassifier.
+         *
+         *     `kept_current`: the candidate answered fewer legacy test-split items right, so the live model stays.
+         *     `auto_approve` is the measured right to approve categories without a person (see category_learning).
          */
         CategoryRetrainResponse: {
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "success" | "kept_current";
             /** Message */
             message: string;
-            /** Metadata */
-            metadata: {
+            /** Training */
+            training: {
+                [key: string]: unknown;
+            };
+            /** Test Split */
+            test_split: {
+                [key: string]: {
+                    [key: string]: number;
+                } | null;
+            };
+            /** Auto Approve */
+            auto_approve: {
                 [key: string]: unknown;
             };
             /** Processing Time */
@@ -1320,11 +1329,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CategoryRetrainRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -1333,15 +1338,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryRetrainResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

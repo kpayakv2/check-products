@@ -22,6 +22,16 @@ interface CategorizationStepProps {
   onBack?: () => void
 }
 
+/** ทายหมวดไม่ได้ — ไม่มีหมวด ไม่มีความมั่นใจ จึงไปรอคนตรวจเสมอ (เดิมสุ่มหมวดและความมั่นใจปลอมขึ้นมา) */
+const unclassified = (item: WizardItem): CategorySuggestion => ({
+  ...item,
+  _cleaned_name: item._cleaned_name ?? '',
+  _suggested_category: 'ต้องตรวจสอบ',
+  _confidence: 0,
+  _status: 'pending',
+  _source: 'mock',
+})
+
 export default function CategorizationStep({
   dedupedData,
   onComplete,
@@ -74,24 +84,20 @@ export default function CategorizationStep({
             
             if (!res.ok) throw new Error(`${res.status}`)
             const data = await res.json()
-            
+            // backend บอกเองว่าเครื่องอนุมัติหมวดนี้ได้ไหม (สิทธิ์ที่วัดบนชุดทดสอบ) — หน้าเว็บไม่ตัดสินจากความมั่นใจเอง
+            const autoApproved = data.auto_approve === true
+
             return {
               ...item,
-              _suggested_category: data.category_name || data.category?.name_th || data.category || 'ไม่ระบุ',
-              _suggested_category_id: data.category_id || data.category?.id,
-              _confidence: data.confidence || data.score || 0.5,
-              _status: 'pending' as const,
+              _suggested_category: data.category_name || 'ไม่ระบุ',
+              _suggested_category_id: data.category_id,
+              _confidence: typeof data.confidence === 'number' ? data.confidence : 0,
+              _status: autoApproved ? ('approve' as const) : ('pending' as const),
+              ...(autoApproved && { _category_auto_approved: true }),
               _source: 'backend' as const
             }
           } catch {
-            // สินค้าที่ classify ไม่ได้ — ใช้ mock
-            return {
-              ...item,
-              _suggested_category: 'ต้องตรวจสอบ',
-              _confidence: 0,
-              _status: 'pending' as const,
-              _source: 'mock' as const
-            }
+            return unclassified(item)
           }
         })
 
@@ -113,24 +119,12 @@ export default function CategorizationStep({
       console.warn('Backend categorization failed:', err.message)
       setError(err.message)
       setIsMock(true)
-      setStatusMsg('Backend ไม่ตอบสนอง — ใช้ข้อมูลจำลองแทน')
-      fallbackMock()
+      setStatusMsg('Backend ไม่ตอบสนอง')
+      setSuggestions(dedupedData.map(unclassified))
+      setProgress(100)
     } finally {
       setTimeout(() => setIsProcessing(false), 300)
     }
-  }
-
-  const fallbackMock = () => {
-    const mockCategories = ['เครื่องดื่ม', 'ของใช้ส่วนตัว', 'อาหารแห้ง', 'อุปกรณ์ทำความสะอาด', 'อาหารสด']
-    const categorized = dedupedData.map((item: any) => ({
-      ...item,
-      _suggested_category: mockCategories[Math.floor(Math.random() * mockCategories.length)],
-      _confidence: 0.5 + (Math.random() * 0.5),
-      _status: 'pending' as const,
-      _source: 'mock' as const
-    }))
-    setSuggestions(categorized)
-    setProgress(100)
   }
 
 
@@ -199,6 +193,7 @@ export default function CategorizationStep({
   }
 
   const pendingCount = suggestions.filter(s => s._status === 'pending').length
+  const autoApprovedCount = suggestions.filter(s => s._category_auto_approved && s._status !== 'reject').length
   const highConfidenceCount = suggestions.filter(s => s._confidence >= 0.8).length
 
   return (
@@ -209,7 +204,7 @@ export default function CategorizationStep({
           <WifiOffIcon className="w-5 h-5 text-amber-700 shrink-0" aria-hidden="true" />
           <div className="flex-1">
             <p className="font-bold text-amber-900 thai-text text-sm">ระบบประมวลผลอัจฉริยะไม่พร้อมใช้งาน</p>
-            <p className="text-amber-800 text-xs thai-text">{error} — แสดงผลจำลองเท่านั้น</p>
+            <p className="text-amber-800 text-xs thai-text">{error} — ยังไม่มีหมวดแนะนำ ทุกรายการรอคนตรวจที่หน้า Verify</p>
           </div>
           <button 
             onClick={runCategorization}
@@ -228,6 +223,12 @@ export default function CategorizationStep({
             รีวิวการจัดหมวดหมู่ (Categorization Review)
           </h2>
           <p className="text-slate-600 font-medium thai-text">ตรวจสอบและยืนยันหมวดหมู่ที่ระบบแนะนำ{!isMock && ' — ข้อมูลจากระบบวิเคราะห์จริง'}</p>
+          {autoApprovedCount > 0 && (
+            <div className="mt-1 thai-text">
+              <p className="text-emerald-800 text-sm font-bold">ML อนุมัติหมวดเอง {autoApprovedCount} รายการ</p>
+              <p className="text-slate-600 text-xs">กดปฏิเสธรายการไหน รายการนั้นจะไปรอคนตรวจที่หน้า Verify แทน</p>
+            </div>
+          )}
         </div>
         <div className="flex gap-4">
           <div className="bg-indigo-50 border border-indigo-100 px-6 py-3 rounded-2xl text-center">

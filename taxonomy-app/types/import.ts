@@ -48,6 +48,10 @@ export interface WizardItem {
   _suggested_category?: string
   _suggested_category_id?: string
   _confidence?: number
+  /** คนกดอนุมัติ/ปฏิเสธหมวดในขั้นจัดหมวดของ wizard */
+  _status?: 'pending' | 'approve' | 'reject'
+  /** true เมื่อเครื่องได้สิทธิ์อนุมัติหมวดเอง (backend ส่ง auto_approve) — ไม่ใช่คำยืนยันของคน */
+  _category_auto_approved?: boolean
 }
 
 export interface DedupResults {

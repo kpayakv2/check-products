@@ -185,29 +185,56 @@ class TestCacheReloadAndRetrainEndpoints:
         assert body["status"] == "success"
         assert body["reloaded"]["logreg_loaded"] is True
 
-    def test_classify_retrain_endpoint_validates_and_returns_503_without_supabase(self):
+    def test_classify_retrain_endpoint_returns_503_without_supabase(self):
         client = TestClient(app)
         with patch("src.api.routers.classify.get_supabase_client", return_value=None):
-            resp = client.post("/api/classify/retrain", json={"include_approved_db": False})
+            resp = client.post("/api/classify/retrain")
         assert resp.status_code == 503
 
-        bad = client.post("/api/classify/retrain", json={"include_approved_db": "not-a-bool"})
-        assert bad.status_code == 422
-
-    def test_classify_retrain_endpoint_success(self):
+    def test_classify_retrain_endpoint_reports_the_gate(self):
         client = TestClient(app)
-        fake_clf = MagicMock()
         fake_svc = MagicMock()
+        fake_loop = MagicMock()
+        fake_loop.retrain.return_value = {
+            "status": "kept_current",
+            "training": {"n_samples": 2508, "n_classes": 115},
+            "test_split": {"current": {"top1_correct": 531, "total": 595},
+                           "candidate": {"top1_correct": 530, "total": 595}},
+            "auto_approve": {"min_confidence": 0.7, "items": 489, "wrong": 9,
+                             "upper_bound": 0.0317, "enabled": True},
+        }
         with (
             patch("src.api.routers.classify.get_supabase_client", return_value=MagicMock()),
-            patch("src.api.routers.classify.initialize_embedding_model", return_value=MagicMock()),
             patch("src.api.routers.classify.get_taxonomy_service", return_value=fake_svc),
-            patch(
-                "src.api.routers.classify.train_and_save_category_classifier",
-                return_value=(fake_clf, {"n_samples": 2508, "n_classes": 115}),
-            ),
+            patch("src.api.routers.classify.category_learning_loop", return_value=fake_loop),
         ):
-            resp = client.post("/api/classify/retrain", json={"include_approved_db": True})
+            resp = client.post("/api/classify/retrain")
         assert resp.status_code == 200
-        assert resp.json()["metadata"]["n_classes"] == 115
+        body = resp.json()
+        assert body["status"] == "kept_current"
+        assert body["test_split"]["candidate"]["top1_correct"] == 530
+        assert body["auto_approve"]["enabled"] is True
         fake_svc.load_taxonomy_nodes.assert_called_once()
+
+    def test_classify_marks_auto_approve_only_when_the_model_earned_it(self):
+        client = TestClient(app)
+        earned = SimpleNamespace(is_trained=True, metadata={"auto_approve": {
+            "min_confidence": 0.7, "items": 489, "wrong": 9, "upper_bound": 0.0317, "enabled": True}})
+        answers = {"สูง": 0.82, "ต่ำ": 0.55}
+
+        def fake_run(product_name, method, top_k, taxonomy_service, embedding_model, category_classifier=None):
+            return [{"category_id": "c1", "category_name": "หมวด", "confidence": answers[product_name],
+                     "method": method, "matched_keyword": None}]
+
+        with (
+            patch("src.api.routers.classify.get_taxonomy_service", return_value=MagicMock()),
+            patch("src.api.routers.classify.initialize_embedding_model", return_value=MagicMock()),
+            patch("src.api.routers.classify.get_category_classifier", return_value=earned),
+            patch("src.api.routers.classify._run_classification", side_effect=fake_run),
+        ):
+            high = client.post("/api/classify/category", json={"product_name": "สูง"}).json()
+            low = client.post("/api/classify/category", json={"product_name": "ต่ำ"}).json()
+            keyword = client.post("/api/classify/category", json={"product_name": "สูง", "method": "keyword"}).json()
+        assert high["auto_approve"] is True
+        assert low["auto_approve"] is False
+        assert keyword["auto_approve"] is False

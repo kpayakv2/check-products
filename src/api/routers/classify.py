@@ -12,7 +12,7 @@ from src.api.dependencies import (
     get_taxonomy_service,
     initialize_embedding_model,
 )
-from src.api.models import CategoryRetrainRequest, CategoryRetrainResponse
+from src.api.models import CategoryRetrainResponse
 from src.core.fresh_implementations import (
     create_standard_name_cleaner,
     tokenize_thai,
@@ -20,7 +20,8 @@ from src.core.fresh_implementations import (
     tokens_contain_token_seq,
 )
 from src.core.scoring_logic import calculate_hybrid_score
-from src.services.category_trainer import train_and_save_category_classifier
+from src.services.category_learning import CategoryLearningLoop, should_auto_approve
+from src.services.category_trainer import count_human_confirmed, train_category_classifier
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/classify", tags=["Classification"])
@@ -68,6 +69,8 @@ class CategoryResponse(BaseModel):
     category_name: Optional[str] = None
     confidence: float = 0.0
     suggestions: List[CategorySuggestion] = []
+    # true เมื่อโมเดลพิสูจน์แล้วว่าอนุมัติหมวดเองได้ และคำตอบนี้มั่นใจถึงเกณฑ์ (ดู category_learning)
+    auto_approve: bool = False
     processing_time: float
 
 
@@ -413,6 +416,7 @@ async def classify_category(request: CategoryRequest):
             category_name=top.category_name if top else None,
             confidence=top.confidence if top else 0.0,
             suggestions=suggestions,
+            auto_approve=bool(top) and should_auto_approve(category_classifier, top.confidence, request.method),
             processing_time=round(time.time() - start_time, 3),
         )
 
@@ -463,6 +467,7 @@ async def classify_batch(request: BatchCategoryRequest):
                 category_name=top.category_name if top else None,
                 confidence=top.confidence if top else 0.0,
                 suggestions=suggestions,
+                auto_approve=bool(top) and should_auto_approve(category_classifier, top.confidence, request.method),
                 processing_time=round(time.time() - t0, 3),
             ))
 
@@ -479,32 +484,58 @@ async def classify_batch(request: BatchCategoryRequest):
         raise HTTPException(status_code=500, detail="Batch classification failed")
 
 
+def category_learning_loop(supabase_client) -> CategoryLearningLoop:
+    """ประกอบวงเรียนรู้จัดหมวดเข้ากับเส้นทางจัดหมวดจริง — ใช้ทั้งปุ่ม retrain และรอบอัตโนมัติ"""
+    taxonomy_service = get_taxonomy_service()
+    embedding_model = initialize_embedding_model()
+
+    def classify_with(product_name: str, classifier) -> tuple:
+        top = _run_classification(product_name, "hybrid", 1, taxonomy_service, embedding_model, classifier)
+        return (top[0]["category_name"], top[0]["confidence"]) if top else (None, 0.0)
+
+    def set_current(classifier) -> None:
+        app_state["category_classifier"] = classifier
+
+    return CategoryLearningLoop(
+        train=lambda: train_category_classifier(supabase_client, embedding_model),
+        classify_with=classify_with,
+        get_current=get_category_classifier,
+        set_current=set_current,
+        count_human_confirmed=lambda: count_human_confirmed(supabase_client),
+    )
+
+
+def retrain_category_if_due() -> Optional[Dict[str, Any]]:
+    """รอบอัตโนมัติ (api_server): เทรนใหม่เมื่อคนยืนยันหมวดครบ CATEGORY_RETRAIN_EVERY ตัว"""
+    supabase_client = get_supabase_client()
+    if not supabase_client:
+        return None
+    return category_learning_loop(supabase_client).retrain_if_due()
+
+
 @router.post("/retrain", response_model=CategoryRetrainResponse)
-def retrain_category_classifier(request: CategoryRetrainRequest):
-    """Retrain the 384-dim LogisticRegression category head and hot-swap it in memory."""
+def retrain_category_classifier():
+    """Retrain the LogReg head; it replaces the live one only if top-1 on the legacy test split does not drop."""
     start_time = time.time()
     try:
         supabase_client = get_supabase_client()
         if not supabase_client:
             raise HTTPException(status_code=503, detail="Supabase unavailable")
 
-        embedding_model = initialize_embedding_model()
-        classifier, meta = train_and_save_category_classifier(
-            supabase_client=supabase_client,
-            embedding_model=embedding_model,
-            source="train",
-            include_approved_db=request.include_approved_db,
-        )
-        app_state["category_classifier"] = classifier
+        result = category_learning_loop(supabase_client).retrain()
 
         taxonomy_service = get_taxonomy_service()
         if taxonomy_service:
             taxonomy_service.load_taxonomy_nodes()
 
+        kept = result["status"] == "kept_current"
         return CategoryRetrainResponse(
-            status="success",
-            message="Category classifier retrained successfully",
-            metadata=meta,
+            status=result["status"],
+            message=("Candidate scored lower on the test split; the current model stays"
+                     if kept else "Category classifier retrained successfully"),
+            training=result["training"],
+            test_split=result["test_split"],
+            auto_approve=result["auto_approve"],
             processing_time=round(time.time() - start_time, 3),
         )
     except HTTPException:

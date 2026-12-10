@@ -3,32 +3,33 @@
 Category Classifier Training Service
 ====================================
 Shared training logic used by both `scripts/train_category_classifier.py` and
-FastAPI `POST /api/classify/retrain` so core training lives under `src/`.
+FastAPI `POST /api/classify/retrain` (through `CategoryLearningLoop`) so core training lives under `src/`.
+Trains on the legacy train split plus every import a person confirmed (`human_confirmed_rows`).
 Strictly enforces zero test-set leakage against `src/utils/legacy_dataset.py`.
 """
 from __future__ import annotations
 
 import logging
-from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Set, Tuple
 
 import numpy as np
 
 from src.core.category_classifier import CategoryClassifier
 from src.core.fresh_implementations import create_space_insensitive_cleaner
+from src.services.category_learning import human_confirmed_rows
 from src.utils.legacy_dataset import load_legacy_products, stratified_split
 
 logger = logging.getLogger(__name__)
 
 
-def _fetch_approved_products_paginated(supabase_client, page_size: int = 1000) -> List[Dict[str, Any]]:
+def fetch_approved_products(supabase_client, page_size: int = 1000) -> List[Dict[str, Any]]:
     """Fetch approved products with pagination (Supabase caps single queries at 1,000 rows)."""
     rows: List[Dict[str, Any]] = []
     offset = 0
     while True:
         res = (
             supabase_client.table("products")
-            .select("sku, name_th, category_id")
+            .select("sku, name_th, category_id, status, metadata")
             .eq("status", "approved")
             .range(offset, offset + page_size - 1)
             .execute()
@@ -70,14 +71,17 @@ def filter_approved_db_rows_against_test_split(
     return accepted, excluded_leak
 
 
-def train_and_save_category_classifier(
+def count_human_confirmed(supabase_client) -> int:
+    """จำนวนสินค้าที่คนยืนยันหมวด — ตัวนับของการเทรนอัตโนมัติ"""
+    return len(human_confirmed_rows(fetch_approved_products(supabase_client)))
+
+
+def train_category_classifier(
     supabase_client,
     embedding_model,
     source: str = "train",
-    include_approved_db: bool = False,
-    output_path: Optional[Path | str] = None,
 ) -> Tuple[CategoryClassifier, Dict[str, Any]]:
-    """Train CategoryClassifier on legacy train split (+ optional leak-filtered DB approved rows)."""
+    """Train (without saving) on the legacy split plus leak-filtered human-confirmed imports."""
     nodes_res = supabase_client.table("taxonomy_nodes").select("id, name_th, parent_id").execute()
     nodes = getattr(nodes_res, "data", None) or []
     l1_nodes = [n for n in nodes if n.get("parent_id")]
@@ -102,19 +106,14 @@ def train_and_save_category_classifier(
 
     legacy_count = len(samples)
     approved_added = 0
-    approved_excluded = 0
-
-    if include_approved_db:
-        db_rows = _fetch_approved_products_paginated(supabase_client)
-        filtered_db, approved_excluded = filter_approved_db_rows_against_test_split(
-            db_rows, test_legacy, l1_ids
-        )
-        for name, cid in filtered_db:
-            key = (name.strip(), cid)
-            if key not in seen_pairs:
-                samples.append((name, cid))
-                seen_pairs.add(key)
-                approved_added += 1
+    confirmed = human_confirmed_rows(fetch_approved_products(supabase_client))
+    filtered_db, approved_excluded = filter_approved_db_rows_against_test_split(confirmed, test_legacy, l1_ids)
+    for name, cid in filtered_db:
+        key = (name.strip(), cid)
+        if key not in seen_pairs:
+            samples.append((name, cid))
+            seen_pairs.add(key)
+            approved_added += 1
 
     if missing_categories:
         logger.warning(f"Unmapped legacy categories ignored during training: {sorted(missing_categories)}")
@@ -128,14 +127,11 @@ def train_and_save_category_classifier(
     meta = classifier.fit(
         embeddings=embeddings,
         category_ids=labels,
-        source=f"{source}+approved_db" if include_approved_db else source,
+        source=f"{source}+human_confirmed",
         extra_metadata={
             "legacy_count": legacy_count,
-            "approved_db_added": approved_added,
-            "approved_db_excluded_test_leak": approved_excluded,
+            "human_confirmed_added": approved_added,
+            "human_confirmed_excluded_test_leak": approved_excluded,
         },
     )
-    saved_path = classifier.save(output_path)
-    meta["model_path"] = str(saved_path)
-    meta["size_kb"] = round(saved_path.stat().st_size / 1024.0, 1)
     return classifier, meta
