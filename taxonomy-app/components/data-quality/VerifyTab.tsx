@@ -492,7 +492,7 @@ export default function VerifyTab() {
                               data-testid="batch-approve-btn"
                               disabled={selectedIds.length === 0 || batchBusy}
                               onClick={handleBatchConfirm}
-                              className={`px-5 py-2 min-h-[44px].5 rounded-xl bg-emerald-600 text-white text-sm font-bold shadow-sm hover:bg-emerald-700 disabled:opacity-40 flex items-center gap-2 ${FOCUS_RING}`}
+                              className={`px-5 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 text-white text-sm font-bold shadow-sm hover:bg-emerald-700 disabled:opacity-40 flex items-center gap-2 ${FOCUS_RING}`}
                             >
                               <Save className="w-4 h-4" aria-hidden="true" />
                               อนุมัติที่เลือก ({selectedIds.length})

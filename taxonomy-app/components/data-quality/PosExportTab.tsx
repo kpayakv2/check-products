@@ -693,7 +693,7 @@ export default function PosExportTab() {
             data-testid="pos-export-download"
             onClick={handleDownloadClick}
             disabled={downloading}
-            className={`flex items-center justify-center gap-2 px-4 py-2 min-h-[44px].5 text-sm font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed ${FOCUS_RING}`}
+            className={`flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed ${FOCUS_RING}`}
           >
             {downloading ? (
               <Loader2 className="w-4 h-4 animate-spin" />

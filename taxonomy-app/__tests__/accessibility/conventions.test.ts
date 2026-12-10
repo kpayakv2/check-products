@@ -71,6 +71,13 @@ describe('WCAG 2.2 AA conventions', () => {
     expect(offenders).toEqual([])
   })
 
+  it('has no broken arbitrary-value Tailwind classes', () => {
+    // 11 ธ.ค. 2569: แทนที่ py-1 ด้วย regex แล้วไปตัดกลาง py-1.5 ได้ "min-h-[44px].5"
+    // Tailwind ไม่สร้างคลาสนั้น ปุ่มจึงไม่สูง 44px และ padding .5 หายไปเงียบๆ
+    const offenders = findLines((line) => /\b[a-z-]+-\[[^\]\s]+\]\.\d/.test(line))
+    expect(offenders).toEqual([])
+  })
+
   it('reveals hover-only controls on touch screens', () => {
     // จอสัมผัสไม่มี hover และนิ้วไม่ได้ focus ก่อนแตะ — opacity-0 + group-hover:opacity-100
     // จึงซ่อนปุ่มแก้ไข/ลบไว้ถาวรบนมือถือ แม้จะมี group-focus-within แล้วก็ตาม

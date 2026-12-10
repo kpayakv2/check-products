@@ -2,7 +2,7 @@
  * Tests AI Agent Judge verdict badges, summary counts, queue filter tabs,
  * and Step 4 Thai reasoning display in DeduplicationTab.tsx.
  */
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 
 jest.mock('framer-motion', () => ({
   motion: new Proxy({}, {
@@ -95,9 +95,14 @@ test('shows AI Agent summary counts and verdict reasons in preview table', async
   expect(statusBox).toHaveTextContent(/ก้ำกึ่งต้องให้คนดู 1 คู่/)
   expect(statusBox).toHaveTextContent(/คนละสินค้า 1 คู่/)
 
-  expect(screen.getByText('สินค้าเดียวกัน ต่างแค่คำว่า สี')).toBeInTheDocument()
-  expect(screen.getByText('คนละสูตรชัดเจน (ส้ม vs มะขาม)')).toBeInTheDocument()
-  expect(screen.getByText('ฝั่งหนึ่งระบุ บาง ส่วนอีกฝั่งไม่ระบุ')).toBeInTheDocument()
+  // ตาราง (จอกว้าง) กับการ์ด (จอแคบ) อยู่ใน DOM ทั้งคู่ CSS เป็นตัวเลือกว่าจะโชว์อันไหน
+  // จึงตรวจว่าเหตุผลของ Agent ครบทั้งสองที่
+  const views = [screen.getByRole('table'), screen.getByRole('list', { name: 'คู่ซ้ำจากการตรวจของระบบ' })]
+  for (const view of views) {
+    expect(within(view).getByText('สินค้าเดียวกัน ต่างแค่คำว่า สี')).toBeInTheDocument()
+    expect(within(view).getByText('คนละสูตรชัดเจน (ส้ม vs มะขาม)')).toBeInTheDocument()
+    expect(within(view).getByText('ฝั่งหนึ่งระบุ บาง ส่วนอีกฝั่งไม่ระบุ')).toBeInTheDocument()
+  }
 })
 
 test('filter buttons narrow preview rows and audit queue to actionable pairs', async () => {

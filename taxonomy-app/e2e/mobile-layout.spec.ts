@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { findTouchProblems } from './support/touch-audit'
 
 /**
  * โครงหน้าบนมือถือ (375px) — อ่านอย่างเดียว ไม่แตะฐานข้อมูล
@@ -134,42 +135,7 @@ test.describe('ศูนย์ตรวจสอบข้อมูลใช้�
         // รอให้ภาพเคลื่อนไหวตอนเปิดแท็บจบ ไม่งั้นจะวัดเจอ opacity กลางทาง
         await page.waitForTimeout(800)
         const label = `${(await top.nth(i).innerText()).trim()}${subCount ? ' / ' + (await sub.nth(j).innerText()).trim() : ''}`
-        const found = await page.evaluate(() => {
-          const main = document.querySelector('main')!
-          const shown = (el: Element) => {
-            const r = el.getBoundingClientRect()
-            const s = getComputedStyle(el)
-            return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'
-          }
-          const name = (el: Element) =>
-            (el.getAttribute('aria-label') || (el as HTMLElement).innerText || el.getAttribute('type') || el.tagName)
-              .trim().replace(/\s+/g, ' ').slice(0, 30)
-          const out: string[] = []
-          for (const el of main.querySelectorAll('button, a[href], select, input, textarea, [role="tab"]')) {
-            if (!shown(el)) continue
-            const r = el.getBoundingClientRect()
-            if (r.width < 44 || r.height < 44) out.push(`ปุ่มเล็ก ${Math.round(r.width)}×${Math.round(r.height)} "${name(el)}"`)
-            for (let e: Element | null = el; e; e = e.parentElement) {
-              if (parseFloat(getComputedStyle(e).opacity) === 0) { out.push(`ปุ่มมองไม่เห็น "${name(el)}"`); break }
-            }
-          }
-          for (const el of main.querySelectorAll('*')) {
-            if (!shown(el)) continue
-            const text = [...el.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent || '').join('').trim()
-            if (!text) continue
-            if (/[฀-๿]/.test(text) && parseFloat(getComputedStyle(el).fontSize) < 14) {
-              out.push(`ตัวอักษรไทย ${getComputedStyle(el).fontSize} "${text.slice(0, 30)}"`)
-            }
-            const r = el.getBoundingClientRect()
-            for (let p = el.parentElement; p && p !== main; p = p.parentElement) {
-              if (/hidden|clip/.test(getComputedStyle(p).overflowX)) {
-                const pr = p.getBoundingClientRect()
-                if (r.right > pr.right + 1 || r.left < pr.left - 1) { out.push(`ข้อความโดนตัด "${text.slice(0, 30)}"`); break }
-              }
-            }
-          }
-          return out
-        })
+        const found = await findTouchProblems(page)
         problems.push(...found.map((f) => `${label}: ${f}`))
       }
     }

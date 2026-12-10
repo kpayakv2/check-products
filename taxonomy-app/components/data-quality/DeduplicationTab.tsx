@@ -40,6 +40,20 @@ type InternalPair = InternalDuplicatePair & {
 }
 type AgentFilter = 'all' | 'actionable' | 'duplicate' | 'uncertain' | 'different'
 
+// ป้ายผลวินิจฉัยของ AI Agent — ตารางจอกว้างกับการ์ดจอแคบใช้ร่วมกัน
+function agentLabelOf(pair: InternalPair): { text: string; cls: string } | null {
+  if (pair.agent_verdict === 'duplicate') return { text: '🤖 ยืนยันซ้ำ', cls: 'bg-rose-100 text-rose-800 border-rose-300' }
+  if (pair.agent_verdict === 'different') return { text: '✓ คนละสินค้า', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' }
+  if (pair.agent_verdict === 'uncertain') return { text: '🔍 ก้ำกึ่ง', cls: 'bg-amber-100 text-amber-900 border-amber-300' }
+  return null
+}
+
+function mlLabelOf(pair: InternalPair): { text: string; cls: string } {
+  return pair.ml_prediction === 'similar'
+    ? { text: '⚠️ อาจซ้ำกัน', cls: 'bg-rose-100 text-rose-800 border-rose-300' }
+    : { text: '💡 อาจแตกต่าง', cls: 'bg-amber-100 text-amber-900 border-amber-300' }
+}
+
 function formatMoney(v?: number | null): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '—'
   return `${v.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ฿`
@@ -602,14 +616,14 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                        <button 
                           type="button"
                           onClick={() => { setFallbackWarning(null); setCurrentStep(1); setInternalPairs([]); }}
-                          className={`flex-1 px-6 py-3 min-h-[44px].5 rounded-2xl font-bold text-slate-700 bg-white border-2 border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors thai-text text-sm ${FOCUS_RING}`}
+                          className={`flex-1 px-6 py-3.5 min-h-[44px] rounded-2xl font-bold text-slate-700 bg-white border-2 border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors thai-text text-sm ${FOCUS_RING}`}
                        >
                           ยกเลิก (รอ AI พร้อม)
                        </button>
                        <button 
                           type="button"
                           onClick={() => setFallbackWarning({ ...fallbackWarning, active: false })}
-                          className={`flex-1 px-6 py-3 min-h-[44px].5 rounded-2xl font-bold text-amber-950 bg-amber-400 hover:bg-amber-500 transition-colors thai-text shadow-md text-sm ${FOCUS_RING}`}
+                          className={`flex-1 px-6 py-3.5 min-h-[44px] rounded-2xl font-bold text-amber-950 bg-amber-400 hover:bg-amber-500 transition-colors thai-text shadow-md text-sm ${FOCUS_RING}`}
                        >
                           ยอมรับและทำต่อ
                        </button>
@@ -686,7 +700,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                              type="button"
                              onClick={() => setAgentFilter(tab.key)}
                              aria-pressed={agentFilter === tab.key}
-                             className={`px-3 py-1 min-h-[44px].5 rounded-xl text-sm font-bold border transition-colors thai-text ${FOCUS_RING} ${
+                             className={`px-3 py-1.5 min-h-[44px] rounded-xl text-sm font-bold border transition-colors thai-text ${FOCUS_RING} ${
                                agentFilter === tab.key
                                  ? 'bg-indigo-600 text-white border-indigo-600'
                                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -710,11 +724,12 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
 
                 {/* Table of Duplicates */}
                 <div className="premium-card p-0 overflow-hidden bg-white border-slate-100 shadow-xl">
-                   <div className="px-8 py-5 bg-slate-900 border-b border-slate-800 flex flex-wrap gap-2 justify-between items-center">
+                   <div className="px-4 sm:px-8 py-5 bg-slate-900 border-b border-slate-800 flex flex-wrap gap-2 justify-between items-center">
                       <span className="text-sm font-black text-white uppercase tracking-wider thai-text">ตารางสรุปคู่ซ้ำจากการตรวจของระบบ (Algorithm Output)</span>
                       <span className="text-sm font-medium text-slate-300 thai-text">ML &amp; AI Agent ติดป้ายเท่านั้น ไม่ซ่อนคู่</span>
                    </div>
-                   <div className="overflow-x-auto">
+                   {/* จอกว้าง: ตาราง 5 คอลัมน์ */}
+                   <div className="hidden md:block overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                          <caption className="sr-only">ตารางสรุปคู่ซ้ำจากการตรวจของระบบ</caption>
                          <thead>
@@ -728,15 +743,8 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                          </thead>
                          <tbody className="divide-y divide-slate-100">
                             {filteredPairs.map((pair, idx) => {
-                               const isSimilar = pair.ml_prediction === 'similar';
-                               const agentLabel =
-                                 pair.agent_verdict === 'duplicate'
-                                   ? { text: '🤖 ยืนยันซ้ำ', cls: 'bg-rose-100 text-rose-800 border-rose-300' }
-                                   : pair.agent_verdict === 'different'
-                                     ? { text: '✓ คนละสินค้า', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' }
-                                     : pair.agent_verdict === 'uncertain'
-                                       ? { text: '🔍 ก้ำกึ่ง', cls: 'bg-amber-100 text-amber-900 border-amber-300' }
-                                       : null;
+                               const mlLabel = mlLabelOf(pair);
+                               const agentLabel = agentLabelOf(pair);
                                return (
                                   <tr key={`${pair.id_a}-${pair.id_b}-${idx}`} className="hover:bg-slate-50/80 transition-colors">
                                      <td className="px-8 py-4">
@@ -752,12 +760,8 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                                      </td>
                                      <td className="px-6 py-4 text-center">
                                         <div className="flex flex-col items-center gap-1">
-                                           <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-bold uppercase tracking-wide border ${
-                                              isSimilar 
-                                                ? 'bg-rose-100 text-rose-800 border-rose-300' 
-                                                : 'bg-amber-100 text-amber-900 border-amber-300'
-                                           }`}>
-                                              {isSimilar ? '⚠️ อาจซ้ำกัน' : '💡 อาจแตกต่าง'}
+                                           <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-bold uppercase tracking-wide border ${mlLabel.cls}`}>
+                                              {mlLabel.text}
                                            </span>
                                            {pair.confidence && (
                                               <span className="text-sm text-slate-600 font-medium">มั่นใจ {(pair.confidence * 100).toFixed(0)}%</span>
@@ -791,6 +795,48 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                          </tbody>
                       </table>
                    </div>
+
+                   {/* จอแคบ: การ์ดต่อคู่ ข้อมูลเดียวกับตาราง เรียงลงล่างแทนการเลื่อนแนวนอน */}
+                   <ul className="md:hidden divide-y divide-slate-100" aria-label="คู่ซ้ำจากการตรวจของระบบ">
+                      {filteredPairs.map((pair, idx) => {
+                         const mlLabel = mlLabelOf(pair);
+                         const agentLabel = agentLabelOf(pair);
+                         return (
+                            <li key={`${pair.id_a}-${pair.id_b}-${idx}`} data-testid={`dedup-pair-card-${idx}`} className="p-4 space-y-3 min-w-0">
+                               <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-sm font-bold text-slate-600 thai-text">
+                                     ความคล้าย <span className="font-black text-slate-800 font-mono">{(pair.similarity * 100).toFixed(1)}%</span>
+                                  </span>
+                                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-bold border thai-text ${mlLabel.cls}`}>
+                                     {mlLabel.text}
+                                     {pair.confidence ? ` · ${(pair.confidence * 100).toFixed(0)}%` : ''}
+                                  </span>
+                               </div>
+                               {([['A', pair.name_a, pair.sku_a, pair.category_a], ['B', pair.name_b, pair.sku_b, pair.category_b]] as const).map(([side, name, sku, category]) => (
+                                  <div key={side} className="min-w-0">
+                                     <p className="text-sm font-black text-slate-800 thai-text break-words">
+                                        <span className="text-slate-400 mr-1.5">{side}</span>{name}
+                                     </p>
+                                     <p className="text-sm text-slate-500 font-medium mt-0.5 break-all">SKU: {sku || 'N/A'} • {category}</p>
+                                  </div>
+                               ))}
+                               {agentLabel ? (
+                                  <div className="space-y-1">
+                                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-bold border thai-text ${agentLabel.cls}`}>
+                                        {agentLabel.text}
+                                        {pair.agent_confidence != null ? ` · ${(pair.agent_confidence * 100).toFixed(0)}%` : ''}
+                                     </span>
+                                     {pair.agent_reason && (
+                                        <p className="text-sm text-slate-700 thai-text leading-snug break-words">{pair.agent_reason}</p>
+                                     )}
+                                  </div>
+                               ) : (
+                                  <p className="text-sm text-slate-400 thai-text">AI Agent ยังไม่ตรวจ</p>
+                               )}
+                            </li>
+                         );
+                      })}
+                   </ul>
                 </div>
 
                 {/* Navigation Actions */}
@@ -817,12 +863,12 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
             {/* Step 4: Database Audit Resolution (Manual comparison and merge) */}
             {currentStep === 4 && !fallbackWarning?.active && auditList[internalCurrentIndex] && (
               <div className="space-y-12 animate-in fade-in slide-in-from-bottom-12 duration-700">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                    <div>
                       <h3 className="text-2xl font-black text-slate-900 tracking-tight uppercase">Audit Database Duplicates</h3>
                       <p className="text-indigo-600 text-sm font-bold uppercase tracking-wider mt-1">คลังข้อมูลสินค้าซ้ำในฐานข้อมูลหลัก</p>
                    </div>
-                   <div className="px-6 py-2 bg-indigo-500 rounded-2xl text-white font-black text-sm shadow-lg shadow-indigo-100 tracking-tighter italic">
+                   <div className="px-6 py-2 bg-indigo-500 rounded-2xl text-white font-black text-sm shadow-lg shadow-indigo-100 tracking-tighter italic whitespace-nowrap">
                       {internalCurrentIndex + 1} / {auditList.length} คู่
                    </div>
                 </div>
