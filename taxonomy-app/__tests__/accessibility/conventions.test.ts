@@ -70,4 +70,19 @@ describe('WCAG 2.2 AA conventions', () => {
     )
     expect(offenders).toEqual([])
   })
+
+  it('reveals hover-only controls on touch screens', () => {
+    // จอสัมผัสไม่มี hover และนิ้วไม่ได้ focus ก่อนแตะ — opacity-0 + group-hover:opacity-100
+    // จึงซ่อนปุ่มแก้ไข/ลบไว้ถาวรบนมือถือ แม้จะมี group-focus-within แล้วก็ตาม
+    // (11 ธ.ค. 2569 วัดที่ 375px: taxonomy 268 ปุ่ม, settings 286, คำพ้อง 96, เรียนรู้ AI 10)
+    // ใช้คลาส reveal-on-hover ใน globals.css ซึ่งซ่อนเฉพาะอุปกรณ์ที่มีเมาส์
+    // ของประดับล้วน (aria-hidden หรือ pointer-events-none) ซ่อนได้ตามเดิม
+    const offenders = findLines(
+      (line) =>
+        /\bopacity-0\b/.test(line) &&
+        /group-hover:opacity-100/.test(line) &&
+        !/aria-hidden="true"|pointer-events-none/.test(line)
+    )
+    expect(offenders).toEqual([])
+  })
 })

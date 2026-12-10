@@ -400,7 +400,7 @@ export default function SynonymsPanel() {
                              </div>
                           </td>
                           <td className="px-10 py-7 text-right">
-                            <div className="flex items-center justify-end gap-3 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-all">
+                            <div className="flex items-center justify-end gap-3 reveal-on-hover transition-all">
                               <button 
                                 type="button"
                                 data-testid={`edit-synonym-${synonym.id}`} 

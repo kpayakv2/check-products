@@ -478,7 +478,7 @@ export default function SettingsPage() {
                                   </div>
                                 </div>
                                 
-                                <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-all">
+                                <div className="flex flex-col gap-2 reveal-on-hover transition-all">
                                   <button 
                                     type="button"
                                     aria-label={`แก้ไขกฎ Regex ${rule.name}`}
@@ -553,7 +553,7 @@ export default function SettingsPage() {
                                     )}
                                   </div>
                                 </div>
-                                <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-all">
+                                <div className="flex flex-col gap-2 reveal-on-hover transition-all">
                                   <button 
                                     type="button"
                                     aria-label={`แก้ไขกฎ Keyword ${rule.name}`}

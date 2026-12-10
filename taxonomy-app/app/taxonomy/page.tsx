@@ -187,7 +187,7 @@ export default function TaxonomyManager() {
               </div>
             </div>
             
-            <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 transition-all transform translate-x-4 group-hover:translate-x-0 group-focus-within:translate-x-0 duration-300">
+            <div className="flex items-center gap-2 reveal-on-hover transition-opacity duration-300">
               <button
                 type="button"
                 aria-label={`แก้ไขหมวดหมู่ ${node.name_th}`}

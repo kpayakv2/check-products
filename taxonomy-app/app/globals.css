@@ -72,6 +72,20 @@
 
 /* Component styles */
 @layer components {
+  /* ปุ่มที่โผล่ตอนชี้เมาส์: ซ่อนเฉพาะอุปกรณ์ที่มีเมาส์จริง บนจอสัมผัสแสดงตลอด
+     (นิ้วไม่มี hover และไม่ได้ focus ก่อนแตะ จึงไม่มีทางเห็นปุ่มที่ซ่อนแบบ group-hover) */
+  @media (hover: hover) {
+    .reveal-on-hover {
+      opacity: 0;
+    }
+    .group:hover .reveal-on-hover,
+    .group:focus-within .reveal-on-hover,
+    .reveal-on-hover:focus-within,
+    .reveal-on-hover:focus-visible {
+      opacity: 1;
+    }
+  }
+
   /* Premium Card (Glassmorphism Light) */
   .premium-card {
     @apply bg-white/70 backdrop-blur-md rounded-2xl border border-white/40 shadow-sm transition-all duration-300;
