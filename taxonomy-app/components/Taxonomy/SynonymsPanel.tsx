@@ -231,30 +231,22 @@ export default function SynonymsPanel() {
   return (
     <div className="h-full bg-gray-50 font-sans">
       <div className="flex-1 flex flex-col overflow-hidden">
-        <main className="flex-1 overflow-x-hidden overflow-y-auto p-8 relative">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8 relative">
           {/* Decorative Background Elements */}
           <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-50/50 rounded-full blur-[120px] -mr-48 -mt-48 pointer-events-none" />
           <div className="absolute bottom-10 left-10 w-[300px] h-[300px] bg-emerald-50/50 rounded-full blur-[100px] pointer-events-none" />
 
           <div className="max-w-7xl mx-auto relative z-10">
             {/* Page Header */}
-            <div className="flex flex-col md:flex-row md:items-end md:justify-between mb-12 gap-6">
-              <div>
-                <h1 data-testid="page-title" className="text-3xl font-black text-slate-900 tracking-tight thai-text uppercase">
-                  Synonym Management Infrastructure
-                </h1>
-                <p className="mt-2 text-slate-500 font-medium thai-text">
-                  บริหารจัดการคลังคำพ้องความหมายเพื่อเพิ่มความแม่นยำในการค้นหาและจัดหมวดหมู่ด้วย AI
-                </p>
-              </div>
-              <button data-testid="add-synonym-btn" onClick={handleSynonymAdd} className={`btn-premium px-10 h-14 group ${FOCUS_RING}`}>
+            <div className="flex justify-end mb-6 lg:mb-10">
+              <button data-testid="add-synonym-btn" onClick={handleSynonymAdd} className={`btn-premium px-6 min-h-[48px] w-full sm:w-auto group ${FOCUS_RING}`}>
                 <PlusIcon className="w-5 h-5 mr-2 group-hover:rotate-90 transition-transform duration-300" aria-hidden="true" />
                 <span className="thai-text">Add New Synonym</span>
               </button>
             </div>
 
             {/* Quick Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-6 mb-6 lg:mb-10">
                <div className="premium-card p-6 flex items-center gap-6 bg-white/60">
                   <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm border border-indigo-100/50">
                      <BookOpenIcon className="w-6 h-6" aria-hidden="true" />

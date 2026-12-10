@@ -248,7 +248,7 @@ export default function TaxonomyManager() {
           <div 
             role="tablist"
             aria-label="การจัดการโครงสร้างหมวดหมู่"
-            className="max-w-7xl mx-auto flex gap-4 p-1.5 bg-slate-100/90 rounded-[20px] w-fit"
+            className="max-w-7xl mx-auto flex flex-wrap gap-1.5 sm:gap-4 p-1.5 bg-slate-100/90 rounded-[20px] w-fit max-w-full"
           >
             <button 
               id="taxonomy-tab-tree"
@@ -266,12 +266,12 @@ export default function TaxonomyManager() {
                   document.getElementById('taxonomy-tab-synonyms')?.focus()
                 }
               }}
-              className={`px-8 py-3 rounded-[16px] text-sm font-bold transition-all flex items-center gap-2 thai-text uppercase ${FOCUS_RING} ${
+              className={`px-4 sm:px-8 py-2.5 min-h-[44px] rounded-[16px] text-sm font-bold transition-all flex items-center gap-2 thai-text whitespace-nowrap ${FOCUS_RING} ${
                 activeTab === 'tree' ? 'bg-white text-indigo-700 shadow-md border border-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
               }`}
             >
               <FolderTreeIcon className="w-4 h-4" aria-hidden="true" />
-              โครงสร้างหมวดหมู่ (Taxonomy Tree)
+              โครงสร้างหมวดหมู่
             </button>
             <button 
               id="taxonomy-tab-synonyms"
@@ -289,12 +289,12 @@ export default function TaxonomyManager() {
                   document.getElementById('taxonomy-tab-tree')?.focus()
                 }
               }}
-              className={`px-8 py-3 rounded-[16px] text-sm font-bold transition-all flex items-center gap-2 thai-text uppercase ${FOCUS_RING} ${
+              className={`px-4 sm:px-8 py-2.5 min-h-[44px] rounded-[16px] text-sm font-bold transition-all flex items-center gap-2 thai-text whitespace-nowrap ${FOCUS_RING} ${
                 activeTab === 'synonyms' ? 'bg-white text-indigo-700 shadow-md border border-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
               }`}
             >
               <LayersIcon className="w-4 h-4" aria-hidden="true" />
-              คำพ้องความหมาย (Synonyms)
+              คำพ้องความหมาย
             </button>
           </div>
         </div>
@@ -319,24 +319,11 @@ export default function TaxonomyManager() {
           >
           <div className="max-w-7xl mx-auto">
             {/* Page Header Area */}
-            <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between mb-16 gap-8">
-              <div>
-                 <div className="flex items-center gap-2 mb-4">
-                    <span className="w-2 h-2 rounded-full bg-indigo-500" />
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider leading-relaxed">Hierarchical Intelligence</span>
-                 </div>
-                 <h1 className="text-3xl font-black text-slate-900 tracking-tight uppercase thai-text">
-                   Taxonomy Master
-                 </h1>
-                 <p className="text-slate-500 mt-4 text-lg font-medium thai-text max-w-2xl leading-relaxed">
-                   บริหารจัดการโครงสร้างและจัดระเบียบหมวดหมู่สินค้าแบบลำดับชั้น (Tree Structure) เพื่อเพิ่มประสิทธิภาพในการจับคู่และค้นหาข้อมูลด้วย AI
-                 </p>
-              </div>
-
-              <div className="flex items-center gap-4">
-                 <div className="px-8 py-3 bg-white border border-slate-100 rounded-3xl flex items-center gap-4 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end mb-6 lg:mb-10 gap-4">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                 <div className="px-5 py-3 bg-white border border-slate-200 rounded-2xl flex items-center gap-4 shadow-sm">
                     <div className="flex flex-col items-end">
-                       <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Global Nodes</span>
+                       <span className="text-sm font-bold text-slate-600 thai-text">หมวดหมู่ทั้งหมด</span>
                        <span data-testid="node-count" className="text-xl font-black text-slate-900">{countNodes(categories)}</span>
                     </div>
                     <div className="w-[1px] h-8 bg-slate-100" />
@@ -354,7 +341,7 @@ export default function TaxonomyManager() {
                       })
                       setShowForm(true)
                     }}
-                    className="btn-premium px-10 py-5 h-auto text-base group"
+                    className="btn-premium px-6 py-3 h-auto text-base group flex-1 sm:flex-none"
                  >
                     <PlusIcon className="h-5 w-5 mr-3 group-hover:rotate-180 transition-transform duration-500" />
                     <span className="thai-text uppercase font-black tracking-widest">Create Node</span>

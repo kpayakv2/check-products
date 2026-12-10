@@ -171,46 +171,19 @@ export default function AIBrainDashboard() {
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="space-y-8 max-w-7xl mx-auto">
             
-            {/* Header Premium Section */}
-            <motion.div 
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="relative overflow-hidden rounded-[2.5rem] bg-slate-900 shadow-2xl border border-slate-800"
-            >
-              {/* Background Glow */}
-              <div className="absolute top-0 -left-1/4 w-1/2 h-full bg-indigo-500/20 blur-[100px] pointer-events-none rounded-full transform -rotate-12"></div>
-              <div className="absolute bottom-0 -right-1/4 w-1/2 h-full bg-purple-500/20 blur-[100px] pointer-events-none rounded-full transform rotate-12"></div>
-              
-              <div className="relative p-10 md:p-14 flex flex-col md:flex-row items-center justify-between gap-8 z-10">
-                <div className="flex items-center gap-8">
-                  <div className="relative group">
-                    <div className="absolute inset-0 bg-indigo-500 rounded-3xl blur-xl opacity-50 group-hover:opacity-75 transition-opacity duration-500"></div>
-                    <div className="bg-slate-900/80 p-5 rounded-3xl backdrop-blur-xl border border-slate-700/50 relative">
-                      <BrainCircuitIcon className="h-14 w-14 text-indigo-300" />
-                    </div>
-                  </div>
-                  <div>
-                    <h1 className="text-4xl md:text-5xl font-black text-white thai-text tracking-tight mb-3">สมองกล AI <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">อัจฉริยะ</span></h1>
-                    <p className="text-slate-400 thai-text text-lg md:text-xl font-medium max-w-xl">
-                      ศูนย์ควบคุม Secondary Smart Filter (ML Feedback) สำหรับคัดกรองคู่สินค้าหลอกทิ้งอย่างแม่นยำ
-                    </p>
-                  </div>
+            {/* ค่าจริงจากโมเดล — เดิมซ่อนไว้บนจอเล็ก */}
+            {status?.is_trained && (
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm w-fit max-w-full">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-sm font-bold text-slate-600 dark:text-slate-300 thai-text">ความแม่นยำ</span>
+                  <span className="text-lg font-black text-emerald-700 dark:text-emerald-400">{status.accuracy}%</span>
                 </div>
-                
-                {status?.is_trained && (
-                  <div className="hidden md:flex gap-4">
-                    <div className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-4 text-center min-w-[120px]">
-                      <div className="text-slate-400 text-sm thai-text mb-1">ความแม่นยำ</div>
-                      <div className="text-3xl font-black text-emerald-400">{status.accuracy}%</div>
-                    </div>
-                    <div className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-4 text-center min-w-[120px]">
-                      <div className="text-slate-400 text-sm thai-text mb-1">คู่ที่เรียนรู้</div>
-                      <div className="text-3xl font-black text-blue-400">{status.total_samples}</div>
-                    </div>
-                  </div>
-                )}
+                <div className="flex items-baseline gap-2">
+                  <span className="text-sm font-bold text-slate-600 dark:text-slate-300 thai-text">คู่ที่เรียนรู้</span>
+                  <span className="text-lg font-black text-blue-700 dark:text-blue-400">{status.total_samples}</span>
+                </div>
               </div>
-            </motion.div>
+            )}
 
             {error && (
               <div className="bg-red-500/10 border border-red-500/30 p-5 rounded-2xl flex items-start backdrop-blur-sm">

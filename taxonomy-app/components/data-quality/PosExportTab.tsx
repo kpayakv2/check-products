@@ -597,7 +597,7 @@ export default function PosExportTab() {
           </p>
           <hr className="my-4 border-slate-200" />
           <p className="text-xs text-slate-400">
-            คัดจาก 3,103 รายการในสตอก ผ่านการตรวจ 3 แท็บก่อนหน้าแล้ว
+            คัดเทียบกับสินค้าทุกรายการในสตอก ผ่านการตรวจ 3 แท็บก่อนหน้าแล้ว
           </p>
         </div>
 

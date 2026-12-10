@@ -8,7 +8,6 @@ import {
   Tag, 
   Layers, 
   AlertCircle,
-  Database,
   ArrowRight,
   Filter,
   RefreshCcw,
@@ -309,21 +308,15 @@ export default function VerifyTab() {
   return (
     <div className="h-full bg-[#F8FAFC]">
       <div className="flex-1 flex flex-col overflow-hidden">
-        <main className="flex-1 overflow-y-auto p-8">
+        {/* เป็น div ไม่ใช่ main: แท็บนี้อยู่ใน <main> ของหน้าศูนย์ตรวจสอบข้อมูลอยู่แล้ว */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="max-w-6xl mx-auto">
-            <div className="flex justify-between items-end mb-8">
-              <div>
-                <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-                  <Database className="w-8 h-8 text-indigo-600" />
-                  Verification Center
-                </h1>
-                <p className="text-slate-500 font-medium mt-1">ศูนย์ตรวจสอบและยืนยันความถูกต้องของข้อมูล (Human-in-the-loop)</p>
-              </div>
+            <div className="flex justify-end mb-4 lg:mb-8">
               <button 
                 type="button"
                 aria-label="รีเฟรชข้อมูล"
                 onClick={fetchData}
-                className={`p-3 bg-white rounded-2xl border border-slate-200 shadow-sm hover:bg-slate-50 transition-colors ${FOCUS_RING}`}
+                className={`h-11 w-11 flex items-center justify-center bg-white rounded-2xl border border-slate-200 shadow-sm hover:bg-slate-50 transition-colors ${FOCUS_RING}`}
               >
                 <RefreshCcw className={`w-5 h-5 text-slate-600 ${loading ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
               </button>
@@ -333,7 +326,7 @@ export default function VerifyTab() {
             <div 
               role="tablist"
               aria-label="ด่านการตรวจสอบข้อมูล"
-              className="flex gap-3 mb-8 p-1.5 bg-slate-200/60 rounded-[24px] w-fit max-w-full overflow-x-auto"
+              className="flex flex-wrap gap-1.5 sm:gap-3 mb-6 lg:mb-8 p-1.5 bg-slate-200/60 rounded-[24px] w-fit max-w-full"
             >
               <button 
                 id="verify-tab-dedup"
@@ -650,7 +643,7 @@ export default function VerifyTab() {
               </div>
             )}
           </div>
-        </main>
+        </div>
       </div>
     </div>
   )

@@ -55,10 +55,9 @@ test.describe('Import Wizard to Verify & POS Export Workflow', () => {
 
     await page.goto('/data-quality')
 
-    // เปิดแท็บ Verify
-    await page.getByRole('tab', { name: /Verify/ }).click()
-    await expect(page.getByText('Verification Center')).toBeVisible({ timeout: 10000 })
-    await expect(page.getByTestId('tab-verify-category')).toBeVisible()
+    // เปิดแท็บตรวจหมวดหมู่
+    await page.getByRole('tab', { name: 'ตรวจหมวดหมู่' }).click()
+    await expect(page.getByTestId('tab-verify-category')).toBeVisible({ timeout: 10000 })
 
     // เปิดแท็บ ส่งออก POS
     await page.getByTestId('tab-pos-export').click()

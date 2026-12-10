@@ -19,7 +19,7 @@ async function openSynonymsTab(page: Page) {
   await page.goto('/taxonomy')
   await expect(async () => {
     await page.click('[data-testid="tab-synonyms"]')
-    await expect(page.locator('[data-testid="page-title"]')).toBeVisible({ timeout: 3000 })
+    await expect(page.locator('[data-testid="add-synonym-btn"]')).toBeVisible({ timeout: 3000 })
   }).toPass({ timeout: 30000 })
 }
 
@@ -27,7 +27,7 @@ async function openSynonymsTab(page: Page) {
 async function openSynonymsTabAfterReload(page: Page) {
   await expect(async () => {
     await page.click('[data-testid="tab-synonyms"]')
-    await expect(page.locator('[data-testid="page-title"]')).toBeVisible({ timeout: 3000 })
+    await expect(page.locator('[data-testid="add-synonym-btn"]')).toBeVisible({ timeout: 3000 })
   }).toPass({ timeout: 30000 })
 }
 
@@ -93,7 +93,7 @@ test.describe('Synonym Management', () => {
   })
 
   test('should display synonym management interface', async ({ page }) => {
-    await expect(page.locator('[data-testid="page-title"]')).toContainText('Synonym Management')
+    await expect(page.locator('[data-testid="add-synonym-btn"]')).toBeVisible()
     await expect(page.locator('[data-testid="synonym-list"]')).toBeVisible()
   })
 
@@ -198,6 +198,6 @@ test.describe('Synonym Management', () => {
     if (await loading.isVisible()) {
       await expect(loading).toBeHidden({ timeout: 20000 })
     }
-    await expect(page.locator('[data-testid="page-title"]')).toBeVisible()
+    await expect(page.locator('[data-testid="add-synonym-btn"]')).toBeVisible()
   })
 })

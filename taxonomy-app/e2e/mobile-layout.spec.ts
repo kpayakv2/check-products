@@ -53,3 +53,52 @@ test.describe('โครงหน้าบนมือถือ 375px', () => {
     })
   }
 })
+
+/**
+ * ทุกหน้าเคยมีหัวข้อโฆษณาเป็น <h1> ซ้อนใต้ชื่อหน้าอีก 1–3 อัน (เช่น "TAXONOMY MASTER",
+ * "CATALOG AUDIT & RESOLUTION") กินจอแรกบนมือถือจนไม่เห็นข้อมูล และทำให้หน้าเดียวมี h1 หลายอัน
+ * เจ้าของตัดสิน 11 ธ.ค. 2569: ตัดออกทุกจอ เหลือชื่อหน้าในแถบหัวอันเดียว
+ */
+test.describe('หัวข้อหลักมีอันเดียวต่อมุมมอง', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true })
+
+  for (const { route, title } of PAGES) {
+    test(route, async ({ page }) => {
+      await page.goto(route)
+      await page.waitForLoadState('networkidle')
+      await page.locator('main').first().waitFor({ timeout: 30000 })
+
+      const tabs = page.locator('[role="tab"]')
+      const count = Math.max(1, await tabs.count())
+      for (let index = 0; index < count; index++) {
+        if ((await tabs.count()) > 0) {
+          await tabs.nth(index).click()
+          await page.waitForLoadState('networkidle')
+        }
+        const headings = await page.locator('h1').allInnerTexts()
+        expect(headings, `${route} แท็บที่ ${index + 1}`).toEqual([title])
+      }
+    })
+  }
+})
+
+/** แท็บต้องเห็นครบบนจอแคบ ไม่ซ่อนไว้หลังการปัดที่ไม่มีอะไรบอก */
+test.describe('แท็บเห็นครบที่ 375px', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true })
+
+  for (const route of ['/data-quality', '/taxonomy', '/settings']) {
+    test(route, async ({ page }) => {
+      await page.goto(route)
+      await page.waitForLoadState('networkidle')
+      const offscreen = await page.locator('[role="tab"]').evaluateAll((tabs) =>
+        tabs
+          .filter((tab) => {
+            const r = tab.getBoundingClientRect()
+            return r.left < 0 || r.right > window.innerWidth
+          })
+          .map((tab) => (tab as HTMLElement).innerText.trim())
+      )
+      expect(offscreen, 'แท็บที่ล้นออกนอกจอ').toEqual([])
+    })
+  }
+})

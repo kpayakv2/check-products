@@ -382,37 +382,14 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
 
   return (
     <div className="h-full bg-gray-50 font-sans flex flex-col overflow-hidden">
-      {/* Top Title Bar */}
-      <div className="bg-white border-b border-slate-200 px-8 py-4 z-20 relative shadow-sm flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <DatabaseIcon className="w-5 h-5 text-indigo-600" />
-          <span className="text-sm font-black text-slate-800 uppercase tracking-wider thai-text">
-            ระบบตรวจสอบและชำระคุณภาพคลังสินค้า (Catalog Health Audit)
-          </span>
-        </div>
-        <div className="flex gap-4 text-xs font-black uppercase text-slate-400">
-           <span>คลังสินค้าหลัก: <strong className="text-slate-700">3,103 approved</strong></span>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-x-hidden overflow-y-auto p-8 relative">
+      <div className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8 relative">
         {/* Decorative Background Elements */}
         <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-50/40 rounded-full blur-[120px] -mr-64 -mt-64 pointer-events-none" />
         <div className="absolute bottom-10 left-10 w-[400px] h-[400px] bg-emerald-50/40 rounded-full blur-[120px] pointer-events-none" />
 
         <div className="max-w-7xl mx-auto relative z-10">
-          {/* Header */}
-          <div className="mb-12">
-            <h1 className="text-3xl font-black text-slate-900 tracking-tight uppercase thai-text flex items-center gap-4">
-              Catalog Audit & Resolution
-            </h1>
-            <p className="text-slate-500 mt-2 font-medium thai-text leading-relaxed max-w-3xl">
-              เครื่องมือตรวจสอบคุณภาพคลังข้อมูลภายใน สแกนหาและสมานสินค้าซ้ำแฝง 3,103 รายการ เพื่อสร้างคลังความรู้สอนระบบที่บริสุทธิ์ 100%
-            </p>
-          </div>
-
           {/* Workflow Stepper */}
-          <div className="premium-card p-10 mb-12 bg-white/40 border-white/80 overflow-hidden">
+          <div className="premium-card p-4 sm:p-6 lg:p-10 mb-6 lg:mb-12 bg-white/40 border-white/80 overflow-hidden">
              <div className="relative flex items-center justify-between">
                 <div className="absolute top-6 left-0 right-0 h-1 bg-slate-100 rounded-full overflow-hidden">
                    <motion.div 
@@ -524,7 +501,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                     </div>
                     <h3 className="text-2xl font-black text-slate-900 mb-3 uppercase tracking-tight thai-text">เริ่มสแกนตรวจสอบความซ้ำซ้อนภายในคลังสินค้า</h3>
                     <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-10 leading-relaxed max-w-md">
-                       ระบบจะคำนวณเวกเตอร์ความคล้ายคลึงเชิงความหมายแบบคู่ขนานบน NumPy กับสินค้า 3,103 รายการทั้งหมดในชั่วพริบตา
+                       ระบบจะคำนวณเวกเตอร์ความคล้ายคลึงเชิงความหมายแบบคู่ขนานบน NumPy กับสินค้าทุกรายการในสตอก
                     </p>
 
                     <button 
