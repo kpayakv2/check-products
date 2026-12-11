@@ -64,8 +64,8 @@ test.describe('Verify dedup decisions feed ML training', () => {
     await page.waitForLoadState('networkidle')
     // คลิกแรกอาจตกก่อน React พร้อมแล้วหายเงียบ (dev server คอมไพล์หน้าตอนเปิดครั้งแรก)
     await expect(async () => {
-      await page.getByRole('tab', { name: /Verify/ }).click()
-      await expect(page.getByText('Verification Center')).toBeVisible({ timeout: 3000 })
+      await page.getByRole('tab', { name: 'ตรวจหมวดหมู่' }).click()
+      await expect(page.getByTestId('tab-verify-category')).toBeVisible({ timeout: 3000 })
     }).toPass({ timeout: 60000 })
 
     const [keepId, discardId] = seededIds

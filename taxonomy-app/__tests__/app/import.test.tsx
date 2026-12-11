@@ -34,7 +34,7 @@ describe('หน้า /import', () => {
   it('ไม่เรียก API ที่ถูกลบไปแล้ว', async () => {
     render(<ImportPage />)
 
-    await waitFor(() => expect(screen.getByTestId('import-title')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('new-import-card')).toBeInTheDocument())
     const calledUrls = fetchMock.mock.calls.map(call => String((call as unknown[])[0]))
     expect(calledUrls.some(url => url.includes('/api/import/pending'))).toBe(false)
   })

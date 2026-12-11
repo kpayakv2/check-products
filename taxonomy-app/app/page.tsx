@@ -177,42 +177,26 @@ export default function Dashboard() {
         
         <Header />
         
-        <main id="main-content" className="flex-1 overflow-x-hidden overflow-y-auto p-10 relative z-10" tabIndex={-1}>
+        <main id="main-content" className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-10 relative z-10" tabIndex={-1}>
           <div className="max-w-7xl mx-auto">
-            {/* Hero Section */}
-            <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between mb-16 gap-8">
-              <div>
-                 <div className="flex items-center gap-3 mb-6">
-                    <span className="px-4 py-1.5 bg-indigo-600 rounded-full text-xs font-black text-white uppercase tracking-widest shadow-lg shadow-indigo-100" lang="en">Neural Intelligence Suite</span>
-                    <span className="px-4 py-1.5 bg-white border border-slate-200 rounded-full text-xs font-bold text-slate-600 uppercase tracking-wider" lang="en">v2.4.0 Engine</span>
-                 </div>
-                 <h1 className="text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight uppercase thai-text mb-6">
-                   แดชบอร์ดระบบ <span className="text-2xl lg:text-3xl text-slate-500 font-bold ml-2" lang="en">(System Dashboard)</span>
-                 </h1>
-                 <p className="text-slate-600 font-medium text-lg thai-text leading-relaxed max-w-2xl mb-10">
-                   ควบคุมและตรวจสอบระบบจัดการข้อมูลสินค้าอัตโนมัติแบบเรียลไทม์ พร้อมการวิเคราะห์ความถูกต้องผ่าน AI Engine
-                 </p>
+            {/* ตัวเลขสองตัวนี้มาจากฐานข้อมูลทั้งคู่ ไม่มีค่าที่ฝังไว้ในโค้ด */}
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-3 mb-6 lg:mb-10 px-5 py-4 bg-white rounded-2xl border border-slate-200 shadow-sm w-fit max-w-full">
+              <div className="flex items-center gap-3">
+                <BarChartIcon className="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
+                <span className="text-sm font-bold text-slate-600 thai-text">AI ตรงกับคน</span>
+                <span data-testid="recheck-agreement" className="text-base font-black text-slate-900">
+                  {agreementPercent === null ? 'ยังไม่มีข้อมูล' : `${agreementPercent}%`}
+                </span>
               </div>
-              {/* ตัวเลขสองตัวนี้มาจากฐานข้อมูลทั้งคู่ ไม่มีค่าที่ฝังไว้ในโค้ด */}
-              <div className="hidden lg:flex items-center gap-6 p-6 bg-white/60 backdrop-blur-md rounded-[40px] border border-white shadow-xl">
-                 <div className="flex flex-col items-center px-4">
-                    <BarChartIcon className="w-6 h-6 text-emerald-600 mb-2" aria-hidden="true" />
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider thai-text">AI ตรงกับคน</span>
-                    <span data-testid="recheck-agreement" className="text-sm font-black text-slate-900">
-                      {agreementPercent === null ? 'ยังไม่มีข้อมูล' : `${agreementPercent}%`}
-                    </span>
-                 </div>
-                 <div className="w-[1px] h-10 bg-slate-200" />
-                 <div className="flex flex-col items-center px-4">
-                    <ActivityIcon className="w-6 h-6 text-indigo-600 mb-2" aria-hidden="true" />
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider thai-text">ตรวจแล้ววันนี้</span>
-                    <span className="text-sm font-black text-slate-900">{stats.reviewsToday.toLocaleString()}</span>
-                 </div>
+              <div className="flex items-center gap-3">
+                <ActivityIcon className="w-5 h-5 text-indigo-600 shrink-0" aria-hidden="true" />
+                <span className="text-sm font-bold text-slate-600 thai-text">ตรวจแล้ววันนี้</span>
+                <span className="text-base font-black text-slate-900">{stats.reviewsToday.toLocaleString()}</span>
               </div>
             </div>
 
             {/* Stats Dashboard */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-16">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 lg:gap-6 mb-10 lg:mb-16">
               <StatCard
                 index={0}
                 title="รอตรวจทั้งหมด"

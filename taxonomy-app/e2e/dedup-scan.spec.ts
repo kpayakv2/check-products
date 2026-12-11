@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { findTouchProblems } from './support/touch-audit'
 
 /**
  * หน้าตรวจซ้ำในสตอก (Data Quality → เช็คข้อมูลซ้ำ) — ตั๋ว 02
@@ -43,5 +44,40 @@ test.describe('Dedup scan preview', () => {
     await page.setViewportSize({ width: 375, height: 812 })
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)
+  })
+})
+
+/**
+ * มือถือ 375px จอสัมผัส (มติเจ้าของ 11 ธ.ค. 2569: ศูนย์ตรวจข้อมูลต้องใช้ด้วยนิ้วได้)
+ * ตาราง 5 คอลัมน์บีบลงจอแคบไม่ได้ จึงแสดงคู่ซ้ำเป็นการ์ดแทน
+ * อ่านอย่างเดียวเหมือนข้างบน: เข้าหน้าตัดสินรายคู่ (ขั้น 4) แต่ไม่กดตัดสินคู่ใด
+ */
+test.describe('Dedup scan บนมือถือ', () => {
+  test.setTimeout(240_000)
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
+
+  test('คู่ซ้ำแสดงเป็นการ์ด และทั้งหน้าสรุปกับหน้าตัดสินรายคู่ใช้ด้วยนิ้วได้', async ({ page }) => {
+    await page.goto('/data-quality')
+    await page.waitForLoadState('networkidle')
+    await page.getByRole('button', { name: /เริ่มการสแกนหาของซ้ำเชิงลึก/ }).click()
+    await expect(page.getByText(/Scanning Report/)).toBeVisible({ timeout: 150_000 })
+
+    await test.step('หน้าสรุป: การ์ดแทนตาราง', async () => {
+      await expect(page.locator('table')).toBeHidden()
+      const cards = page.getByTestId(/^dedup-pair-card-/)
+      expect(await cards.count()).toBeGreaterThan(0)
+      const first = cards.first()
+      await expect(first).toContainText(/อาจซ้ำกัน|อาจแตกต่าง/)
+      await expect(first).toContainText(/\d+\.\d%/)
+      await page.waitForTimeout(800)
+      expect(await findTouchProblems(page)).toEqual([])
+    })
+
+    await test.step('หน้าตัดสินรายคู่', async () => {
+      await page.getByRole('button', { name: /เริ่มกระบวนการสะสาง/ }).click()
+      await expect(page.getByText(/\d+ \/ [\d,]+ คู่/)).toBeVisible()
+      await page.waitForTimeout(1000)
+      expect(await findTouchProblems(page)).toEqual([])
+    })
   })
 })

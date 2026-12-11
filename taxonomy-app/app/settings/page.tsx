@@ -355,29 +355,19 @@ export default function SettingsPage() {
       <Sidebar />
       
       <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
+        <Header title="ตั้งค่า" />
         
-        <main className="flex-1 overflow-x-hidden overflow-y-auto p-8 relative">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8 relative">
           {/* Decorative Background Elements */}
           <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-50/50 rounded-full blur-[120px] -mr-48 -mt-48 pointer-events-none" />
           <div className="absolute bottom-10 left-10 w-[300px] h-[300px] bg-emerald-50/50 rounded-full blur-[100px] pointer-events-none" />
 
           <div className="max-w-7xl mx-auto relative z-10">
-            {/* Page Header */}
-            <div className="mb-10">
-              <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight thai-text uppercase">
-                System Workflow Configuration
-              </h1>
-              <p className="mt-2 text-slate-600 font-medium thai-text">
-                จัดการกฎเกณฑ์ของ AI, กติกาการจัดหมวดหมู่ และการตั้งค่าเชิงลึกของระบบจัดการสินค้า
-              </p>
-            </div>
-
             {/* Tab Navigation */}
             <div 
               role="tablist"
               aria-label="การตั้งค่าระบบ"
-              className="mb-10 p-1.5 bg-slate-100 rounded-3xl inline-flex gap-1 border border-slate-200/60 shadow-inner"
+              className="mb-6 lg:mb-10 p-1.5 bg-slate-100 rounded-3xl flex flex-wrap w-fit max-w-full gap-1 border border-slate-200/60 shadow-inner"
             >
               {tabs.map((tab, index) => {
                 const Icon = tab.icon
@@ -394,7 +384,7 @@ export default function SettingsPage() {
                     onClick={() => setActiveTab(tab.id as any)}
                     onKeyDown={(e) => handleTabKeyDown(e, index)}
                     className={`
-                      relative flex items-center px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-widest transition-all duration-300 ${FOCUS_RING}
+                      relative flex items-center px-4 py-3 min-h-[44px] rounded-2xl text-xs font-black uppercase tracking-widest transition-all duration-300 ${FOCUS_RING}
                       ${isActive
                         ? 'text-indigo-600'
                         : 'text-slate-600 hover:text-slate-900'
@@ -488,7 +478,7 @@ export default function SettingsPage() {
                                   </div>
                                 </div>
                                 
-                                <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-all">
+                                <div className="flex flex-col gap-2 reveal-on-hover transition-all">
                                   <button 
                                     type="button"
                                     aria-label={`แก้ไขกฎ Regex ${rule.name}`}
@@ -563,7 +553,7 @@ export default function SettingsPage() {
                                     )}
                                   </div>
                                 </div>
-                                <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-all">
+                                <div className="flex flex-col gap-2 reveal-on-hover transition-all">
                                   <button 
                                     type="button"
                                     aria-label={`แก้ไขกฎ Keyword ${rule.name}`}

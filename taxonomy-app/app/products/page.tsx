@@ -185,38 +185,28 @@ export default function ProductsPage() {
         <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-50/30 rounded-full blur-[120px] -mr-64 -mt-64 pointer-events-none" />
         <Header title="คลังสินค้า" subtitle="Product Stock Browser" />
         
-        <main className="flex-1 overflow-x-hidden overflow-y-auto p-10 relative z-10">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-10 relative z-10">
           <div className="max-w-7xl mx-auto">
             {/* Header Area */}
-            <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between mb-16 gap-8">
-               <div>
-                  <div className="flex items-center gap-3 mb-4">
-                     <span className="px-4 py-1 bg-white border border-slate-100 rounded-full text-xs font-bold text-slate-400 uppercase tracking-wider shadow-sm">Product Registry</span>
-                     <span className="px-4 py-1 bg-indigo-600 rounded-full text-xs font-bold text-white uppercase tracking-wider shadow-lg shadow-indigo-100">Read Only</span>
-                  </div>
-                  <h1 className="text-3xl font-black text-slate-900 tracking-tight uppercase thai-text">
-                    Inventory Audit
-                  </h1>
-                  <p className="text-slate-500 mt-4 text-lg font-medium thai-text max-w-2xl leading-relaxed">
-                    ค้นและดูสินค้าทั้งหมดในสตอก — หน้านี้ดูอย่างเดียว งานตรวจอยู่ที่ศูนย์ตรวจสอบข้อมูล
-                  </p>
-               </div>
-
-               <div className="flex items-center gap-8 bg-white/60 backdrop-blur-md p-6 rounded-[32px] border border-slate-200 shadow-md">
-                  <div className="flex flex-col items-center">
-                     <span className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">รอตรวจ</span>
-                     <span data-testid="pending-count" className="text-xl font-black text-amber-600">{pendingCount.toLocaleString()}</span>
-                  </div>
-                  <div className="w-[1px] h-10 bg-slate-200" />
-                  <div className="flex flex-col items-center uppercase text-xs font-bold text-slate-600 tracking-wider">
-                     <span className="mb-1">ตรวจแล้ว</span>
-                     <span className="text-xl font-black text-emerald-600 tracking-tight">{(statusCounts.approved || 0).toLocaleString()}</span>
-                  </div>
-               </div>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 lg:mb-10">
+              <p className="text-slate-600 text-sm font-medium thai-text">
+                ค้นและดูสินค้าทั้งหมดในสตอก — หน้านี้ดูอย่างเดียว งานตรวจอยู่ที่ศูนย์ตรวจสอบข้อมูล
+              </p>
+              <div className="flex items-center gap-6 bg-white px-5 py-3 rounded-2xl border border-slate-200 shadow-sm w-fit">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-sm font-bold text-slate-600 thai-text">รอตรวจ</span>
+                  <span data-testid="pending-count" className="text-lg font-black text-amber-600">{pendingCount.toLocaleString()}</span>
+                </div>
+                <div className="w-px h-6 bg-slate-200" aria-hidden="true" />
+                <div className="flex items-baseline gap-2">
+                  <span className="text-sm font-bold text-slate-600 thai-text">ตรวจแล้ว</span>
+                  <span className="text-lg font-black text-emerald-600">{(statusCounts.approved || 0).toLocaleString()}</span>
+                </div>
+              </div>
             </div>
 
             {/* Filter Portal */}
-            <div className="p-8 mb-10 bg-white rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden">
+            <div className="p-4 sm:p-6 lg:p-8 mb-6 lg:mb-10 bg-white rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden">
                <div className="flex flex-col lg:flex-row gap-6 items-center">
                   <div className="relative group flex-1 w-full">
                     <label htmlFor="product-search-input" className="sr-only">

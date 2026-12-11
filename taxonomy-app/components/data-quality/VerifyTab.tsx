@@ -8,7 +8,6 @@ import {
   Tag, 
   Layers, 
   AlertCircle,
-  Database,
   ArrowRight,
   Filter,
   RefreshCcw,
@@ -283,7 +282,7 @@ export default function VerifyTab() {
   const totalPages = Math.max(1, Math.ceil(stats[activeTab] / PAGE_SIZE))
 
   const renderEvidenceBadges = (p: Product) => (
-    <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-slate-600">
+    <div className="flex flex-wrap items-center gap-2 mt-2 text-sm text-slate-600">
       <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold">
         ราคาขาย: {formatMoney(p.price)}
       </span>
@@ -309,21 +308,15 @@ export default function VerifyTab() {
   return (
     <div className="h-full bg-[#F8FAFC]">
       <div className="flex-1 flex flex-col overflow-hidden">
-        <main className="flex-1 overflow-y-auto p-8">
+        {/* เป็น div ไม่ใช่ main: แท็บนี้อยู่ใน <main> ของหน้าศูนย์ตรวจสอบข้อมูลอยู่แล้ว */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="max-w-6xl mx-auto">
-            <div className="flex justify-between items-end mb-8">
-              <div>
-                <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-                  <Database className="w-8 h-8 text-indigo-600" />
-                  Verification Center
-                </h1>
-                <p className="text-slate-500 font-medium mt-1">ศูนย์ตรวจสอบและยืนยันความถูกต้องของข้อมูล (Human-in-the-loop)</p>
-              </div>
+            <div className="flex justify-end mb-4 lg:mb-8">
               <button 
                 type="button"
                 aria-label="รีเฟรชข้อมูล"
                 onClick={fetchData}
-                className={`p-3 bg-white rounded-2xl border border-slate-200 shadow-sm hover:bg-slate-50 transition-colors ${FOCUS_RING}`}
+                className={`h-11 w-11 flex items-center justify-center bg-white rounded-2xl border border-slate-200 shadow-sm hover:bg-slate-50 transition-colors ${FOCUS_RING}`}
               >
                 <RefreshCcw className={`w-5 h-5 text-slate-600 ${loading ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
               </button>
@@ -333,7 +326,7 @@ export default function VerifyTab() {
             <div 
               role="tablist"
               aria-label="ด่านการตรวจสอบข้อมูล"
-              className="flex gap-3 mb-8 p-1.5 bg-slate-200/60 rounded-[24px] w-fit max-w-full overflow-x-auto"
+              className="flex flex-wrap gap-1.5 sm:gap-3 mb-6 lg:mb-8 p-1.5 bg-slate-200/60 rounded-[24px] w-fit max-w-full"
             >
               <button 
                 id="verify-tab-dedup"
@@ -350,7 +343,7 @@ export default function VerifyTab() {
                     document.getElementById('verify-tab-category')?.focus()
                   }
                 }}
-                className={`px-8 py-3 rounded-[20px] text-sm font-bold transition-all flex items-center gap-2 ${FOCUS_RING} ${
+                className={`px-8 py-3 min-h-[44px] rounded-[20px] text-sm font-bold transition-all flex items-center gap-2 ${FOCUS_RING} ${
                   activeTab === 'dedup' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -377,7 +370,7 @@ export default function VerifyTab() {
                   }
                 }}
                 data-testid="tab-verify-category"
-                className={`px-8 py-3 rounded-[20px] text-sm font-bold transition-all flex items-center gap-2 ${FOCUS_RING} ${
+                className={`px-8 py-3 min-h-[44px] rounded-[20px] text-sm font-bold transition-all flex items-center gap-2 ${FOCUS_RING} ${
                   activeTab === 'category' ? 'bg-white text-amber-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -399,7 +392,7 @@ export default function VerifyTab() {
                     document.getElementById('verify-tab-category')?.focus()
                   }
                 }}
-                className={`px-8 py-3 rounded-[20px] text-sm font-bold transition-all flex items-center gap-2 ${FOCUS_RING} ${
+                className={`px-8 py-3 min-h-[44px] rounded-[20px] text-sm font-bold transition-all flex items-center gap-2 ${FOCUS_RING} ${
                   activeTab === 'approved' ? 'bg-white text-emerald-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -436,19 +429,19 @@ export default function VerifyTab() {
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-4">
-                                <span className="px-3 py-1 bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold uppercase tracking-wider rounded-lg">Potential Duplicate</span>
-                                <span className="text-slate-400 text-xs" aria-hidden="true">•</span>
-                                <span className="text-slate-600 text-xs font-bold">Match Score: {(p.metadata?.similarity_score * 100).toFixed(1)}%</span>
+                                <span className="px-3 py-1 bg-amber-100 text-amber-900 border border-amber-300 text-sm font-bold uppercase tracking-wider rounded-lg">Potential Duplicate</span>
+                                <span className="text-slate-400 text-sm" aria-hidden="true">•</span>
+                                <span className="text-slate-600 text-sm font-bold">Match Score: {(p.metadata?.similarity_score * 100).toFixed(1)}%</span>
                               </div>
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
                                 <div>
-                                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">ของใหม่ที่พบ</p>
+                                  <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">ของใหม่ที่พบ</p>
                                   <p className="text-xl font-black text-slate-900 leading-relaxed thai-text">{p.name_th}</p>
-                                  <p className="text-xs text-slate-500 mt-2 font-medium">Cleaned: {p.metadata?.clean_name}</p>
+                                  <p className="text-sm text-slate-500 mt-2 font-medium">Cleaned: {p.metadata?.clean_name}</p>
                                   {renderEvidenceBadges(p)}
                                 </div>
                                 <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200">
-                                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">คล้ายกับของเดิมชื่อ</p>
+                                  <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">คล้ายกับของเดิมชื่อ</p>
                                   <p className="text-lg font-bold text-slate-700 thai-text">{p.metadata?.duplicate_of}</p>
                                 </div>
                               </div>
@@ -499,7 +492,7 @@ export default function VerifyTab() {
                               data-testid="batch-approve-btn"
                               disabled={selectedIds.length === 0 || batchBusy}
                               onClick={handleBatchConfirm}
-                              className={`px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-sm hover:bg-emerald-700 disabled:opacity-40 flex items-center gap-2 ${FOCUS_RING}`}
+                              className={`px-5 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 text-white text-sm font-bold shadow-sm hover:bg-emerald-700 disabled:opacity-40 flex items-center gap-2 ${FOCUS_RING}`}
                             >
                               <Save className="w-4 h-4" aria-hidden="true" />
                               อนุมัติที่เลือก ({selectedIds.length})
@@ -521,17 +514,17 @@ export default function VerifyTab() {
                                     className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                   />
                                 )}
-                                <span className="px-3 py-1 bg-indigo-100 text-indigo-900 border border-indigo-300 text-xs font-bold uppercase tracking-wider rounded-lg">New Unique Product</span>
-                                <span className="text-slate-400 text-xs" aria-hidden="true">•</span>
-                                <span className="text-slate-600 text-xs font-bold">AI Confidence: {p.confidence_score !== null && p.confidence_score !== undefined ? (p.confidence_score * 100).toFixed(0) : '-'}%</span>
+                                <span className="px-3 py-1 bg-indigo-100 text-indigo-900 border border-indigo-300 text-sm font-bold uppercase tracking-wider rounded-lg">New Unique Product</span>
+                                <span className="text-slate-400 text-sm" aria-hidden="true">•</span>
+                                <span className="text-slate-600 text-sm font-bold">AI Confidence: {p.confidence_score !== null && p.confidence_score !== undefined ? (p.confidence_score * 100).toFixed(0) : '-'}%</span>
                               </div>
                               <p className="text-2xl font-black text-slate-900 mb-2 thai-text">{p.name_th}</p>
-                              <p className="text-xs text-slate-500 font-medium">Cleaned: {p.metadata?.clean_name}</p>
+                              <p className="text-sm text-slate-500 font-medium">Cleaned: {p.metadata?.clean_name}</p>
                               {renderEvidenceBadges(p)}
 
                               {activeTab === 'category' && (
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 mb-5">
-                                  <label className="text-xs font-bold text-slate-600 space-y-1">
+                                  <label className="text-sm font-bold text-slate-600 space-y-1">
                                     <span>ราคาขาย (฿)</span>
                                     <input
                                       type="number"
@@ -544,7 +537,7 @@ export default function VerifyTab() {
                                       className={`w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-900 ${FOCUS_RING}`}
                                     />
                                   </label>
-                                  <label className="text-xs font-bold text-slate-600 space-y-1">
+                                  <label className="text-sm font-bold text-slate-600 space-y-1">
                                     <span>หน่วยนับ</span>
                                     <input
                                       type="text"
@@ -555,7 +548,7 @@ export default function VerifyTab() {
                                       className={`w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-900 ${FOCUS_RING}`}
                                     />
                                   </label>
-                                  <label className="text-xs font-bold text-slate-600 space-y-1">
+                                  <label className="text-sm font-bold text-slate-600 space-y-1">
                                     <span>บาร์โค้ด</span>
                                     <input
                                       type="text"
@@ -579,7 +572,7 @@ export default function VerifyTab() {
                                   data-testid="category-select"
                                   disabled={busyId === p.id}
                                   aria-label={`เลือกหมวดหมู่สำหรับ ${p.name_th}`}
-                                  className={`px-6 py-3 bg-white border border-slate-300 rounded-2xl text-sm font-bold text-slate-800 outline-none disabled:opacity-40 cursor-pointer ${FOCUS_RING}`}
+                                  className={`px-6 py-3 min-h-[44px] bg-white border border-slate-300 rounded-2xl text-sm font-bold text-slate-800 outline-none disabled:opacity-40 cursor-pointer ${FOCUS_RING}`}
                                   defaultValue={p.category_id || ''}
                                   onChange={(e) => {
                                     updateEdit(p.id, 'category_id', e.target.value)
@@ -616,7 +609,7 @@ export default function VerifyTab() {
 
                 {(stats[activeTab] > PAGE_SIZE || page > 0) && (
                   <div className="flex items-center justify-between bg-white rounded-2xl px-6 py-4 border border-slate-200 shadow-sm mt-6">
-                    <span className="text-xs font-bold text-slate-600" data-testid="verify-page-indicator">
+                    <span className="text-sm font-bold text-slate-600" data-testid="verify-page-indicator">
                       หน้า {page + 1} / {totalPages} (ทั้งหมด {stats[activeTab]} รายการ)
                     </span>
                     <div className="flex items-center gap-2">
@@ -628,7 +621,7 @@ export default function VerifyTab() {
                           setPage(p => Math.max(0, p - 1))
                           setSelectedIds([])
                         }}
-                        className={`px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 ${FOCUS_RING}`}
+                        className={`px-4 py-2 min-h-[44px] rounded-xl border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 ${FOCUS_RING}`}
                       >
                         ก่อนหน้า
                       </button>
@@ -640,7 +633,7 @@ export default function VerifyTab() {
                           setPage(p => p + 1)
                           setSelectedIds([])
                         }}
-                        className={`px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 ${FOCUS_RING}`}
+                        className={`px-4 py-2 min-h-[44px] rounded-xl border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 ${FOCUS_RING}`}
                       >
                         ถัดไป
                       </button>
@@ -650,7 +643,7 @@ export default function VerifyTab() {
               </div>
             )}
           </div>
-        </main>
+        </div>
       </div>
     </div>
   )

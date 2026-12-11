@@ -133,7 +133,7 @@ export default function RecheckTab() {
           type="button"
           aria-label="โหลดรายการใหม่"
           onClick={fetchItems}
-          className={`flex items-center gap-2 px-3 py-2 text-sm font-bold text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors ${FOCUS_RING}`}
+          className={`flex items-center gap-2 px-3 py-2 min-h-[44px] text-sm font-bold text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors ${FOCUS_RING}`}
           data-testid="recheck-refresh"
         >
           <RefreshCcw className="w-4 h-4" aria-hidden="true" />
@@ -170,7 +170,7 @@ export default function RecheckTab() {
                   <p className="font-bold text-slate-900 break-words min-w-0 thai-text">
                     {item.product.name_th}
                   </p>
-                  <span className="shrink-0 px-2 py-1 text-xs font-bold rounded-md bg-slate-100 text-slate-700">
+                  <span className="shrink-0 px-2 py-1 text-sm font-bold rounded-md bg-slate-100 text-slate-700">
                     มั่นใจ {(item.confidence_score * 100).toFixed(0)}%
                   </span>
                 </div>
@@ -194,7 +194,7 @@ export default function RecheckTab() {
                     disabled={busyId === item.id}
                     onClick={() => decide(item.id, 'keep')}
                     aria-label={`คงหมวดเดิมสำหรับ ${item.product.name_th}`}
-                    className={`px-3 py-2 text-sm font-bold rounded-lg bg-slate-700 text-white hover:bg-slate-800 disabled:opacity-50 transition-colors ${FOCUS_RING}`}
+                    className={`px-3 py-2 min-h-[44px] text-sm font-bold rounded-lg bg-slate-700 text-white hover:bg-slate-800 disabled:opacity-50 transition-colors ${FOCUS_RING}`}
                     data-testid={`recheck-keep-${item.id}`}
                   >
                     คงหมวดเดิม
@@ -204,7 +204,7 @@ export default function RecheckTab() {
                     disabled={busyId === item.id || !item.suggested_category_id}
                     onClick={() => decide(item.id, 'accept')}
                     aria-label={`ใช้หมวดหมู่ของ AI สำหรับ ${item.product.name_th}`}
-                    className={`px-3 py-2 text-sm font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors ${FOCUS_RING}`}
+                    className={`px-3 py-2 min-h-[44px] text-sm font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors ${FOCUS_RING}`}
                     data-testid={`recheck-accept-${item.id}`}
                   >
                     ใช้ของ AI
@@ -216,7 +216,7 @@ export default function RecheckTab() {
                     onChange={(event) => {
                       if (event.target.value) decide(item.id, 'override', event.target.value)
                     }}
-                    className={`px-3 py-2 text-sm font-bold rounded-lg border border-slate-300 bg-white max-w-full text-slate-800 cursor-pointer ${FOCUS_RING}`}
+                    className={`px-3 py-2 min-h-[44px] text-sm font-bold rounded-lg border border-slate-300 bg-white max-w-full text-slate-800 cursor-pointer ${FOCUS_RING}`}
                     data-testid={`recheck-override-${item.id}`}
                   >
                     <option value="">เลือกหมวดอื่น...</option>
