@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { viewOpeners } from './support/tabs'
 
 /**
  * ตรวจ WCAG 2.2 AA ในเบราว์เซอร์จริง — ส่วนที่ __tests__/accessibility/conventions.test.ts ตรวจจากซอร์สไม่ได้
@@ -18,13 +19,10 @@ const MAX_TAB_STOPS = 40
 async function views(page: Page, route: string): Promise<Array<() => Promise<void>>> {
   await page.goto(route)
   await page.waitForLoadState('networkidle')
-  const tabs = page.locator('[role="tab"]')
-  const count = await tabs.count()
-  if (count === 0) return [async () => {}]
-  return Array.from({ length: count }, (_, index) => async () => {
-    await tabs.nth(index).click()
-    await page.waitForLoadState('networkidle')
-  })
+  // จอแคบของศูนย์ตรวจข้อมูลใช้ช่องเลือกแทนแถวแท็บ viewOpeners เลือกตัวที่มองเห็นอยู่ให้
+  const openers = await viewOpeners(page)
+  if (openers.length === 0) return [async () => {}]
+  return openers.map((view) => view.open)
 }
 
 async function eachView(page: Page, route: string, check: (label: string) => Promise<void>) {

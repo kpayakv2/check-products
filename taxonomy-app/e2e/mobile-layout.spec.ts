@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { findTouchProblems } from './support/touch-audit'
+import { viewOpeners } from './support/tabs'
 
 /**
  * โครงหน้าบนมือถือ (375px) — อ่านอย่างเดียว ไม่แตะฐานข้อมูล
@@ -69,15 +70,11 @@ test.describe('หัวข้อหลักมีอันเดียวต�
       await page.waitForLoadState('networkidle')
       await page.locator('main').first().waitFor({ timeout: 30000 })
 
-      const tabs = page.locator('[role="tab"]')
-      const count = Math.max(1, await tabs.count())
-      for (let index = 0; index < count; index++) {
-        if ((await tabs.count()) > 0) {
-          await tabs.nth(index).click()
-          await page.waitForLoadState('networkidle')
-        }
+      const views = await viewOpeners(page)
+      for (const view of views.length ? views : [{ label: '', open: async () => {} }]) {
+        await view.open()
         const headings = await page.locator('h1').allInnerTexts()
-        expect(headings, `${route} แท็บที่ ${index + 1}`).toEqual([title])
+        expect(headings, `${route} ${view.label}`).toEqual([title])
       }
     })
   }
@@ -120,11 +117,11 @@ test.describe('ศูนย์ตรวจสอบข้อมูลใช้�
     await page.goto('/data-quality')
     await page.waitForLoadState('networkidle')
 
-    const top = page.locator('[role="tablist"][aria-label="เมนูศูนย์ตรวจสอบคุณภาพข้อมูล"] [role="tab"]')
+    const top = await viewOpeners(page)
+    expect(top.length, 'ต้องเปิดได้ครบ 5 ส่วนงาน').toBe(5)
     const problems: string[] = []
-    for (let i = 0; i < (await top.count()); i++) {
-      await top.nth(i).click()
-      await page.waitForLoadState('networkidle')
+    for (const view of top) {
+      await view.open()
       const sub = page.locator('[role="tablist"][aria-label="ด่านการตรวจสอบข้อมูล"] [role="tab"]')
       const subCount = await sub.count()
       for (let j = 0; j < Math.max(1, subCount); j++) {
@@ -134,11 +131,49 @@ test.describe('ศูนย์ตรวจสอบข้อมูลใช้�
         }
         // รอให้ภาพเคลื่อนไหวตอนเปิดแท็บจบ ไม่งั้นจะวัดเจอ opacity กลางทาง
         await page.waitForTimeout(800)
-        const label = `${(await top.nth(i).innerText()).trim()}${subCount ? ' / ' + (await sub.nth(j).innerText()).trim() : ''}`
+        const label = `${view.label}${subCount ? ' / ' + (await sub.nth(j).innerText()).trim() : ''}`
         const found = await findTouchProblems(page)
         problems.push(...found.map((f) => `${label}: ${f}`))
       }
     }
     expect(problems).toEqual([])
+  })
+})
+
+/**
+ * แถบหัว + แท็บของศูนย์ตรวจสอบข้อมูลเคยกินจอ 271 จาก 812px บนมือถือ (หัว 89px + แท็บ 5 อันขึ้น 3 แถว)
+ * เหลือที่ให้ทำงานแค่ 2 ใน 3 ของจอ มติเจ้าของ 11 ธ.ค. 2569: จอ < 640px ใช้ช่องเลือกแถวเดียวแทนแท็บ
+ */
+test.describe('ศูนย์ตรวจสอบข้อมูลเหลือที่ให้ทำงานบนมือถือ', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
+
+  test('ส่วนหัวไม่เกิน 140px และช่องเลือกเปิดได้ทุกส่วนงาน', async ({ page }) => {
+    await page.goto('/data-quality')
+    await page.waitForLoadState('networkidle')
+
+    const select = page.getByRole('combobox', { name: 'เลือกส่วนงาน' })
+    await expect(select).toBeVisible()
+    await expect(page.getByRole('tablist', { name: 'เมนูศูนย์ตรวจสอบคุณภาพข้อมูล' })).toBeHidden()
+
+    const panelTop = await page.locator('main[role="tabpanel"]').evaluate((el) => el.getBoundingClientRect().top)
+    expect(panelTop, 'เนื้อหาต้องเริ่มภายใน 140px จากขอบบน').toBeLessThanOrEqual(140)
+
+    // dev server คอมไพล์หน้าตอนเปิดครั้งแรก การเลือกครั้งแรกอาจตกก่อน React พร้อม
+    await expect(async () => {
+      await select.selectOption({ label: 'ตรวจหมวดหมู่' })
+      await expect(page.getByTestId('tab-verify-category')).toBeVisible({ timeout: 3000 })
+    }).toPass({ timeout: 60000 })
+    await expect(page.locator('main[role="tabpanel"]')).toHaveAttribute('id', 'tabpanel-verify')
+
+    await select.selectOption({ label: 'ส่งออก POS' })
+    await expect(page.locator('main[role="tabpanel"]')).toHaveAttribute('id', 'tabpanel-posexport')
+  })
+
+  test('จอ ≥640px ยังเป็นแถวแท็บ', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await page.goto('/data-quality')
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByRole('tablist', { name: 'เมนูศูนย์ตรวจสอบคุณภาพข้อมูล' })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'เลือกส่วนงาน' })).toBeHidden()
   })
 })
