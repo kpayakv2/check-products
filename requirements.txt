@@ -29,6 +29,9 @@ openpyxl>=3.0.0
 tqdm>=4.62.0
 python-multipart>=0.0.5
 python-dotenv>=1.0.0
+# scripts/ กับ tests/utils/api_helpers.py เรียก FastAPI ผ่าน requests — เคยติดมากับ
+# huggingface_hub แต่รุ่น 2.x ย้ายไปใช้ httpx แล้ว CI จึงพังตอนโหลด tests.fixtures
+requests>=2.28.0
 
 # 🗄️ Database (optional for feedback)
 supabase>=2.0.0

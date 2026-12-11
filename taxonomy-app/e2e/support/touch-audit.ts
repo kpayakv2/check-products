@@ -3,9 +3,10 @@ import type { Page } from '@playwright/test'
 /**
  * วัดว่าส่วน <main> ของหน้าตอนนี้ใช้ด้วยนิ้วได้ไหม คืนรายการปัญหา (ว่าง = ผ่าน)
  * - ปุ่ม/ลิงก์/ช่องกรอก/slider/แท็บทุกอันอย่างน้อย 44×44px
+ *   (checkbox/radio ที่อยู่ใน <label> วัดที่ label เพราะแตะตรงไหนของ label ก็ติ๊กได้)
  * - ไม่มีปุ่มที่โปร่งใสจนมองไม่เห็น (ซ่อนไว้จนกว่าจะเอาเมาส์ชี้ ซึ่งจอสัมผัสไม่มี)
  * - ตัวอักษรไทยไม่เล็กกว่า 14px — 12px วรรณยุกต์กับสระบนล่างอ่านยาก
- * - ข้อความไม่ถูกกรอบที่ overflow ซ่อนอยู่ตัดทิ้ง
+ * - ข้อความไม่ล้นกรอบของตัวเอง และไม่ถูกกรอบที่ overflow ซ่อนอยู่ตัดทิ้ง
  */
 export function findTouchProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -21,7 +22,8 @@ export function findTouchProblems(page: Page): Promise<string[]> {
     const out: string[] = []
     for (const el of main.querySelectorAll('button, a[href], select, input, textarea, [role="tab"]')) {
       if (!shown(el)) continue
-      const r = el.getBoundingClientRect()
+      const isToggle = el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')
+      const r = ((isToggle && el.closest('label')) || el).getBoundingClientRect()
       if (r.width < 44 || r.height < 44) out.push(`ปุ่มเล็ก ${Math.round(r.width)}×${Math.round(r.height)} "${name(el)}"`)
       for (let e: Element | null = el; e; e = e.parentElement) {
         if (parseFloat(getComputedStyle(e).opacity) === 0) { out.push(`ปุ่มมองไม่เห็น "${name(el)}"`); break }
@@ -33,6 +35,11 @@ export function findTouchProblems(page: Page): Promise<string[]> {
       if (!text) continue
       if (/[฀-๿]/.test(text) && parseFloat(getComputedStyle(el).fontSize) < 14) {
         out.push(`ตัวอักษรไทย ${getComputedStyle(el).fontSize} "${text.slice(0, 30)}"`)
+      }
+      // คำยาวไม่มีช่องว่าง (รหัสรุ่น, SKU) ดันข้อความออกนอกกรอบของตัวเองได้ ทั้งที่กรอบยังอยู่ในจอ
+      const box = el as HTMLElement
+      if (box.scrollWidth > box.clientWidth + 1 && getComputedStyle(el).overflowX === 'visible') {
+        out.push(`ข้อความล้นกรอบ "${text.slice(0, 30)}"`)
       }
       const r = el.getBoundingClientRect()
       for (let p = el.parentElement; p && p !== main; p = p.parentElement) {
