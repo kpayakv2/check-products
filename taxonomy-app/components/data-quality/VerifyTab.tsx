@@ -436,13 +436,13 @@ export default function VerifyTab() {
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
                                 <div>
                                   <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">ของใหม่ที่พบ</p>
-                                  <p className="text-xl font-black text-slate-900 leading-relaxed thai-text">{p.name_th}</p>
-                                  <p className="text-sm text-slate-500 mt-2 font-medium">Cleaned: {p.metadata?.clean_name}</p>
+                                  <p className="text-xl font-black text-slate-900 leading-relaxed thai-text break-words">{p.name_th}</p>
+                                  <p className="text-sm text-slate-500 mt-2 font-medium break-words">Cleaned: {p.metadata?.clean_name}</p>
                                   {renderEvidenceBadges(p)}
                                 </div>
                                 <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200">
                                   <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">คล้ายกับของเดิมชื่อ</p>
-                                  <p className="text-lg font-bold text-slate-700 thai-text">{p.metadata?.duplicate_of}</p>
+                                  <p className="text-lg font-bold text-slate-700 thai-text break-words">{p.metadata?.duplicate_of}</p>
                                 </div>
                               </div>
                             </div>
@@ -477,13 +477,13 @@ export default function VerifyTab() {
                       <>
                         {activeTab === 'category' && (
                           <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl px-6 py-4 border border-slate-200 shadow-sm">
-                            <label className="flex items-center gap-3 text-sm font-bold text-slate-700 cursor-pointer">
+                            <label className="flex items-center gap-3 min-h-[44px] text-sm font-bold text-slate-700 cursor-pointer">
                               <input
                                 type="checkbox"
                                 data-testid="select-all-verify"
                                 checked={products.length > 0 && selectedIds.length === products.length}
                                 onChange={handleToggleSelectAll}
-                                className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                className="w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                               />
                               <span>เลือกทั้งหมดหน้านี้ ({selectedIds.length}/{products.length})</span>
                             </label>
@@ -505,21 +505,24 @@ export default function VerifyTab() {
                             <div className="flex-1">
                               <div className="flex items-center gap-3 mb-4">
                                 {activeTab === 'category' && (
-                                  <input
-                                    type="checkbox"
-                                    data-testid={`select-product-${p.id}`}
-                                    aria-label={`เลือก ${p.name_th}`}
-                                    checked={selectedIds.includes(p.id)}
-                                    onChange={() => handleToggleSelect(p.id)}
-                                    className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                                  />
+                                  // label ห่อไว้ให้พื้นที่แตะ 44px ทั้งที่ช่องติ๊กเองเห็นแค่ 20px
+                                  <label className="-m-3 p-3 flex shrink-0 cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      data-testid={`select-product-${p.id}`}
+                                      aria-label={`เลือก ${p.name_th}`}
+                                      checked={selectedIds.includes(p.id)}
+                                      onChange={() => handleToggleSelect(p.id)}
+                                      className="w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                    />
+                                  </label>
                                 )}
                                 <span className="px-3 py-1 bg-indigo-100 text-indigo-900 border border-indigo-300 text-sm font-bold uppercase tracking-wider rounded-lg">New Unique Product</span>
                                 <span className="text-slate-400 text-sm" aria-hidden="true">•</span>
                                 <span className="text-slate-600 text-sm font-bold">AI Confidence: {p.confidence_score !== null && p.confidence_score !== undefined ? (p.confidence_score * 100).toFixed(0) : '-'}%</span>
                               </div>
-                              <p className="text-2xl font-black text-slate-900 mb-2 thai-text">{p.name_th}</p>
-                              <p className="text-sm text-slate-500 font-medium">Cleaned: {p.metadata?.clean_name}</p>
+                              <p className="text-2xl font-black text-slate-900 mb-2 thai-text break-words">{p.name_th}</p>
+                              <p className="text-sm text-slate-500 font-medium break-words">Cleaned: {p.metadata?.clean_name}</p>
                               {renderEvidenceBadges(p)}
 
                               {activeTab === 'category' && (
@@ -534,7 +537,7 @@ export default function VerifyTab() {
                                       value={edits[p.id]?.price ?? (p.price !== null && p.price !== undefined ? String(p.price) : '')}
                                       onChange={(e) => updateEdit(p.id, 'price', e.target.value)}
                                       placeholder="0.00"
-                                      className={`w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-900 ${FOCUS_RING}`}
+                                      className={`w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-200 text-sm font-medium text-slate-900 ${FOCUS_RING}`}
                                     />
                                   </label>
                                   <label className="text-sm font-bold text-slate-600 space-y-1">
@@ -545,7 +548,7 @@ export default function VerifyTab() {
                                       value={edits[p.id]?.unit_name ?? (p.unit_name || '')}
                                       onChange={(e) => updateEdit(p.id, 'unit_name', e.target.value)}
                                       placeholder="ชิ้น / ขวด / กล่อง"
-                                      className={`w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-900 ${FOCUS_RING}`}
+                                      className={`w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-200 text-sm font-medium text-slate-900 ${FOCUS_RING}`}
                                     />
                                   </label>
                                   <label className="text-sm font-bold text-slate-600 space-y-1">
@@ -556,7 +559,7 @@ export default function VerifyTab() {
                                       value={edits[p.id]?.barcode ?? (p.barcode || '')}
                                       onChange={(e) => updateEdit(p.id, 'barcode', e.target.value)}
                                       placeholder="EAN-13 / รหัสแท่ง"
-                                      className={`w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono text-slate-900 ${FOCUS_RING}`}
+                                      className={`w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-200 text-sm font-mono text-slate-900 ${FOCUS_RING}`}
                                     />
                                   </label>
                                 </div>
