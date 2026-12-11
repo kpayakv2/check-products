@@ -12,6 +12,7 @@ Security Tests — check-products API
 
 import pytest
 import re
+import ntpath
 import os
 import json
 from unittest.mock import patch, MagicMock
@@ -284,8 +285,9 @@ class TestFileUploadSecurity:
             ลบ path components ออก — เก็บแค่ basename
             แทนที่ช่องว่างด้วย underscore
             """
-            # นำเฉพาะชื่อไฟล์ (basename)
-            safe = os.path.basename(filename)
+            # นำเฉพาะชื่อไฟล์ (basename) — ntpath ตัดทั้ง / และ \ บนทุก OS
+            # (os.path บน Linux ตัดแค่ / ชื่อไฟล์จากเครื่อง Windows จึงหลุด path มาด้วย)
+            safe = ntpath.basename(filename)
             # ลบ character ที่อันตราย
             safe = re.sub(r"[^\w\.\-]", "_", safe)
             return safe
