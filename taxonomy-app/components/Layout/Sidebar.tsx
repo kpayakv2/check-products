@@ -120,7 +120,7 @@ export default function Sidebar({ className = '' }: SidebarProps) {
         onClick={() => setIsOpen(true)}
         aria-label="เปิดเมนูนำทาง"
         aria-expanded={isOpen}
-        className={`lg:hidden fixed top-4 left-4 z-50 h-11 w-11 flex items-center justify-center rounded-2xl bg-white shadow-lg border border-slate-200 ${FOCUS_RING}`}
+        className={`lg:hidden fixed top-2.5 sm:top-4 left-4 z-50 h-11 w-11 flex items-center justify-center rounded-2xl bg-white shadow-lg border border-slate-200 ${FOCUS_RING}`}
       >
         <MenuIcon className="h-6 w-6 text-slate-600" />
       </button>

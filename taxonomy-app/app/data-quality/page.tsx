@@ -59,11 +59,28 @@ export default function DataQualityCenter() {
         {/* Navigation Tabs Header */}
         <div className="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3 z-10 relative shadow-sm">
           <div className="max-w-7xl mx-auto flex flex-col gap-6">
-            {/* จอแคบให้แท็บขึ้นบรรทัดใหม่ เห็นครบทุกแท็บ ไม่ซ่อนไว้หลังการปัด */}
-            <div 
+            {/* จอ < 640px: แท็บ 5 อันขึ้น 3 แถวกินจอ ~170px จึงใช้ช่องเลือกแถวเดียวแทน
+                (มติเจ้าของ 11 ธ.ค. 2569) · text-base กัน iOS ซูมเข้าเมื่อแตะช่องที่ตัวอักษร < 16px */}
+            <label htmlFor="data-quality-tab-select" className="sr-only">
+              เลือกส่วนงาน
+            </label>
+            <select
+              id="data-quality-tab-select"
+              data-tab-select
+              value={activeTab}
+              onChange={(e) => setActiveTab(e.target.value as TabType)}
+              className={`sm:hidden w-full min-h-[44px] px-4 rounded-2xl bg-slate-100/90 border border-slate-200 text-base font-bold text-indigo-700 thai-text ${FOCUS_RING}`}
+            >
+              {TABS.map((tab) => (
+                <option key={tab.id} value={tab.id}>
+                  {tab.label}
+                </option>
+              ))}
+            </select>
+            <div
               role="tablist"
               aria-label="เมนูศูนย์ตรวจสอบคุณภาพข้อมูล"
-              className="flex flex-wrap gap-1.5 sm:gap-3 p-1.5 bg-slate-100/90 rounded-[20px] w-fit max-w-full"
+              className="hidden sm:flex flex-wrap gap-1.5 sm:gap-3 p-1.5 bg-slate-100/90 rounded-[20px] w-fit max-w-full"
             >
               {TABS.map((tab, idx) => {
                 const Icon = tab.icon
@@ -106,7 +123,7 @@ export default function DataQualityCenter() {
           {activeTab === 'dedup' && <DeduplicationTab onComplete={() => setActiveTab('verify')} />}
           {activeTab === 'verify' && <VerifyTab />}
           {activeTab === 'recheck' && (
-            <div className="h-full overflow-y-auto px-8 py-6">
+            <div className="h-full overflow-y-auto px-4 py-4 sm:px-8 sm:py-6">
               <div className="max-w-5xl mx-auto">
                 <RecheckTab />
               </div>
@@ -114,7 +131,7 @@ export default function DataQualityCenter() {
           )}
           {activeTab === 'autolearn' && <AutoLearnTab />}
           {activeTab === 'posexport' && (
-            <div className="h-full overflow-y-auto px-8 py-6">
+            <div className="h-full overflow-y-auto px-4 py-4 sm:px-8 sm:py-6">
               <div className="max-w-5xl mx-auto">
                 <PosExportTab />
               </div>

@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { config as loadEnv } from 'dotenv'
 import path from 'path'
 import { findTouchProblems } from './support/touch-audit'
+import { openDataQualityTab } from './support/tabs'
 
 /**
  * ด่าน 1 (ตรวจของซ้ำ) และด่าน 2 (ตรวจหมวดหมู่) ต้องใช้ด้วยนิ้วได้ที่ 375px
@@ -63,7 +64,7 @@ test.describe('ด่านตรวจใช้ด้วยนิ้วได�
     await page.waitForLoadState('networkidle')
     // คลิกแรกอาจตกก่อน React พร้อมแล้วหายเงียบ (dev server คอมไพล์หน้าตอนเปิดครั้งแรก)
     await expect(async () => {
-      await page.getByRole('tab', { name: 'ตรวจหมวดหมู่' }).click()
+      await openDataQualityTab(page, 'ตรวจหมวดหมู่')
       await expect(page.getByTestId('tab-verify-category')).toBeVisible({ timeout: 3000 })
     }).toPass({ timeout: 60000 })
 
