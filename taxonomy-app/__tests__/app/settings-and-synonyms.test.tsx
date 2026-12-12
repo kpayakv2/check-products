@@ -79,6 +79,119 @@ describe('หน้าตั้งค่า', () => {
   })
 })
 
+/**
+ * ปุ่มที่เคยกดแล้วไม่เกิดอะไร: แก้ไข/ลบกฎ, Add Identifier/Keywords, JSON Setup และนำเข้าไฟล์
+ * (สองอย่างหลังขึ้นว่าสำเร็จแต่แค่เปลี่ยนที่เห็นบนจอ รีเฟรชแล้วหาย)
+ */
+describe('หน้าตั้งค่า — ไม่มีปุ่มหลอก', () => {
+  const keywordRule = {
+    id: 'kw-1',
+    name: 'กฎขัน',
+    description: 'ตรวจจับภาชนะใส่น้ำ',
+    keywords: ['ขัน'],
+    category_id: 'l1-1',
+    match_type: 'contains',
+    priority: 1,
+    confidence_score: 0.8,
+    is_active: true
+  }
+  const regexRule = {
+    id: 'rx-1',
+    name: 'ขนาดลิตร',
+    description: '',
+    pattern: '\\d+\\s*ลิตร',
+    flags: 'i',
+    category_id: null,
+    priority: 1,
+    is_active: true
+  }
+
+  const openTab = async (name: RegExp) => {
+    fireEvent.click(await screen.findByRole('tab', { name }))
+  }
+
+  beforeEach(() => {
+    const db = jest.requireMock('@/utils/supabase').DatabaseService
+    db.getKeywordRules.mockResolvedValue([keywordRule])
+    db.getRegexRules.mockResolvedValue([regexRule])
+    jest.spyOn(window, 'confirm').mockReturnValue(true)
+  })
+
+  afterEach(() => {
+    const db = jest.requireMock('@/utils/supabase').DatabaseService
+    db.getKeywordRules.mockResolvedValue([])
+    db.getRegexRules.mockResolvedValue([])
+    ;(window.confirm as jest.Mock).mockRestore()
+  })
+
+  it('ลบกฎ Keyword ผ่าน API route แล้วเอาการ์ดออกหลังลบสำเร็จ', async () => {
+    render(<SettingsPage />)
+    await openTab(/keyword/i)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'ลบกฎ Keyword กฎขัน' }))
+
+    await waitFor(() => expect(screen.queryByText('กฎขัน')).not.toBeInTheDocument())
+    const calls = requestsTo('/api/keyword-rules/kw-1')
+    expect(calls).toHaveLength(1)
+    expect(calls[0][1]).toMatchObject({ method: 'DELETE' })
+  })
+
+  it('ลบไม่สำเร็จแล้วกฎยังอยู่บนจอ พร้อมบอกเหตุผล', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      String(url).includes('/api/keyword-rules/')
+        ? { ok: false, status: 404, json: async () => ({ success: false, error: 'ไม่พบกฎที่ต้องการลบ' }) }
+        : { ok: true, status: 200, json: async () => ({ success: true, data: {} }) }
+    )
+    render(<SettingsPage />)
+    await openTab(/keyword/i)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'ลบกฎ Keyword กฎขัน' }))
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('ไม่พบกฎที่ต้องการลบ'))
+    expect(screen.getByText('กฎขัน')).toBeInTheDocument()
+  })
+
+  it('กดยกเลิกในกล่องยืนยันแล้วไม่ลบ', async () => {
+    ;(window.confirm as jest.Mock).mockReturnValue(false)
+    render(<SettingsPage />)
+    await openTab(/keyword/i)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'ลบกฎ Keyword กฎขัน' }))
+
+    expect(requestsTo('/api/keyword-rules/')).toHaveLength(0)
+    expect(screen.getByText('กฎขัน')).toBeInTheDocument()
+  })
+
+  it('ไม่มีปุ่มแก้ไขหรือเพิ่มกฎ Keyword ที่ยังไม่มีของจริงรองรับ', async () => {
+    render(<SettingsPage />)
+    await openTab(/keyword/i)
+    await screen.findByText('กฎขัน')
+
+    expect(screen.queryByRole('button', { name: /แก้ไขกฎ Keyword/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add Keywords/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /JSON Setup/i })).not.toBeInTheDocument()
+  })
+
+  it('กฎ Regex ดูได้อย่างเดียว และบอกว่ายังไม่ได้ใช้ตอนจัดหมวด', async () => {
+    render(<SettingsPage />)
+    await screen.findByText('ขนาดลิตร')
+
+    expect(screen.getByText(/ยังไม่ได้ใช้ตอนจัดหมวดสินค้า/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /กฎ Regex/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add Identifier/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /JSON Setup/i })).not.toBeInTheDocument()
+  })
+
+  it('แท็บส่งออกมีแค่ส่งออก ไม่มีนำเข้าที่เขียนทับแค่บนจอ', async () => {
+    render(<SettingsPage />)
+    await openTab(/export/i)
+
+    expect(screen.getByRole('button', { name: /Generate Ruleset Snapshot/i })).toBeInTheDocument()
+    expect(screen.queryByLabelText(/นำเข้า/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Upload Rule Archive/i)).not.toBeInTheDocument()
+  })
+})
+
 describe('แผงคำพ้อง', () => {
   it('สร้าง synonym พร้อมคำพ้องผ่าน API route เดียว', async () => {
     render(<SynonymsPanel />)
