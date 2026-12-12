@@ -1,5 +1,5 @@
 # 📊 Current Project Status (Compact Context)
-*Last Updated: 2026-12-10*
+*Last Updated: 2026-12-12*
 
 ## 🎯 Current Focus
 - **งานจริงของระบบ:** รับไฟล์รายการสินค้าใหม่ → เทียบกับสินค้าในสตอก 3,103 รายการ → **เอาเฉพาะตัวที่ยังไม่เคยมี**
@@ -17,6 +17,13 @@
 > ⚠️ ตัวเลข "72%" ที่เคยอ้างในเอกสารเก่า**ไม่เคยถูกวัดจริง** มาจาก `tests/benchmark_similarity.py` ที่ print ค่า hardcode (ลบไฟล์นั้นแล้ว) ตัวเลขข้างบนมาจาก `tests/integration/test_classification_accuracy.py` ที่วัดของจริง
 
 ---
+
+## ✅ Session 12 ธ.ค. 2569 (รอบเก้า) — ลบหมวดที่ยังมีสินค้าตอบ 409 พร้อมจำนวน (branch `claude/taxonomy-delete-409-87ebad`)
+
+- **ก่อนแก้:** ลบหมวดที่ยังมีสินค้า (ในหมวดนั้นหรือหมวดย่อยที่ cascade ไปถึง) ได้ 500 "Database constraint violation" ซึ่งคนในออฟฟิศทำอะไรต่อไม่ได้ · FK แบบ NO ACTION บน `taxonomy_nodes` มีสามตัว: `products.category_id`, `regex_rules.category_id`, `review_history.{old,new}_category_id` (ตรวจจาก `pg_constraint` วันนี้)
+- **แก้:** `DELETE /api/taxonomy/[id]` จับ 23503 แล้วนับแถวที่ขวางทั้งต้นไม้ย่อย (`countCategoryBlockers` / `categorySubtreeIds` ใน `utils/admin-db.ts`) ตอบ 409 "หมวดนี้ยังมีสินค้า N รายการ (รวมหมวดย่อย) ย้ายสินค้าออกก่อนจึงจะลบได้" (+ ข้อความของ regex_rules / review_history) — นับหลังถูกปฏิเสธ ไม่เช็กก่อน จึงไม่แข่งกับคนที่ย้ายสินค้าเข้ามา · `withErrorHandling` แปลง 23503 ทั่วไปเป็น 409 (ยังถูกอ้างถึง) / 400 (ชี้ไปหาสิ่งที่ไม่มี) แทน 500 · หน้า `/taxonomy` แสดง `error` เป็น toast อยู่แล้ว ไม่ต้องแก้หน้า
+- **เทสต์:** `__tests__/api/taxonomy/delete-conflict.test.ts` (6) + `__tests__/utils/error-handler.test.ts` (3) — ล้ม 7/9 ก่อนแก้ (ได้ 500) · jest 413/413 (เหลือ 3 integration suite ที่รู้อยู่แล้ว) · tsc ผ่าน · e2e `taxonomy-tree.spec.ts` 2/2 บนเซิร์ฟเวอร์ของ worktree (spec ใหม่ seed หมวดแม่+หมวดย่อย+สินค้า `E2E_TMP_` ลบแล้วได้ toast) — spec เดียวกันยิงใส่เซิร์ฟเวอร์ที่ยังไม่มีการแก้ได้ 500 ตามคาด · ไม่มีแถว `E2E%` ค้าง
+- **กับดัก worktree:** path ที่มีโฟลเดอร์ `.claude` ทำให้ jest หาเทสต์ไม่เจอเลย (`replacePathSepForGlob` เก็บ `\` หน้า `.` ไว้เป็น escape) — รันด้วย `--testMatch "**/__tests__/**/*.{js,jsx,ts,tsx}"` และ `--testPathIgnorePatterns "[\\/]e2e[\\/]" ...` แทน
 
 ## ✅ Session 12 ธ.ค. 2569 (รอบแปด) — ข้อความบนจอเป็นภาษาไทย (branch `ui/in-app-confirm`)
 

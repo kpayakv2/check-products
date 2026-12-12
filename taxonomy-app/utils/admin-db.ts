@@ -116,6 +116,64 @@ export async function readRowById<T = Row>(table: string, id: string): Promise<T
   return (data as T) ?? null
 }
 
+/** id ของหมวดนั้นและหมวดลูกหลานทุกชั้น — ชุดที่ `parent_id ON DELETE CASCADE` จะลบไปด้วยกัน */
+export async function categorySubtreeIds(rootId: string): Promise<string[]> {
+  const { data, error } = await fromTable('taxonomy_nodes').select('id, parent_id')
+  if (error) throw error
+
+  const childrenOf = new Map<string, string[]>()
+  for (const node of (data as { id: string; parent_id: string | null }[]) ?? []) {
+    if (!node.parent_id) continue
+    childrenOf.set(node.parent_id, [...(childrenOf.get(node.parent_id) ?? []), node.id])
+  }
+
+  const ids = new Set<string>([rootId])
+  const queue = [rootId]
+  while (queue.length > 0) {
+    for (const child of childrenOf.get(queue.shift()!) ?? []) {
+      if (!ids.has(child)) {
+        ids.add(child)
+        queue.push(child)
+      }
+    }
+  }
+  return [...ids]
+}
+
+export interface CategoryBlockers {
+  products: number
+  regex_rules: number
+  review_history: number
+}
+
+/**
+ * นับแถวที่ FK แบบ NO ACTION ชี้มาที่หมวดใดในต้นไม้ย่อย — ตัวที่ทำให้ลบหมวดไม่ได้
+ * (หมวดย่อย / keyword_rules / product_category_suggestions เป็น CASCADE ส่วน synonym_lemmas เป็น SET NULL)
+ */
+export async function countCategoryBlockers(rootId: string): Promise<CategoryBlockers> {
+  const ids = await categorySubtreeIds(rootId)
+  const idList = ids.join(',')
+
+  const count = async (query: PromiseLike<{ count: number | null; error: unknown }>) => {
+    const { count: n, error } = await query
+    if (error) throw error
+    return n ?? 0
+  }
+
+  const [products, regexRules, reviewHistory] = await Promise.all([
+    count(fromTable('products').select('id', { count: 'exact', head: true }).in('category_id', ids)),
+    count(fromTable('regex_rules').select('id', { count: 'exact', head: true }).in('category_id', ids)),
+    // id เป็น UUID ที่มาจากฐานข้อมูลเอง จึงต่อเป็นสตริงตัวกรอง or ได้ปลอดภัย
+    count(
+      fromTable('review_history')
+        .select('id', { count: 'exact', head: true })
+        .or(`old_category_id.in.(${idList}),new_category_id.in.(${idList})`)
+    )
+  ])
+
+  return { products, regex_rules: regexRules, review_history: reviewHistory }
+}
+
 /** ลำดับถัดไปในกลุ่มเดียวกัน (ใต้หมวดแม่เดียวกัน หรือระดับบนสุด) */
 export async function nextSortOrder(parentId?: string): Promise<number> {
   let query = supabaseAdmin
