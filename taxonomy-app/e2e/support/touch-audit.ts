@@ -24,8 +24,12 @@ export function findTouchProblems(page: Page, root = 'main'): Promise<string[]> 
     for (const el of main.querySelectorAll('button, a[href], select, input, textarea, [role="tab"]')) {
       if (!shown(el)) continue
       const isToggle = el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')
-      const r = ((isToggle && el.closest('label')) || el).getBoundingClientRect()
-      if (r.width < 44 || r.height < 44) out.push(`ปุ่มเล็ก ${Math.round(r.width)}×${Math.round(r.height)} "${name(el)}"`)
+      // ช่องที่ซ่อนแบบ sr-only (1×1px) ให้ <label for> ที่แต่งเป็นปุ่มรับการแตะแทน เช่นปุ่มเลือกไฟล์ JSON ใน /settings
+      const own = el.getBoundingClientRect()
+      const srOnlyLabel = el instanceof HTMLInputElement && own.width <= 1 && own.height <= 1 ? el.labels?.[0] : null
+      const r = ((isToggle && el.closest('label')) || srOnlyLabel || el).getBoundingClientRect()
+      // ยอมเศษพิกเซล: ปุ่ม h-11 ระหว่างแอนิเมชัน/การจัดวางทศนิยมวัดได้ 43.99px
+      if (r.width < 43.5 || r.height < 43.5) out.push(`ปุ่มเล็ก ${Math.round(r.width)}×${Math.round(r.height)} "${name(el)}"`)
       // ปุ่มในกล่องที่ปัดแนวนอนได้จริงอยู่นอกจอได้โดยตั้งใจ ปัดไปก็เจอ
       // ต้องดู scrollWidth ด้วย: กล่อง overflow-y-auto ทำให้ overflowX คำนวณเป็น auto แม้ไม่มีอะไรให้ปัด
       const inScroller = (() => {
