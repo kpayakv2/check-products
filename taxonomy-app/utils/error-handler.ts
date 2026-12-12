@@ -71,6 +71,19 @@ export function formatErrorResponse(
     }
   }
   
+  // Foreign key (23503) — ความผิดของคำขอ ไม่ใช่ของระบบ ดู statusForError
+  if (error.code === '23503') {
+    return {
+      success: false,
+      error: isStillReferenced(error)
+        ? 'ลบหรือแก้รายการนี้ไม่ได้ เพราะยังมีข้อมูลอื่นอ้างถึงอยู่'
+        : 'ข้อมูลอ้างถึงรายการที่ไม่มีอยู่จริง',
+      code: isStillReferenced(error) ? 'CONFLICT' : 'BAD_REQUEST',
+      timestamp,
+      requestId
+    }
+  }
+
   // Handle database errors
   if (error.code && error.code.startsWith('23')) { // PostgreSQL constraint errors
     return {
@@ -107,6 +120,22 @@ export function formatErrorResponse(
 }
 
 /**
+ * 23503 มีสองทิศ: ลบ/แก้แถวที่ยังมีแถวอื่นชี้มา ("still referenced" → 409)
+ * กับเขียนแถวที่ชี้ไปหาแถวที่ไม่มีอยู่ ("is not present" → 400)
+ * PostgREST ส่งรายละเอียดมาใน `details` ส่วน pg ตรง ๆ ใช้ `detail`
+ */
+export function isStillReferenced(error: any): boolean {
+  const text = `${error?.message ?? ''} ${error?.details ?? ''} ${error?.detail ?? ''}`
+  return /still referenced|update or delete on table/i.test(text)
+}
+
+export function statusForError(error: any): number {
+  if (error?.status) return error.status
+  if (error?.code === '23503') return isStillReferenced(error) ? 409 : 400
+  return 500
+}
+
+/**
  * Error handling wrapper สำหรับ API routes
  */
 export function withErrorHandling<T>(
@@ -131,9 +160,7 @@ export function withErrorHandling<T>(
       })
       
       const errorResponse = formatErrorResponse(error, requestId)
-      const status = error.status || 500
-      
-      return NextResponse.json(errorResponse, { status })
+      return NextResponse.json(errorResponse, { status: statusForError(error) })
     }
   })()
 }

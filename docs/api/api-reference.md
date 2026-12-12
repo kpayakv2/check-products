@@ -301,7 +301,7 @@
 
 ## 🛡️ เสาหลักที่ 2: Next.js API Routes (`http://localhost:3000/api`)
 
-`middleware.ts` บังคับ Session Cookie สำหรับ**ทุก Request ภายใต้ `/api/*` ทั้ง GET และ non-GET** รวมถึง Proxy `/api/supabase/*` และ `/api/fastapi/*` (ยกเว้นเฉพาะ `/api/unlock` และ `/api/lock`; ปิดช่องโหว่ F-001 แล้ว) โดยตรวจความยาว `INTERNAL_API_SECRET` ขั้นต่ำ 16 ตัวอักษรและปฏิเสธค่า default ที่ไม่ปลอดภัย · Route ปกติส่งคืน JSON Envelope: `{ success: boolean, data?: T, error?: string, message?: string }`
+`middleware.ts` บังคับ Session Cookie สำหรับ**ทุก Request ภายใต้ `/api/*` ทั้ง GET และ non-GET** รวมถึง Proxy `/api/supabase/*` และ `/api/fastapi/*` (ยกเว้นเฉพาะ `/api/unlock` และ `/api/lock`; ปิดช่องโหว่ F-001 แล้ว) โดยตรวจความยาว `INTERNAL_API_SECRET` ขั้นต่ำ 16 ตัวอักษรและปฏิเสธค่า default ที่ไม่ปลอดภัย · Route ปกติส่งคืน JSON Envelope: `{ success: boolean, data?: T, error?: string, message?: string }` · Route ที่ห่อด้วย `withErrorHandling` (`utils/error-handler.ts`) แปลง foreign key error ของ Postgres (`23503`) เป็น **409** เมื่อลบ/แก้แถวที่ยังถูกอ้างถึง และ **400** เมื่อเขียนแถวที่ชี้ไปหาสิ่งที่ไม่มีอยู่ (เดิมเป็น 500 "Database constraint violation")
 
 | Route Path | Methods | หน้าที่และความรับผิดชอบ |
 |---|---|---|
@@ -310,7 +310,7 @@
 | `/api/import/history` | GET | ดึงประวัติการนำเข้าไฟล์จากตาราง `imports` ผ่าน Service Role |
 | `/api/import/commit` | POST | บันทึกชุดสินค้านำเข้า (`name_th`, `sku`, `barcode`, `price`, `cost`, `unit_name`) เข้าสู่ `products`, `imports`, `similarity_matches` · `name_th` = ข้อความเดิมในไฟล์, `cleaned_name` เก็บที่ `metadata.clean_name` และใช้ทำ `embedding` เท่านั้น · คู่ที่บันทึกลง `similarity_matches`: ของซ้ำทุกตัว (`reviewed` เฉพาะเมื่อ `reviewed_by_user`) และของใหม่ที่คนกดว่าไม่ซ้ำในขั้นรีวิว (`is_duplicate: false`, `reviewed: true`) — ของใหม่ที่ ML ตัดสินเอง (`ml_auto_new`) บันทึกคู่ `match_type: import_ml_new`, `reviewed: false`, `labelled_by: ml_auto` และ `metadata.dedup_decided_by: ml_auto` ที่สินค้า (ตามรอยได้ ไม่สอน ML) — ของใหม่ที่เครื่องตัดสินด้วยคะแนนไม่บันทึก · `action: categorize` เติมหมวด และเมื่อ `assignments[].auto_approved` กับสินค้าที่ยัง `pending_review_category` → `status: approved` + `metadata.category_decided_by: ml_auto` (ไม่ประทับ `reviewed_at`, ไม่ถูกนำไปเทรน) · ตอบ `{ success, updated, auto_approved, suggestions }` นับเฉพาะแถวที่ถูกแก้จริง |
 | `/api/taxonomy` | POST | สร้างโหนดหมวดหมู่ใหม่ใน `taxonomy_nodes` |
-| `/api/taxonomy/[id]` | PUT, DELETE | แก้ไขหรือลบโหนดหมวดหมู่ |
+| `/api/taxonomy/[id]` | PUT, DELETE | แก้ไขหรือลบโหนดหมวดหมู่ (ไม่เจอแถว → 404) · DELETE ลบหมวดย่อย/`keyword_rules`/`product_category_suggestions` ตาม (cascade) แต่ถ้ายังมี `products`, `regex_rules` หรือ `review_history` ชี้มาที่หมวดนั้นหรือหมวดย่อยตัวไหน → **409** `{success:false, error}` ข้อความไทยพร้อมจำนวนรวมหมวดย่อย เช่น "หมวดนี้ยังมีสินค้า 7 รายการ (รวมหมวดย่อย) ย้ายสินค้าออกก่อนจึงจะลบได้" (นับหลังฐานข้อมูลปฏิเสธ ถ้านับไม่ได้ยังเป็น 409 ข้อความกลาง ๆ) · ผู้เรียก: ปุ่มลบในหน้า `/taxonomy` แสดง `error` เป็น toast |
 | `/api/synonyms` | POST | สร้างชุดคำพ้องเสียง/คำพ้องรูป (`synonym_lemmas`, `synonym_terms`) |
 | `/api/synonyms/[id]` | PUT, DELETE | แก้ไข `synonym_lemmas` พร้อมแทนที่ชุด `synonym_terms` (รองรับ `is_verified`) หรือลบคำพ้อง และแจ้ง FastAPI รีโหลดแคช |
 | `/api/keyword-rules/[id]` | DELETE | ลบกฎ Keyword Rule จากตาราง `keyword_rules` ผ่าน service role (ไม่เจอแถว → 404) และแจ้ง FastAPI รีโหลดกฎ · ผู้เรียก: แท็บเรียนรู้ของ AI ในศูนย์ตรวจข้อมูล และแท็บกฎ Keyword ใน `/settings` |
