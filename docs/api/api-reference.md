@@ -313,7 +313,7 @@
 | `/api/taxonomy/[id]` | PUT, DELETE | แก้ไขหรือลบโหนดหมวดหมู่ |
 | `/api/synonyms` | POST | สร้างชุดคำพ้องเสียง/คำพ้องรูป (`synonym_lemmas`, `synonym_terms`) |
 | `/api/synonyms/[id]` | PUT, DELETE | แก้ไข `synonym_lemmas` พร้อมแทนที่ชุด `synonym_terms` (รองรับ `is_verified`) หรือลบคำพ้อง และแจ้ง FastAPI รีโหลดแคช |
-| `/api/keyword-rules/[id]` | DELETE | ลบกฎ Keyword Rule จากตาราง `keyword_rules` อย่างปลอดภัย |
+| `/api/keyword-rules/[id]` | DELETE | ลบกฎ Keyword Rule จากตาราง `keyword_rules` ผ่าน service role (ไม่เจอแถว → 404) และแจ้ง FastAPI รีโหลดกฎ · ผู้เรียก: แท็บเรียนรู้ของ AI ในศูนย์ตรวจข้อมูล และแท็บกฎ Keyword ใน `/settings` |
 | `/api/similarity/resolve` | POST | จัดการคู่สินค้าซ้ำ (Action: `merge` หรือ `keep_both`) |
 | `/api/recheck` | GET, POST | ดึงคู่สินค้าสำหรับตรวจซ้ำ (Recheck) และบันทึกผลการยืนยัน |
 | `/api/verify` | POST | ยืนยันเดี่ยว (`keep`, `discard`, `confirm_category` พร้อมแก้ไข `price`/`unit_name`/`barcode` inline) หรืออนุมัติแบบกลุ่ม (`batch_confirm_category`) และส่งต่อการเรียนรู้ไปยัง FastAPI `/learn/verify` · `keep`/`discard` บันทึกคู่ที่คนตัดสินลง `similarity_matches` (คู่กับ `metadata.matched_product_id`) ให้ ML ตรวจซ้ำเรียนรู้ และตอบ `data.feedback_recorded` (false เมื่อแถวไม่มีสินค้าที่ถูกจับคู่) · `discard` เปลี่ยนสถานะเป็น `rejected` แทนการลบแถว เพราะลบแล้วคู่จะหายตาม FK |

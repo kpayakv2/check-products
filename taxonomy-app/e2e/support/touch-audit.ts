@@ -24,7 +24,7 @@ export function findTouchProblems(page: Page, root = 'main'): Promise<string[]> 
     for (const el of main.querySelectorAll('button, a[href], select, input, textarea, [role="tab"]')) {
       if (!shown(el)) continue
       const isToggle = el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')
-      // ช่องที่ซ่อนแบบ sr-only (1×1px) ให้ <label for> ที่แต่งเป็นปุ่มรับการแตะแทน เช่นปุ่มเลือกไฟล์ JSON ใน /settings
+      // ช่องที่ซ่อนแบบ sr-only (1×1px) ให้ <label for> ที่แต่งเป็นปุ่มรับการแตะแทน (เช่นปุ่มเลือกไฟล์)
       const own = el.getBoundingClientRect()
       const srOnlyLabel = el instanceof HTMLInputElement && own.width <= 1 && own.height <= 1 ? el.labels?.[0] : null
       const r = ((isToggle && el.closest('label')) || srOnlyLabel || el).getBoundingClientRect()

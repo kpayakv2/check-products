@@ -10,18 +10,12 @@ import {
   CodeIcon,
   SearchIcon,
   SaveIcon,
-  RefreshCwIcon,
   AlertCircleIcon,
   CheckCircleIcon,
-  PlusIcon,
   Trash2Icon,
-  EditIcon,
   ActivityIcon,
   DownloadIcon,
-  UploadIcon,
   ZapIcon,
-  ShieldCheckIcon,
-  DatabaseIcon,
   XIcon
 } from 'lucide-react'
 import { DatabaseService } from '@/utils/supabase'
@@ -29,7 +23,7 @@ import { FOCUS_RING } from '@/components/ui/Modal'
 import type { KeywordRule, RegexRuleRow, SystemSettings } from '@/types'
 
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState<'regex' | 'keywords' | 'system' | 'import'>('regex')
+  const [activeTab, setActiveTab] = useState<'regex' | 'keywords' | 'system' | 'export'>('regex')
   const [regexRules, setRegexRules] = useState<RegexRuleRow[]>([])
   const [keywordRules, setKeywordRules] = useState<KeywordRule[]>([])
   const [systemSettings, setSystemSettings] = useState<SystemSettings>({
@@ -61,10 +55,7 @@ export default function SettingsPage() {
     }
   })
 
-  const [selectedRule, setSelectedRule] = useState<RegexRuleRow | KeywordRule | null>(null)
-  const [showRuleEditor, setShowRuleEditor] = useState(false)
-  const [showJsonEditor, setShowJsonEditor] = useState(false)
-  const [jsonEditorContent, setJsonEditorContent] = useState('')
+  const [deletingRuleId, setDeletingRuleId] = useState<string | null>(null)
   const [testInput, setTestInput] = useState('')
   const [testResults, setTestResults] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -74,18 +65,6 @@ export default function SettingsPage() {
     loadRules()
     loadSystemSettings()
   }, [])
-
-  // Close modals on Escape
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (showJsonEditor) setShowJsonEditor(false)
-        if (showRuleEditor) setShowRuleEditor(false)
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [showJsonEditor, showRuleEditor])
 
   const loadRules = async () => {
     try {
@@ -264,60 +243,26 @@ export default function SettingsPage() {
     toast.success('Rules exported successfully')
   }
 
-  const importRules = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
+  /**
+   * ลบผ่าน route ที่ใช้ service role (ตัวเดียวกับแท็บเรียนรู้ของ AI) — route สั่ง FastAPI
+   * โหลดกฎใหม่ให้ด้วย การ์ดหายจากจอเฉพาะเมื่อ route ยืนยันว่าลบแถวได้จริง
+   */
+  const deleteKeywordRule = async (rule: KeywordRule) => {
+    if (!confirm(`ลบกฎ "${rule.name}"? ตัวจัดหมวดจะไม่ใช้กฎนี้อีก และกู้คืนไม่ได้`)) return
 
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      try {
-        const data = JSON.parse(e.target?.result as string)
-        
-        if (data.regexRules) setRegexRules(data.regexRules)
-        if (data.keywordRules) setKeywordRules(data.keywordRules)
-        if (data.systemSettings) setSystemSettings(data.systemSettings)
-        
-        toast.success('Rules imported successfully')
-      } catch (error) {
-        toast.error('Failed to import rules: Invalid JSON format')
-      }
-    }
-    reader.readAsText(file)
-  }
-
-  const openJsonEditor = (type: 'regex' | 'keywords' | 'system') => {
-    let content = ''
-    switch (type) {
-      case 'regex':
-        content = JSON.stringify(regexRules, null, 2)
-        break
-      case 'keywords':
-        content = JSON.stringify(keywordRules, null, 2)
-        break
-      case 'system':
-        content = JSON.stringify(systemSettings, null, 2)
-        break
-    }
-    setJsonEditorContent(content)
-    setShowJsonEditor(true)
-  }
-
-  const saveJsonEditor = () => {
+    setDeletingRuleId(rule.id)
     try {
-      const data = JSON.parse(jsonEditorContent)
-      
-      if (activeTab === 'regex') {
-        setRegexRules(data)
-      } else if (activeTab === 'keywords') {
-        setKeywordRules(data)
-      } else if (activeTab === 'system') {
-        setSystemSettings(data)
+      const response = await fetch(`/api/keyword-rules/${rule.id}`, { method: 'DELETE' })
+      const payload = await response.json()
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.error || 'ลบไม่สำเร็จ')
       }
-      
-      setShowJsonEditor(false)
-      toast.success('JSON updated successfully')
+      setKeywordRules(current => current.filter(r => r.id !== rule.id))
+      toast.success('ลบกฎเรียบร้อย')
     } catch (error) {
-      toast.error('Invalid JSON format')
+      toast.error(error instanceof Error ? error.message : 'ลบไม่สำเร็จ')
+    } finally {
+      setDeletingRuleId(null)
     }
   }
 
@@ -325,7 +270,7 @@ export default function SettingsPage() {
     { id: 'regex', name: 'Regex Rules', icon: SearchIcon },
     { id: 'keywords', name: 'Keyword Rules', icon: CodeIcon },
     { id: 'system', name: 'System Settings', icon: SettingsIcon },
-    { id: 'import', name: 'Import/Export', icon: DownloadIcon }
+    { id: 'export', name: 'Export', icon: DownloadIcon }
   ]
 
   const handleTabKeyDown = (e: React.KeyboardEvent, index: number) => {
@@ -434,19 +379,13 @@ export default function SettingsPage() {
                             <h2 className="text-2xl font-black text-slate-800 tracking-tight uppercase">Regular Expression Engine</h2>
                             <p className="text-sm font-medium text-slate-600 thai-text">กำหนดกฎสำหรับการแยกคุณลักษณะสินค้าจากข้อความอัตโนมัติ</p>
                           </div>
-                          <div className="hidden sm:flex space-x-3">
-                            <button
-                              onClick={() => openJsonEditor('regex')}
-                              className={`btn-premium-secondary ${FOCUS_RING}`}
-                            >
-                              <CodeIcon className="w-4 h-4 mr-2" aria-hidden="true" />
-                              JSON Setup
-                            </button>
-                            <button className={`btn-premium px-8 ${FOCUS_RING}`}>
-                              <PlusIcon className="w-4 h-4 mr-2" aria-hidden="true" />
-                              Add Identifier
-                            </button>
-                          </div>
+                        </div>
+
+                        <div role="note" className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-2xl">
+                          <AlertCircleIcon className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                          <p className="text-sm font-medium text-amber-900 thai-text leading-relaxed">
+                            กฎชุดนี้ยังไม่ได้ใช้ตอนจัดหมวดสินค้า — ดูและลองกับช่องทดสอบด้านข้างได้อย่างเดียว
+                          </p>
                         </div>
 
                         <div className="grid grid-cols-1 gap-6">
@@ -478,23 +417,6 @@ export default function SettingsPage() {
                                   </div>
                                 </div>
                                 
-                                <div className="flex flex-col shrink-0 gap-2 reveal-on-hover transition-all">
-                                  <button 
-                                    type="button"
-                                    aria-label={`แก้ไขกฎ Regex ${rule.name}`}
-                                    onClick={() => { setSelectedRule(rule); setShowRuleEditor(true); }} 
-                                    className={`w-11 h-11 flex items-center justify-center bg-white rounded-xl text-slate-600 hover:text-indigo-600 border border-slate-200 hover:border-indigo-200 transition-all ${FOCUS_RING}`}
-                                  >
-                                    <EditIcon className="w-4 h-4" aria-hidden="true" />
-                                  </button>
-                                  <button 
-                                    type="button"
-                                    aria-label={`ลบกฎ Regex ${rule.name}`}
-                                    className={`w-11 h-11 flex items-center justify-center bg-white rounded-xl text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-all ${FOCUS_RING}`}
-                                  >
-                                    <Trash2Icon className="w-4 h-4" aria-hidden="true" />
-                                  </button>
-                                </div>
                               </div>
                             </div>
                           ))}
@@ -509,19 +431,6 @@ export default function SettingsPage() {
                           <div>
                             <h2 className="text-2xl font-black text-slate-800 tracking-tight uppercase">Keyword Logic</h2>
                             <p className="text-sm font-medium text-slate-600 thai-text">ตรรกะสำหรับการจับคูสินค้าด้วยคำสำคัญ (Keyword Mapping)</p>
-                          </div>
-                          <div className="hidden sm:flex space-x-3">
-                            <button
-                              onClick={() => openJsonEditor('keywords')}
-                              className={`btn-premium-secondary ${FOCUS_RING}`}
-                            >
-                              <CodeIcon className="w-4 h-4 mr-2" aria-hidden="true" />
-                              JSON Setup
-                            </button>
-                            <button className={`btn-premium px-8 ${FOCUS_RING}`}>
-                              <PlusIcon className="w-4 h-4 mr-2" aria-hidden="true" />
-                              Add Keywords
-                            </button>
                           </div>
                         </div>
 
@@ -554,17 +463,12 @@ export default function SettingsPage() {
                                   </div>
                                 </div>
                                 <div className="flex flex-col shrink-0 gap-2 reveal-on-hover transition-all">
-                                  <button 
-                                    type="button"
-                                    aria-label={`แก้ไขกฎ Keyword ${rule.name}`}
-                                    className={`w-11 h-11 flex items-center justify-center bg-white rounded-xl text-slate-600 hover:text-indigo-600 border border-slate-200 hover:border-indigo-200 transition-all ${FOCUS_RING}`}
-                                  >
-                                    <EditIcon className="w-4 h-4" aria-hidden="true" />
-                                  </button>
-                                  <button 
+                                  <button
                                     type="button"
                                     aria-label={`ลบกฎ Keyword ${rule.name}`}
-                                    className={`w-11 h-11 flex items-center justify-center bg-white rounded-xl text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-all ${FOCUS_RING}`}
+                                    onClick={() => deleteKeywordRule(rule)}
+                                    disabled={deletingRuleId === rule.id}
+                                    className={`w-11 h-11 disabled:opacity-50 disabled:cursor-wait flex items-center justify-center bg-white rounded-xl text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-all ${FOCUS_RING}`}
                                   >
                                     <Trash2Icon className="w-4 h-4" aria-hidden="true" />
                                   </button>
@@ -714,15 +618,15 @@ export default function SettingsPage() {
                     )}
 
                     {/* Import/Export Tab */}
-                    {activeTab === 'import' && (
+                    {activeTab === 'export' && (
                       <div className="space-y-12">
                         <div>
                           <h2 className="text-2xl font-black text-slate-800 tracking-tight uppercase mb-2">Workspace Portability</h2>
-                          <p className="text-sm font-medium text-slate-600 thai-text">แบ็คอัพหรืออพยพกฎเกณฑ์และความตั้งค่าของระบบ</p>
+                          <p className="text-sm font-medium text-slate-600 thai-text">ดาวน์โหลดกฎและค่าตั้งค่าทั้งหมดเป็นไฟล์ JSON เก็บไว้เป็นสำเนา</p>
                         </div>
                         
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                          <div className="bg-white/80 rounded-[40px] p-8 border border-slate-100 shadow-sm flex flex-col items-center text-center">
+                        <div className="max-w-md">
+                          <div className="bg-white/80 rounded-[40px] p-6 sm:p-8 border border-slate-100 shadow-sm flex flex-col items-center text-center">
                             <div className="w-16 h-16 bg-indigo-50 rounded-3xl flex items-center justify-center text-indigo-600 mb-6 group-hover:scale-110 transition-transform">
                               <DownloadIcon className="w-8 h-8" aria-hidden="true" />
                             </div>
@@ -731,35 +635,6 @@ export default function SettingsPage() {
                             <button onClick={exportRules} className={`btn-premium w-full justify-center py-4 ${FOCUS_RING}`}>
                               Generate Ruleset Snapshot
                             </button>
-                          </div>
-
-                          <div className="bg-white/80 rounded-[40px] p-8 border border-slate-100 shadow-sm flex flex-col items-center text-center">
-                            <div className="w-16 h-16 bg-amber-50 rounded-3xl flex items-center justify-center text-amber-600 mb-6 group-hover:scale-110 transition-transform">
-                              <UploadIcon className="w-8 h-8" aria-hidden="true" />
-                            </div>
-                            <h3 className="text-xl font-bold text-slate-900 tracking-tight uppercase mb-2">Sync Infrastructure</h3>
-                            <p className="text-sm font-medium text-slate-600 thai-text mb-8 px-8">นำเข้าชุดกฎเกณฑ์จากไฟล์เดิม ระวัง: ข้อมูลปัจจุบันจะถูกเขียนทับทันที</p>
-                            <input 
-                              type="file" 
-                              accept=".json" 
-                              onChange={importRules} 
-                              className="sr-only" 
-                              id="import-file" 
-                              aria-label="เลือกไฟล์ JSON สำหรับนำเข้ากฎเกณฑ์"
-                            />
-                            <label 
-                              htmlFor="import-file" 
-                              tabIndex={0}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault()
-                                  document.getElementById('import-file')?.click()
-                                }
-                              }}
-                              className={`btn-premium-secondary w-full justify-center py-4 cursor-pointer ${FOCUS_RING}`}
-                            >
-                              Upload Rule Archive
-                            </label>
                           </div>
                         </div>
                       </div>
@@ -862,84 +737,6 @@ export default function SettingsPage() {
         </main>
       </div>
 
-      {/* JSON Editor Modal */}
-      <AnimatePresence>
-        {showJsonEditor && (
-          <div 
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="json-editor-title"
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-[100] p-4 sm:p-10"
-          >
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="bg-slate-900 rounded-[56px] w-full max-w-5xl shadow-2xl border border-white/10 flex flex-col overflow-hidden max-h-full"
-            >
-              <div className="p-10 border-b border-white/10 flex items-center justify-between bg-slate-900">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 bg-indigo-500/20 rounded-2xl text-indigo-400 border border-indigo-500/30">
-                    <CodeIcon className="w-6 h-6" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <h3 id="json-editor-title" className="text-2xl font-black text-white tracking-tight uppercase">
-                      Infrastructure Direct Override
-                    </h3>
-                    <p className="text-xs font-medium text-indigo-300 uppercase tracking-widest mt-1">Direct System Parameter Modification</p>
-                  </div>
-                </div>
-                
-                <button
-                  type="button"
-                  aria-label="ปิดหน้าต่างแก้ไข JSON"
-                  onClick={() => setShowJsonEditor(false)}
-                  className={`p-4 text-white/70 hover:text-white hover:bg-white/10 rounded-3xl transition-all ${FOCUS_RING}`}
-                >
-                  <XIcon className="w-6 h-6" aria-hidden="true" />
-                </button>
-              </div>
-              
-              <div className="flex-1 p-10 bg-slate-800/20">
-                <label htmlFor="json-editor-textarea" className="sr-only">โครงสร้าง JSON</label>
-                <textarea
-                  id="json-editor-textarea"
-                  value={jsonEditorContent}
-                  onChange={(e) => setJsonEditorContent(e.target.value)}
-                  className={`w-full h-full min-h-[400px] bg-transparent font-mono text-sm border-none text-indigo-100 focus:ring-0 resize-none leading-relaxed ${FOCUS_RING}`}
-                  placeholder="Insert valid JSON payload here..."
-                />
-              </div>
-              
-              <div className="p-10 bg-slate-900 border-t border-white/10 flex flex-col lg:flex-row items-center justify-between gap-6">
-                <div className="flex items-start gap-4 p-5 bg-amber-500/10 border border-amber-500/30 rounded-3xl max-w-2xl">
-                   <AlertCircleIcon className="w-6 h-6 text-amber-400 shrink-0" aria-hidden="true" />
-                   <p className="text-xs font-medium text-amber-200 thai-text leading-relaxed">
-                      คำเตือน: การเปลี่ยนโครงสร้าง JSON โดยตรงอาจส่งผลกระทบต่อความเสถียรของระบบ (Parsing Integrity) และอาจทำให้ฟังก์ชันบางส่วนทำงานผิดพลาดได้ กรุณาตรวจสอบ Syntax และ Schema ให้ถูกต้องก่อนกด Commit
-                   </p>
-                </div>
-
-                <div className="flex items-center gap-4 w-full lg:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => setShowJsonEditor(false)}
-                    className={`flex-1 lg:flex-none px-8 py-4 bg-white/10 hover:bg-white/20 text-white rounded-2xl text-xs font-bold uppercase tracking-wider transition-all ${FOCUS_RING}`}
-                  >
-                    Discard Changes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={saveJsonEditor}
-                    className={`flex-1 lg:flex-none btn-premium px-12 py-4 ${FOCUS_RING}`}
-                  >
-                    Commit Parameters
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   )
 }
