@@ -183,9 +183,6 @@ taxonomy-app/
 │   ├── Product/
 │   │   ├── ProductReview.tsx     # Basic review
 │   │   └── EnhancedProductReview.tsx  # Enhanced version
-│   │
-│   └── Search/
-│       └── HybridSearch.tsx      # Hybrid search component
 │
 ├── utils/                        # Utility Functions
 │   ├── supabase.ts               # 🗄️ Supabase client & DB operations

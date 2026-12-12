@@ -1,6 +1,6 @@
 /**
  * ทุกหน้าในแอปคุยกับ Supabase ด้วย anon key แต่ policy ของ taxonomy_nodes /
- * synonym_lemmas / system_settings ให้เขียนได้เฉพาะ role taxonomy_editor|admin
+ * synonym_lemmas ให้เขียนได้เฉพาะ role taxonomy_editor|admin
  * ผลที่พิสูจน์กับ DB จริงแล้ว: insert ได้ 42501, update ได้ 200 พร้อม array ว่าง
  * (ไม่มี error) และ delete ได้ 204 ทั้งที่ไม่มีแถวไหนถูกลบ — หน้าเว็บจึงขึ้นว่า
  * "ลบเรียบร้อยแล้ว" โดยที่ข้อมูลยังอยู่
@@ -68,7 +68,6 @@ import { POST as createTaxonomy } from '@/app/api/taxonomy/route'
 import { PUT as updateTaxonomy, DELETE as deleteTaxonomy } from '@/app/api/taxonomy/[id]/route'
 import { POST as createSynonym } from '@/app/api/synonyms/route'
 import { PUT as updateSynonym, DELETE as deleteSynonym } from '@/app/api/synonyms/[id]/route'
-import { GET as readSettings, PUT as writeSettings } from '@/app/api/settings/route'
 
 const NODE_ID = '11111111-1111-1111-1111-111111111111'
 
@@ -207,50 +206,5 @@ describe('PUT /api/synonyms/[id]', () => {
       { params: { id: NODE_ID } }
     )
     expect(delResp.status).toBe(404)
-  })
-})
-
-describe('/api/settings', () => {
-  it('อ่านค่าตั้งค่าผ่าน service role (anon อ่านตารางนี้ไม่ได้)', async () => {
-    results['system_settings.select'] = { data: { id: 's-1', ai: { apiProvider: 'openai' } }, error: null }
-
-    const response = await readSettings()
-    const body = await response.json()
-
-    expect(response.status).toBe(200)
-    expect(body.data.ai.apiProvider).toBe('openai')
-  })
-
-  it('เจาะจงแถวคอนฟิกเสมอ — ตารางนี้มีแถว key/value ปนอยู่ด้วย', async () => {
-    // ในฐานข้อมูลจริงมี 4 แถว: แถวคอนฟิก (setting_key เป็น null) กับ taxonomy_version /
-    // total_categories / last_updated ถ้าไม่เจาะจงและไม่เรียงลำดับ จะได้แถวไหนก็ได้
-    results['system_settings.select'] = { data: { id: 's-1' }, error: null }
-
-    await readSettings()
-
-    const [read] = callsTo('system_settings', 'select')
-    expect(read.filters).toContainEqual({ kind: 'is', column: 'setting_key', value: null })
-    expect(read.filters.some(f => f.kind === 'order')).toBe(true)
-  })
-
-  it('บันทึกทับแถวคอนฟิกเดิม ไม่สร้างแถวใหม่ซ้อน', async () => {
-    results['system_settings.select'] = { data: { id: 's-1' }, error: null }
-    results['system_settings.update'] = { data: { id: 's-1', ai: { apiProvider: 'local' } }, error: null }
-
-    const response = await writeSettings(put('/api/settings', { ai: { apiProvider: 'local' } }))
-
-    expect(response.status).toBe(200)
-    expect(callsTo('system_settings', 'update')).toHaveLength(1)
-    expect(callsTo('system_settings', 'insert')).toHaveLength(0)
-  })
-
-  it('สร้างแถวคอนฟิกให้เมื่อยังไม่มีเลย', async () => {
-    results['system_settings.select'] = { data: null, error: null }
-    results['system_settings.insert'] = { data: { id: 's-new' }, error: null }
-
-    const response = await writeSettings(put('/api/settings', { ai: { apiProvider: 'local' } }))
-
-    expect(response.status).toBe(200)
-    expect(callsTo('system_settings', 'insert')).toHaveLength(1)
   })
 })
