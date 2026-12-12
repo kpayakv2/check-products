@@ -64,9 +64,10 @@ export default function TaxonomyManager() {
     loadCategories()
   }, [])
 
+  // ตัวโหลดเต็มจอแสดงแค่ตอนเปิดหน้าครั้งแรก (isLoading เริ่มเป็น true) ไม่ตั้งซ้ำตอนโหลดหลังบันทึก/ลบ:
+  // ถ้าตั้ง ต้นไม้ 134 การ์ดถูกถอดแล้วสร้างใหม่ทุกครั้ง หน้าเด้งกลับบนสุด และ element ที่ถืออยู่หลุดจาก DOM
   const loadCategories = async () => {
     try {
-      setIsLoading(true)
       const taxonomyData = await DatabaseService.getTaxonomyTree()
       setCategories(taxonomyData || [])
     } catch (error) {
@@ -157,42 +158,42 @@ export default function TaxonomyManager() {
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: idx * 0.05 }}
-        className={`mb-6 ${level > 0 ? 'ml-12 border-l-2 border-indigo-50/50 pl-10 relative' : ''}`}
+        className={`mb-4 sm:mb-6 ${level > 0 ? 'ml-4 pl-3 sm:ml-12 sm:pl-10 border-l-2 border-indigo-50/50 relative' : ''}`}
       >
         {level > 0 && (
-          <div className="absolute left-0 top-10 w-10 h-0.5 bg-indigo-50/50" />
+          <div className="absolute left-0 top-10 w-3 sm:w-10 h-0.5 bg-indigo-50/50" />
         )}
         
-        <div className="premium-card group hover:bg-white/95 p-6 border-white/80 relative overflow-hidden">
+        <div className="premium-card group hover:bg-white/95 p-4 sm:p-6 border-white/80 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-50/20 rounded-full blur-2xl group-hover:bg-indigo-100/30 transition-colors" />
           
-          <div className="flex items-center justify-between relative z-10">
-            <div className="flex items-center space-x-6">
-              <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center text-white shadow-xl shadow-indigo-100 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3`}>
-                <FolderTreeIcon className="h-6 w-6" />
+          <div className="flex items-start sm:items-center justify-between gap-3 relative z-10">
+            <div className="flex items-center gap-6 min-w-0 flex-1">
+              <div className={`hidden sm:flex shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-600 items-center justify-center text-white shadow-xl shadow-indigo-100 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3`}>
+                <FolderTreeIcon className="h-6 w-6" aria-hidden="true" />
               </div>
-              <div>
-                <div className="flex items-center gap-3">
-                   <h3 className="text-xl font-black text-slate-800 thai-text leading-tight tracking-tight">{node.name_th}</h3>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                   <h3 className="text-base sm:text-xl font-black text-slate-800 thai-text leading-tight tracking-tight break-words min-w-0">{node.name_th}</h3>
                    <span className="px-3 py-1 bg-indigo-50 rounded-full text-xs font-bold text-indigo-400 uppercase tracking-wider border border-indigo-100/50">Level {level}</span>
                 </div>
                 {node.name_en && (
-                  <p className="text-xs font-bold text-indigo-400 uppercase tracking-wider mt-1 italic">{node.name_en}</p>
+                  <p className="text-xs font-bold text-indigo-400 uppercase tracking-wider mt-1 italic break-words">{node.name_en}</p>
                 )}
                 {node.description && (
-                  <p className="text-sm text-slate-500 mt-3 thai-text leading-relaxed bg-white/40 border border-slate-100/50 p-4 rounded-2xl italic">
+                  <p className="text-sm text-slate-500 mt-3 thai-text leading-relaxed bg-white/40 border border-slate-100/50 p-3 sm:p-4 rounded-2xl italic break-words">
                     "{node.description}"
                   </p>
                 )}
               </div>
             </div>
             
-            <div className="flex items-center gap-2 reveal-on-hover transition-opacity duration-300">
+            <div className="flex shrink-0 items-center gap-2 reveal-on-hover transition-opacity duration-300">
               <button
                 type="button"
                 aria-label={`แก้ไขหมวดหมู่ ${node.name_th}`}
                 onClick={() => handleCategoryEdit(node)}
-                className={`w-12 h-12 flex items-center justify-center bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 rounded-2xl shadow-sm transition-all ${FOCUS_RING}`}
+                className={`w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center bg-white border border-slate-200 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 rounded-2xl shadow-sm transition-all ${FOCUS_RING}`}
               >
                 <EditIcon className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -201,7 +202,7 @@ export default function TaxonomyManager() {
                 data-testid="delete-node"
                 aria-label={`ลบหมวดหมู่ ${node.name_th}`}
                 onClick={() => handleCategoryDelete(node)}
-                className={`w-12 h-12 flex items-center justify-center bg-white border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50 rounded-2xl shadow-sm transition-all ${FOCUS_RING}`}
+                className={`w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center bg-white border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50 rounded-2xl shadow-sm transition-all ${FOCUS_RING}`}
               >
                 <TrashIcon className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -350,7 +351,7 @@ export default function TaxonomyManager() {
             </div>
 
             {/* Content Container */}
-            <div className="premium-card p-12 bg-white/40 border-white shadow-xl relative overflow-hidden">
+            <div className="premium-card p-4 sm:p-12 bg-white/40 border-white shadow-xl relative overflow-hidden">
               <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50/10 rounded-full blur-[80px]" />
               
               {categories.length === 0 ? (
@@ -368,7 +369,7 @@ export default function TaxonomyManager() {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-4" data-testid="taxonomy-tree">
                   {renderCategoryTree(categories)}
                 </div>
               )}
