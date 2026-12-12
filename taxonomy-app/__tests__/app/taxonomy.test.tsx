@@ -75,11 +75,10 @@ beforeEach(() => {
   toastError.mockClear()
   toastSuccess.mockClear()
   mockFetch({ ok: true, body: { success: true, data: { id: 'new-1' } } })
-  window.confirm = () => true
 })
 
 const openCreateForm = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /create node/i }))
+  fireEvent.click(await screen.findByRole('button', { name: /สร้างหมวดหมู่/ }))
 }
 
 describe('หน้าโครงสร้างหมวดหมู่', () => {
@@ -96,7 +95,7 @@ describe('หน้าโครงสร้างหมวดหมู่', () =
     fireEvent.change(screen.getByPlaceholderText('เช่น อุปกรณ์เครื่องเขียน'), {
       target: { value: 'ของใช้ในบ้าน' }
     })
-    fireEvent.click(screen.getByRole('button', { name: /commit node/i }))
+    fireEvent.click(screen.getByRole('button', { name: /บันทึกหมวดหมู่/ }))
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     const [url, init] = fetchMock.mock.calls[0]
@@ -111,7 +110,7 @@ describe('หน้าโครงสร้างหมวดหมู่', () =
     fireEvent.change(screen.getByPlaceholderText('เช่น อุปกรณ์เครื่องเขียน'), {
       target: { value: 'ของใช้ในบ้าน' }
     })
-    fireEvent.click(screen.getByRole('button', { name: /commit node/i }))
+    fireEvent.click(screen.getByRole('button', { name: /บันทึกหมวดหมู่/ }))
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     const body = JSON.parse(String((fetchMock.mock.calls[0][1] as RequestInit).body))
@@ -124,6 +123,7 @@ describe('หน้าโครงสร้างหมวดหมู่', () =
 
     const deleteButtons = await screen.findAllByTestId('delete-node')
     fireEvent.click(deleteButtons[0])
+    fireEvent.click(await screen.findByTestId('confirm-dialog-accept'))
 
     await waitFor(() => expect(toastError).toHaveBeenCalled())
     expect(toastSuccess).not.toHaveBeenCalled()

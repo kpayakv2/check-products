@@ -12,10 +12,12 @@ import { motion } from 'framer-motion'
 import { toast } from 'react-hot-toast'
 import { supabase } from '@/utils/supabase'
 import { FOCUS_RING } from '@/components/ui/Modal'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 import type { KeywordRule } from '@/types'
 
 
 export default function AutoLearnTab() {
+  const { ask, dialog: confirmDialog } = useConfirm()
   const [rules, setRules] = useState<KeywordRule[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -47,8 +49,14 @@ export default function AutoLearnTab() {
    * ลบผ่าน route ที่ใช้ service role — ลบด้วย anon key ได้ 204 กลับมาโดยไม่มีแถวไหนหาย
    * (RLS กรองแถวทิ้งก่อน) แล้วการ์ดก็หายจากจอไปทั้งที่กฎยังอยู่ในฐานข้อมูล
    */
-  const deleteRule = async (id: string) => {
-    if (!confirm('คุณแน่ใจหรือไม่ที่จะลบ Keyword Rule นี้?')) return
+  const deleteRule = async (rule: KeywordRule) => {
+    const ok = await ask({
+      title: `ลบกฎคำสำคัญของ "${rule.taxonomy_nodes?.name_th || rule.code}"?`,
+      message: 'ตัวจัดหมวดจะไม่ใช้กฎนี้อีก และกู้คืนไม่ได้',
+      confirmLabel: 'ลบกฎ'
+    })
+    if (!ok) return
+    const id = rule.id
 
     setDeletingId(id)
     try {
@@ -74,6 +82,7 @@ export default function AutoLearnTab() {
 
   return (
     <div className="h-full bg-gray-50 font-sans">
+      {confirmDialog}
       <div className="flex-1 flex flex-col overflow-hidden relative">
         <div className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-10 relative z-10">
           <div className="max-w-6xl mx-auto">
@@ -97,20 +106,20 @@ export default function AutoLearnTab() {
             {/* Stats Mini cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 mb-6 lg:mb-10">
                <div className="premium-card p-6 bg-white border border-slate-200">
-                  <p className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-1">กฎทั้งหมด (Total Rules)</p>
+                  <p className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-1">กฎทั้งหมด</p>
                   <p className="text-3xl font-black text-slate-900">{rules.length}</p>
                </div>
                <div className="premium-card p-6 bg-white border border-slate-200">
-                  <p className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-1">คำสำคัญทั้งหมด (Total Keywords)</p>
+                  <p className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-1">คำสำคัญทั้งหมด</p>
                   <p className="text-3xl font-black text-indigo-700">
                     {rules.reduce((acc, curr) => acc + (curr.keywords?.length || 0), 0)}
                   </p>
                </div>
                <div className="premium-card p-6 bg-indigo-600 border-none shadow-xl shadow-indigo-100">
-                  <p className="text-sm font-bold text-indigo-200 uppercase tracking-wider mb-1">AI Status</p>
+                  <p className="text-sm font-bold text-indigo-200 mb-1 thai-text">สถานะ</p>
                   <div className="flex items-center gap-2 text-white">
                     <BrainCircuitIcon className="w-5 h-5 motion-safe:animate-pulse" aria-hidden="true" />
-                    <span className="text-lg font-black italic tracking-widest">Active & Learning</span>
+                    <span className="text-lg font-black thai-text">กำลังเรียนรู้</span>
                   </div>
                </div>
             </div>
@@ -124,7 +133,7 @@ export default function AutoLearnTab() {
               <input 
                 id="autolearn-search"
                 type="text" 
-                placeholder="ค้นหาตาม Keyword หรือหมวดหมู่..."
+                placeholder="ค้นหาตามคำสำคัญหรือหมวดหมู่..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className={`w-full pl-16 pr-6 py-4 bg-white border border-slate-200 rounded-[24px] text-slate-900 font-medium placeholder:text-slate-400 ${FOCUS_RING} transition-all shadow-sm thai-text text-sm`}
@@ -144,7 +153,7 @@ export default function AutoLearnTab() {
                   <div className="flex justify-between items-start mb-6">
                     <div className="min-w-0">
                       <span className="px-3 py-1 bg-emerald-100 text-emerald-900 border border-emerald-300 text-sm font-bold rounded-full uppercase tracking-wider">
-                        Learned {rule.created_at ? new Date(rule.created_at).toLocaleDateString('th-TH') : '-'}
+                        เรียนเมื่อ {rule.created_at ? new Date(rule.created_at).toLocaleDateString('th-TH') : '-'}
                       </span>
                       <h3 className="text-xl font-black text-slate-900 mt-3 tracking-tight truncate thai-text">
                         {rule.taxonomy_nodes?.name_th || 'ไม่ระบุหมวดหมู่'}
@@ -153,7 +162,7 @@ export default function AutoLearnTab() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => deleteRule(rule.id)}
+                      onClick={() => deleteRule(rule)}
                       disabled={deletingId === rule.id}
                       data-testid="delete-rule"
                       aria-label={`ลบกฎคำสำคัญสำหรับ ${rule.taxonomy_nodes?.name_th || rule.code}`}
@@ -182,7 +191,7 @@ export default function AutoLearnTab() {
                   <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-6 text-slate-400">
                     <SearchIcon className="w-10 h-10" aria-hidden="true" />
                   </div>
-                  <p className="text-slate-600 font-bold uppercase tracking-wider text-sm">ไม่พบคำสำคัญที่ค้นหา (No auto-learned keywords found)</p>
+                  <p className="text-slate-600 font-bold uppercase tracking-wider text-sm">ไม่พบคำสำคัญที่ค้นหา</p>
                   <p className="text-slate-500 mt-2 thai-text text-sm">เริ่มอนุมัติสินค้าเพื่อสอน AI ของคุณ!</p>
                 </div>
               )}

@@ -429,15 +429,15 @@ export default function VerifyTab() {
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-4">
-                                <span className="px-3 py-1 bg-amber-100 text-amber-900 border border-amber-300 text-sm font-bold uppercase tracking-wider rounded-lg">Potential Duplicate</span>
+                                <span className="px-3 py-1 bg-amber-100 text-amber-900 border border-amber-300 text-sm font-bold rounded-lg thai-text">อาจซ้ำกับของในสตอก</span>
                                 <span className="text-slate-400 text-sm" aria-hidden="true">•</span>
-                                <span className="text-slate-600 text-sm font-bold">Match Score: {(p.metadata?.similarity_score * 100).toFixed(1)}%</span>
+                                <span className="text-slate-600 text-sm font-bold thai-text">ความเหมือน {(p.metadata?.similarity_score * 100).toFixed(1)}%</span>
                               </div>
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
                                 <div>
                                   <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">ของใหม่ที่พบ</p>
                                   <p className="text-xl font-black text-slate-900 leading-relaxed thai-text break-words">{p.name_th}</p>
-                                  <p className="text-sm text-slate-500 mt-2 font-medium break-words">Cleaned: {p.metadata?.clean_name}</p>
+                                  <p className="text-sm text-slate-500 mt-2 font-medium break-words">หลังทำความสะอาด: {p.metadata?.clean_name}</p>
                                   {renderEvidenceBadges(p)}
                                 </div>
                                 <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200">
@@ -517,12 +517,12 @@ export default function VerifyTab() {
                                     />
                                   </label>
                                 )}
-                                <span className="px-3 py-1 bg-indigo-100 text-indigo-900 border border-indigo-300 text-sm font-bold uppercase tracking-wider rounded-lg">New Unique Product</span>
+                                <span className="px-3 py-1 bg-indigo-100 text-indigo-900 border border-indigo-300 text-sm font-bold rounded-lg thai-text">สินค้าใหม่ ไม่ซ้ำสตอก</span>
                                 <span className="text-slate-400 text-sm" aria-hidden="true">•</span>
-                                <span className="text-slate-600 text-sm font-bold">AI Confidence: {p.confidence_score !== null && p.confidence_score !== undefined ? (p.confidence_score * 100).toFixed(0) : '-'}%</span>
+                                <span className="text-slate-600 text-sm font-bold thai-text">AI มั่นใจ {p.confidence_score !== null && p.confidence_score !== undefined ? (p.confidence_score * 100).toFixed(0) : '-'}%</span>
                               </div>
                               <p className="text-2xl font-black text-slate-900 mb-2 thai-text break-words">{p.name_th}</p>
-                              <p className="text-sm text-slate-500 font-medium break-words">Cleaned: {p.metadata?.clean_name}</p>
+                              <p className="text-sm text-slate-500 font-medium break-words">หลังทำความสะอาด: {p.metadata?.clean_name}</p>
                               {renderEvidenceBadges(p)}
 
                               {activeTab === 'category' && (

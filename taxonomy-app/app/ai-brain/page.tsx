@@ -65,10 +65,10 @@ interface TrainingHistory {
 
 const formatFeatureName = (feature: string) => {
   const map: Record<string, { label: string, icon: any, desc: string }> = {
-    'num_similarity': { label: 'เปรียบเทียบตัวเลข (Number Match)', icon: HashIcon, desc: 'ตรวจสอบรหัสรุ่น หรือขนาดบรรจุภัณฑ์ที่แฝงในชื่อ' },
-    'brand_similarity': { label: 'เปรียบเทียบแบรนด์ (Brand Match)', icon: ShieldCheckIcon, desc: 'ตรวจสอบชื่อยี่ห้อที่ซ่อนอยู่' },
-    'len_diff': { label: 'ความยาวอักษร (Length Diff)', icon: TextIcon, desc: 'ความต่างของความยาวชื่อสินค้า' },
-    'similarity_score': { label: 'ความหมายเชิงลึก (Vector Similarity)', icon: FingerprintIcon, desc: 'ความคล้ายคลึงเวกเตอร์ 384-มิติ' },
+    'num_similarity': { label: 'เปรียบเทียบตัวเลข', icon: HashIcon, desc: 'ตรวจสอบรหัสรุ่น หรือขนาดบรรจุภัณฑ์ที่แฝงในชื่อ' },
+    'brand_similarity': { label: 'เปรียบเทียบแบรนด์', icon: ShieldCheckIcon, desc: 'ตรวจสอบชื่อยี่ห้อที่ซ่อนอยู่' },
+    'len_diff': { label: 'ความยาวชื่อต่างกัน', icon: TextIcon, desc: 'ความต่างของความยาวชื่อสินค้า' },
+    'similarity_score': { label: 'ความหมายใกล้กัน', icon: FingerprintIcon, desc: 'ชื่อสองตัวมีความหมายใกล้กันแค่ไหน' },
   }
   return map[feature] || { label: feature, icon: TargetIcon, desc: 'ฟีเจอร์ตัวแปรอื่นๆ' }
 }
@@ -152,7 +152,6 @@ export default function AIBrainDashboard() {
           <div className="flex-1 flex items-center justify-center">
             <div className="flex flex-col items-center space-y-6">
               <div className="relative">
-                <div className="absolute inset-0 bg-indigo-500 rounded-full blur-xl opacity-20 animate-pulse"></div>
                 <BrainCircuitIcon className="h-20 w-20 text-indigo-400 relative z-10 animate-bounce" />
               </div>
               <p className="thai-text text-xl text-indigo-200 font-medium tracking-wide">กำลังเชื่อมต่อสมองกล AI...</p>
@@ -186,7 +185,7 @@ export default function AIBrainDashboard() {
             )}
 
             {error && (
-              <div className="bg-red-500/10 border border-red-500/30 p-5 rounded-2xl flex items-start backdrop-blur-sm">
+              <div className="bg-red-500/10 border border-red-500/30 p-5 rounded-2xl flex items-start">
                 <AlertTriangleIcon className="w-6 h-6 text-red-400 mr-4 flex-shrink-0 mt-0.5" />
                 <p className="text-red-400 thai-text text-lg">{error}</p>
               </div>
@@ -196,20 +195,19 @@ export default function AIBrainDashboard() {
               <motion.div 
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="bg-slate-800/50 border border-slate-700/50 rounded-[2.5rem] p-16 text-center backdrop-blur-xl"
+                className="bg-slate-800/50 border border-slate-700/50 rounded-[2.5rem] p-16 text-center"
               >
                 <div className="relative inline-block mb-8">
-                  <div className="absolute inset-0 bg-slate-600 rounded-full blur-2xl opacity-20"></div>
                   <BrainCircuitIcon className="w-32 h-32 text-slate-600 relative z-10 mx-auto" />
                 </div>
                 <h2 className="text-3xl font-bold text-slate-200 thai-text mb-4">สมองกลยังไม่ถูกปลุก</h2>
                 <p className="text-slate-400 thai-text text-xl mb-10 max-w-2xl mx-auto leading-relaxed">
-                  ระบบนี้ทำงานเป็นตัวกรองชั้นที่สอง (Secondary Filter) แต่ปัจจุบันยังไม่มีข้อมูลการสอน (Human Feedback) มากพอ โปรดเริ่มใช้งานสแกนสินค้าเพื่อเพิ่มแนวข้อสอบ
+                  โมเดลนี้ช่วยกรองคู่สินค้าเป็นชั้นที่สอง แต่ตอนนี้ยังมีผลตัดสินของคนไม่พอให้เรียน — ตรวจคู่สินค้าในหน้าศูนย์ตรวจสอบข้อมูลเพิ่มก่อน
                 </p>
                 <button 
                   onClick={handleRetrain}
                   disabled={retraining}
-                  className="btn-premium bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white px-12 py-5 rounded-2xl text-xl shadow-[0_0_40px_rgba(99,102,241,0.4)] transition-all duration-300 hover:scale-105"
+                  className="btn-premium bg-indigo-600 hover:bg-indigo-700 text-white px-12 py-5 rounded-2xl text-xl shadow-[0_0_40px_rgba(99,102,241,0.4)] transition-all duration-300 hover:scale-105"
                 >
                   {retraining ? (
                     <span className="flex items-center"><RefreshCwIcon className="w-6 h-6 mr-3 animate-spin" /> กำลังประมวลผล...</span>
@@ -236,7 +234,7 @@ export default function AIBrainDashboard() {
                         <FilterIcon className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
                       </div>
                       <div>
-                        <h2 className="text-2xl font-bold text-slate-800 dark:text-white thai-text">กระบวนการกรองอัจฉริยะ (Smart Filter Pipeline)</h2>
+                        <h2 className="text-2xl font-bold text-slate-800 dark:text-white thai-text">ขั้นตอนกรองคู่สินค้า</h2>
                         <p className="text-slate-500 dark:text-slate-400 thai-text mt-1">วิธีที่ AI แยกแยะ "คู่สินค้าหลอก" ออกจากคู่สินค้าจริง</p>
                       </div>
                     </div>
@@ -255,11 +253,11 @@ export default function AIBrainDashboard() {
                         {/* Step 1 */}
                         <div className={`flex flex-col items-center text-center transition-all duration-500 ${activeStep === 0 || activeStep === 3 ? 'scale-110 opacity-100' : 'scale-95 opacity-50'}`}>
                           <div className={`w-20 h-20 rounded-2xl flex items-center justify-center mb-4 shadow-lg transition-colors duration-500
-                            ${activeStep === 0 || activeStep === 3 ? 'bg-blue-500 text-white' : 'bg-white dark:bg-slate-700 text-slate-400'}`}>
+                            ${activeStep === 0 || activeStep === 3 ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-700 text-slate-400'}`}>
                             <SearchIcon className="w-10 h-10" />
                           </div>
                           <h3 className="font-bold text-slate-800 dark:text-white thai-text text-lg">ด่านแรก</h3>
-                          <p className="text-sm text-slate-500 dark:text-slate-400 thai-text mt-2">ดึงคู่ที่คล้ายกันด้วย Vector Search</p>
+                          <p className="text-sm text-slate-500 dark:text-slate-400 thai-text mt-2">ดึงคู่ที่ชื่อมีความหมายใกล้กัน</p>
                         </div>
                         
                         {/* Step 2 */}
@@ -293,11 +291,11 @@ export default function AIBrainDashboard() {
                     className="bg-white dark:bg-slate-800 rounded-[2rem] p-8 shadow-xl border border-slate-200 dark:border-slate-700"
                   >
                     <div className="flex items-center mb-8">
-                      <div className="bg-purple-100 dark:bg-purple-900/50 p-3 rounded-2xl mr-4">
-                        <SparklesIcon className="w-7 h-7 text-purple-600 dark:text-purple-400" />
+                      <div className="bg-indigo-100 dark:bg-indigo-900/50 p-3 rounded-2xl mr-4">
+                        <SparklesIcon className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
                       </div>
                       <div>
-                        <h2 className="text-2xl font-bold text-slate-800 dark:text-white thai-text">ฟีเจอร์ที่ใช้ตัดสินใจ (Feature Importance)</h2>
+                        <h2 className="text-2xl font-bold text-slate-800 dark:text-white thai-text">ปัจจัยที่ใช้ตัดสิน</h2>
                         <p className="text-slate-500 dark:text-slate-400 thai-text">ปัจจัยที่โมเดลให้ความสำคัญมากที่สุดในการแยกคู่สินค้า</p>
                       </div>
                     </div>
@@ -318,7 +316,7 @@ export default function AIBrainDashboard() {
                                   <p className="text-sm text-slate-500 dark:text-slate-400 thai-text">{featureData.desc}</p>
                                 </div>
                               </div>
-                              <span className="font-black text-2xl text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-purple-500">
+                              <span className="font-black text-2xl text-indigo-700 dark:text-indigo-300">
                                 {feat.importance}%
                               </span>
                             </div>
@@ -327,7 +325,7 @@ export default function AIBrainDashboard() {
                                 initial={{ width: 0 }}
                                 animate={{ width: `${feat.importance}%` }}
                                 transition={{ duration: 1, delay: 0.5 + (index * 0.1) }}
-                                className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full"
+                                className="h-full bg-indigo-600 rounded-full"
                               />
                             </div>
                           </div>
@@ -336,7 +334,7 @@ export default function AIBrainDashboard() {
                       {(!status?.feature_importance || status.feature_importance.length === 0) && (
                         <div className="text-center py-10 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800">
                           <BrainCircuitIcon className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
-                          <p className="text-slate-500 dark:text-slate-400 thai-text">ไม่มีข้อมูล Feature Importance จากโมเดลปัจจุบัน</p>
+                          <p className="text-slate-500 dark:text-slate-400 thai-text">โมเดลตอนนี้ยังไม่มีข้อมูลปัจจัยที่ใช้ตัดสิน</p>
                         </div>
                       )}
                     </div>
@@ -354,11 +352,9 @@ export default function AIBrainDashboard() {
                     transition={{ delay: 0.3 }}
                     className="bg-slate-900 rounded-[2rem] p-8 shadow-2xl border border-slate-800 relative overflow-hidden"
                   >
-                    <div className="absolute -top-10 -right-10 w-40 h-40 bg-indigo-500/30 rounded-full blur-3xl pointer-events-none" />
-                    
                     <h2 className="text-2xl font-bold text-white thai-text mb-3">สอน AI เพิ่มเติม</h2>
                     <p className="text-slate-400 thai-text text-sm leading-relaxed mb-6">
-                      หากคุณเพิ่งตรวจสอบคู่สินค้าในหน้า Catalog เสร็จ สามารถกดปุ่มนี้เพื่อนำข้อมูลใหม่ไปเทรนให้โมเดลเก่งขึ้นทันที!
+                      ถ้าเพิ่งตรวจคู่สินค้าในหน้าศูนย์ตรวจสอบข้อมูลเสร็จ กดปุ่มนี้เพื่อให้โมเดลเรียนจากผลตัดสินใหม่
                     </p>
                     
                     <button 
@@ -389,7 +385,7 @@ export default function AIBrainDashboard() {
                     initial={{ opacity: 0, x: 20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.4 }}
-                    className="bg-white dark:bg-slate-800 rounded-[2rem] p-6 shadow-xl border border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-4"
+                    className="bg-white dark:bg-slate-800 rounded-[2rem] p-6 shadow-xl border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-4"
                   >
                     <div className="bg-emerald-50 dark:bg-emerald-900/20 p-4 sm:p-5 rounded-2xl border border-emerald-100 dark:border-emerald-800/30">
                       <TargetIcon className="w-6 h-6 text-emerald-600 dark:text-emerald-400 mb-2" />
@@ -403,7 +399,7 @@ export default function AIBrainDashboard() {
                     </div>
                     {/* ซ่อนไปเลยถ้าโมเดลยังไม่มีค่านี้ (เทรนไว้ก่อนจะเริ่มเก็บ) ดีกว่าโชว์ 0% หรือเลขเดา */}
                     {status?.average_confidence != null && (
-                      <div className="col-span-2 bg-purple-50 dark:bg-purple-900/20 p-5 rounded-2xl border border-purple-100 dark:border-purple-800/30 flex items-center justify-between">
+                      <div className="sm:col-span-2 xl:col-span-1 2xl:col-span-2 bg-purple-50 dark:bg-purple-900/20 p-5 rounded-2xl border border-purple-100 dark:border-purple-800/30 flex items-center justify-between">
                         <div>
                           <div className="text-sm text-purple-700 dark:text-purple-500 thai-text font-medium mb-1">ความมั่นใจเฉลี่ยตอนทดสอบ</div>
                           <div data-testid="average-confidence" className="text-3xl font-black text-purple-700 dark:text-purple-400">{status.average_confidence}%</div>

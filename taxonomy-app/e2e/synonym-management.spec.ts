@@ -79,8 +79,8 @@ async function removeSynonym(page: Page, lemma: string) {
   const item = itemFor(page, lemma)
   if ((await item.count()) === 0) return
 
-  page.once('dialog', dialog => dialog.accept())
   await item.first().locator('[data-testid^="delete-synonym-"]').click()
+  await page.getByTestId('confirm-dialog-accept').click()
   await expect(itemFor(page, lemma)).toHaveCount(0, { timeout: 15000 })
 }
 
@@ -160,8 +160,8 @@ test.describe('Synonym Management', () => {
     await searchFor(page, lemma)
     await expect(itemFor(page, lemma)).toHaveCount(1)
 
-    page.once('dialog', dialog => dialog.accept())
     await itemFor(page, lemma).first().locator('[data-testid^="delete-synonym-"]').click()
+    await page.getByTestId('confirm-dialog-accept').click()
 
     await expect(itemFor(page, lemma)).toHaveCount(0, { timeout: 15000 })
 

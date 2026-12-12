@@ -42,7 +42,7 @@ export default function Header({ title = 'แดชบอร์ด', subtitle }:
 
 
   return (
-    <header className="bg-white/70 backdrop-blur-lg border-b border-slate-200/50 sticky top-0 z-30">
+    <header className="bg-white border-b border-slate-200/50 sticky top-0 z-30">
       <div className="px-4 sm:px-6 lg:px-8 py-2 sm:py-5">
         <div className="flex items-center justify-between">
           {/* Title Section */}
@@ -78,9 +78,6 @@ export default function Header({ title = 'แดชบอร์ด', subtitle }:
                 <div className="hidden md:block text-left">
                   <p className="text-sm font-bold text-slate-900 thai-text leading-tight">
                     ผู้ดูแลระบบ
-                  </p>
-                  <p className="text-xs font-bold text-indigo-500 uppercase tracking-tight">
-                    Admin
                   </p>
                 </div>
               </button>

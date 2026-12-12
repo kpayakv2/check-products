@@ -49,13 +49,10 @@ export default function WizardLayout({
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 relative overflow-hidden font-sans">
       {/* Decorative Dark Mode Background */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-purple-900/20 rounded-full blur-[150px] pointer-events-none -mr-48 -mt-48" />
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-900/20 rounded-full blur-[120px] pointer-events-none -ml-32 -mb-32" />
-
       {/* Step Indicator */}
-      <div className="bg-slate-900/50 backdrop-blur-xl border-b border-white/5 sticky top-0 z-10">
+      <div className="bg-slate-900/50 border-b border-white/5 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-6 py-8">
-          <nav aria-label="Progress">
+          <nav aria-label="ขั้นตอนการนำเข้า">
             <ol className="flex items-center justify-between">
               {steps.map((step, index) => {
                 const status = getStepStatus(index)
@@ -73,7 +70,7 @@ export default function WizardLayout({
                         <div 
                           className={`h-full transition-colors duration-300 ${
                             status === 'completed' 
-                              ? 'bg-purple-600' 
+                              ? 'bg-indigo-600' 
                               : 'bg-slate-800'
                           }`}
                         />
@@ -97,8 +94,8 @@ export default function WizardLayout({
                         animate={{
                           scale: status === 'current' ? 1.1 : 1,
                           backgroundColor: 
-                            status === 'completed' ? '#7c3aed' : // purple-600
-                            status === 'current' ? '#8b5cf6' : // purple-500
+                            status === 'completed' ? '#4f46e5' : // indigo-600
+                            status === 'current' ? '#6366f1' : // indigo-500
                             '#1e293b' // slate-800
                         }}
                         transition={{ duration: 0.3 }}
@@ -107,12 +104,12 @@ export default function WizardLayout({
                           border-2 transition-all duration-300
                           ${
                             status === 'completed' 
-                              ? 'border-purple-500 shadow-[0_0_15px_rgba(124,58,237,0.5)]' 
+                              ? 'border-indigo-500 shadow-[0_0_15px_rgba(79,70,229,0.5)]' 
                               : status === 'current'
-                              ? 'border-purple-400 shadow-[0_0_20px_rgba(139,92,246,0.6)]'
+                              ? 'border-indigo-400 shadow-[0_0_20px_rgba(99,102,241,0.6)]'
                               : 'border-slate-700 bg-slate-800'
                           }
-                          ${isClickable ? 'hover:shadow-lg hover:shadow-purple-500/20' : ''}
+                          ${isClickable ? 'hover:shadow-lg hover:shadow-indigo-500/20' : ''}
                         `}
                       >
                         {status === 'completed' ? (
@@ -131,7 +128,7 @@ export default function WizardLayout({
                           animate={{
                             color: 
                               status === 'completed'
-                                ? '#c4b5fd' // purple-300
+                                ? '#a5b4fc' // indigo-300
                                 : status === 'current'
                                 ? '#f8fafc' // slate-50
                                 : '#94a3b8', // slate-400
@@ -145,7 +142,7 @@ export default function WizardLayout({
                           <motion.p
                             initial={{ opacity: 0, y: -5 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="text-xs text-purple-300/80 mt-1.5 thai-text"
+                            className="text-xs text-indigo-300/80 mt-1.5 thai-text"
                           >
                             {step.description}
                           </motion.p>
@@ -159,7 +156,7 @@ export default function WizardLayout({
                           className="absolute -bottom-4 left-1/2 transform -translate-x-1/2"
                           transition={{ type: "spring", stiffness: 300, damping: 30 }}
                         >
-                          <ArrowRightIcon className="w-4 h-4 text-purple-400 rotate-90" aria-hidden="true" />
+                          <ArrowRightIcon className="w-4 h-4 text-indigo-400 rotate-90" aria-hidden="true" />
                         </motion.div>
                       )}
                     </button>
@@ -171,12 +168,12 @@ export default function WizardLayout({
 
           {/* Progress Bar */}
           <div className="mt-8 pt-6 border-t border-white/5">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-3 uppercase tracking-widest font-black font-mono">
+            <div className="flex items-center justify-between text-sm text-slate-400 mb-3 font-bold thai-text">
               <span>
-                Step {currentStep + 1} of {totalSteps}
+                ขั้นที่ {currentStep + 1} จาก {totalSteps}
               </span>
-              <span className="text-purple-400">
-                {Math.round(((currentStep + 1) / totalSteps) * 100)}% Complete
+              <span className="text-indigo-400">
+                เสร็จแล้ว {Math.round(((currentStep + 1) / totalSteps) * 100)}%
               </span>
             </div>
             <div 
@@ -193,7 +190,7 @@ export default function WizardLayout({
                   width: `${((currentStep + 1) / totalSteps) * 100}%` 
                 }}
                 transition={{ duration: 0.5, ease: "easeInOut" }}
-                className="bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 h-1.5 rounded-full"
+                className="bg-indigo-500 h-1.5 rounded-full"
               />
             </div>
           </div>

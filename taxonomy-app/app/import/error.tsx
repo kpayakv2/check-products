@@ -19,33 +19,27 @@ export default function Error({
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden">
       {/* Decorative elements */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-sky-50/50 rounded-full blur-[100px] -mr-48 -mt-48 pointer-events-none" />
-      <div className="absolute bottom-10 left-10 w-[300px] h-[300px] bg-indigo-50/30 rounded-full blur-[100px] pointer-events-none" />
-      
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="max-w-md w-full bg-white/80 backdrop-blur-xl rounded-[48px] shadow-2xl p-12 border border-white/20 relative z-10 text-center"
+        className="max-w-md w-full bg-white rounded-[48px] shadow-2xl p-12 border border-white/20 relative z-10 text-center"
       >
-        <div className="w-24 h-24 bg-sky-50 rounded-full flex items-center justify-center mx-auto mb-8 border border-sky-100 shadow-inner">
-           <Upload className="w-10 h-10 text-sky-500" />
+        <div className="w-24 h-24 bg-indigo-50 rounded-full flex items-center justify-center mx-auto mb-8 border border-indigo-100 shadow-inner">
+           <Upload className="w-10 h-10 text-indigo-500" />
         </div>
 
-        <h2 className="text-2xl font-black text-slate-900 mb-2 uppercase tracking-tight">
-          Import Process Error
-        </h2>
-        <h3 className="text-xl font-bold text-slate-700 mb-4 thai-text">
+        <h2 className="text-2xl font-black text-slate-900 mb-4 thai-text">
           ข้อผิดพลาดในการนำเข้าข้อมูล
-        </h3>
+        </h2>
         
         <p className="text-slate-500 mb-10 thai-text leading-relaxed">
-          เกิดข้อผิดพลาดในการอัปโหลดหรือประมวลผลไฟล์ข้อมูลสินค้า กรุณาตรวจสอบความถูกต้องของไฟล์แล้วลองอีกครั้งครับ
+          เกิดข้อผิดพลาดในการอัปโหลดหรือประมวลผลไฟล์ข้อมูลสินค้า กรุณาตรวจสอบความถูกต้องของไฟล์แล้วลองอีกครั้ง
         </p>
 
         <div className="flex flex-col gap-4">
           <button
             onClick={() => reset()}
-            className="w-full flex items-center justify-center gap-3 bg-sky-600 text-white py-5 rounded-[24px] font-black uppercase tracking-widest hover:bg-sky-700 transition-all shadow-xl shadow-sky-100 group"
+            className="w-full flex items-center justify-center gap-3 bg-indigo-600 text-white py-5 rounded-[24px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-100 group"
           >
             <RefreshCcw className="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />
             <span className="thai-text">พยายามอีกครั้ง</span>
@@ -62,7 +56,7 @@ export default function Error({
 
         <div className="mt-10 pt-10 border-t border-slate-100/50">
            <p className="text-xs font-bold text-slate-500 uppercase tracking-[0.3em]">
-             Error ID: {error.digest || 'IMPORT_ERR_UNKNOWN'}
+             รหัสข้อผิดพลาด: {error.digest || 'IMPORT_ERR_UNKNOWN'}
            </p>
         </div>
       </motion.div>

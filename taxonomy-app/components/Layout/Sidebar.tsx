@@ -24,49 +24,49 @@ const navigation = [
     name: 'Dashboard',
     href: '/',
     icon: HomeIcon,
-    description: 'System Overview',
+    description: 'ภาพรวมงานที่ค้าง',
     thai: 'แดชบอร์ด'
   },
   {
     name: 'Product Audit',
     href: '/products',
     icon: ShoppingBagIcon,
-    description: 'Inventory Control',
-    thai: 'จัดการคลังสินค้า'
+    description: 'ค้นและดูสินค้าในสตอก',
+    thai: 'คลังสินค้า'
   },
   {
     name: 'Taxonomy',
     href: '/taxonomy',
     icon: FolderTreeIcon,
-    description: 'Categories & Synonyms',
+    description: 'หมวดหมู่และคำพ้อง',
     thai: 'โครงสร้างหมวดหมู่'
   },
   {
     name: 'Data Quality',
     href: '/data-quality',
     icon: SparklesIcon,
-    description: 'AI Processing Hub',
-    thai: 'ศูนย์ตรวจสอบข้อมูล AI'
+    description: 'ตรวจซ้ำ ตรวจหมวด ส่งเข้า POS',
+    thai: 'ศูนย์ตรวจสอบข้อมูล'
   },
   {
     name: 'AI Brain',
     href: '/ai-brain',
     icon: BrainIcon,
-    description: 'ML Learning Dashboard',
+    description: 'ผลการเรียนรู้ของโมเดล',
     thai: 'สมองกล AI'
   },
   {
     name: 'Data Import',
     href: '/import',
     icon: UploadIcon,
-    description: 'Bulk Intake',
+    description: 'อัปโหลดไฟล์สินค้าใหม่',
     thai: 'นำเข้าข้อมูล'
   },
   {
     name: 'Settings',
     href: '/settings',
     icon: SettingsIcon,
-    description: 'Configuration',
+    description: 'กฎและค่าของระบบ',
     thai: 'ตั้งค่า'
   },
 ]
@@ -160,11 +160,11 @@ export default function Sidebar({ className = '' }: SidebarProps) {
                 <SparklesIcon className="h-6 w-6 text-white" />
               </div>
               <div className="flex flex-col">
-                <div className="text-xl font-black text-slate-900 tracking-tighter uppercase leading-none">
-                  Neural
+                <div className="text-xl font-black text-slate-900 tracking-tight leading-none thai-text">
+                  จัดหมวดสินค้า
                 </div>
-                <p className="text-xs font-bold text-indigo-500 uppercase tracking-widest leading-relaxed mt-1" lang="en">
-                  Taxonomy Engine
+                <p className="text-sm font-bold text-indigo-600 leading-relaxed mt-1 thai-text">
+                  ตรวจซ้ำ · จัดหมวด · ส่ง POS
                 </p>
               </div>
             </div>
@@ -180,7 +180,7 @@ export default function Sidebar({ className = '' }: SidebarProps) {
 
           {/* Navigation */}
           <nav className="flex-1 px-6 py-8 space-y-2 overflow-y-auto relative z-10 custom-scrollbar" aria-label="เมนูหลัก">
-             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-6 px-4" lang="en">Core Orchestration</p>
+             <p className="text-sm font-bold text-slate-500 mb-6 px-4 thai-text">เมนูหลัก</p>
             {navigation.map((item) => {
               const isActive = pathname === item.href
               const Icon = item.icon
@@ -212,9 +212,8 @@ export default function Sidebar({ className = '' }: SidebarProps) {
                   <div className="flex-1">
                     <div className={`font-black text-sm tracking-tight transition-all ${isActive ? 'text-white' : 'text-slate-700'}`}>
                       <span className="thai-text font-black">{item.thai}</span>
-                      <span className="text-xs opacity-75 ml-1.5 font-bold" lang="en">({item.name})</span>
                     </div>
-                    <p className={`text-xs font-bold uppercase tracking-wider leading-relaxed mt-0.5 transition-all ${isActive ? 'text-indigo-100' : 'text-slate-400'}`} lang="en">
+                    <p className={`text-sm font-medium leading-relaxed mt-0.5 transition-all thai-text ${isActive ? 'text-indigo-100' : 'text-slate-500'}`}>
                        {item.description}
                     </p>
                   </div>

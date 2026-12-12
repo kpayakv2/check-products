@@ -266,7 +266,7 @@ export default function DeduplicationStep({
             aria-label="ความคืบหน้าการค้นหาสินค้าซ้ำ"
           >
             <motion.div 
-              className="h-2 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full"
+              className="h-2 bg-indigo-600 rounded-full"
               initial={{ width: 0 }}
               animate={{ width: `${progress}%` }}
               transition={{ duration: 0.5 }}
@@ -286,7 +286,7 @@ export default function DeduplicationStep({
           <WifiOffIcon className="w-5 h-5 text-amber-700 shrink-0" aria-hidden="true" />
           <div className="flex-1">
             <p className="font-bold text-amber-900 thai-text text-sm">ระบบประมวลผลอัจฉริยะไม่พร้อมใช้งาน</p>
-            <p className="text-amber-800 text-xs thai-text">{error} — แสดงผลจำลองเท่านั้น</p>
+            <p className="text-amber-800 text-sm thai-text">{error} — แสดงผลจำลองเท่านั้น</p>
           </div>
           <button 
             onClick={runDeduplication}
@@ -300,9 +300,9 @@ export default function DeduplicationStep({
       {/* Header Info */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight font-noto-sans-thai mb-2 flex items-center gap-3">
+          <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-2 flex items-center gap-3">
             <CopyIcon className="w-8 h-8 text-indigo-600" aria-hidden="true" />
-            จัดการสินค้าชื่อคล้าย (Deduplication)
+            ตรวจสินค้าชื่อคล้าย
           </h2>
           <p className="text-slate-600 font-medium thai-text">
             ระบบได้จัดกลุ่มสินค้าตามความคล้ายคลึงเชิงความหมาย{!isMock && ' — ข้อมูลจากระบบวิเคราะห์จริง'} เพื่อลดภาระการตรวจสอบของคุณ
@@ -313,23 +313,20 @@ export default function DeduplicationStep({
       {/* Triage Dashboard */}
       <div className="grid grid-cols-3 gap-6">
         <div className="bg-emerald-50 border border-emerald-100 rounded-3xl p-6 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl -mr-16 -mt-16" />
           <h4 className="text-emerald-900 font-bold thai-text mb-1">รวมเป็นของชิ้นเดียวกันอัตโนมัติ</h4>
-          <p className="text-emerald-800 text-xs font-bold uppercase tracking-wider mb-4">มั่นใจ &gt; 95%</p>
+          <p className="text-emerald-800 text-sm font-bold mb-4 thai-text">มั่นใจเกิน 95%</p>
           <div className="text-4xl font-black text-emerald-800">{dedupResults.autoMerged.length}</div>
         </div>
         <div className="bg-amber-50 border border-amber-200 rounded-3xl p-6 relative overflow-hidden ring-4 ring-amber-500/20">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl -mr-16 -mt-16" />
           <h4 className="text-amber-900 font-bold thai-text mb-1 flex items-center gap-2">
             รอการตรวจสอบ <AlertTriangleIcon className="w-4 h-4 text-amber-700" aria-hidden="true" />
           </h4>
-          <p className="text-amber-800 text-xs font-bold uppercase tracking-wider mb-4">ก้ำกึ่ง 80-94%</p>
+          <p className="text-amber-800 text-sm font-bold mb-4">ก้ำกึ่ง 80-94%</p>
           <div className="text-4xl font-black text-amber-800">{dedupResults.reviewZone.length}</div>
         </div>
         <div className="bg-blue-50 border border-blue-100 rounded-3xl p-6 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl -mr-16 -mt-16" />
           <h4 className="text-blue-900 font-bold thai-text mb-1">สร้างเป็นของใหม่</h4>
-          <p className="text-blue-800 text-xs font-bold uppercase tracking-wider mb-4">ความเหมือน &lt; 80%</p>
+          <p className="text-blue-800 text-sm font-bold mb-4 thai-text">เหมือนกันไม่ถึง 80%</p>
           <div className="text-4xl font-black text-blue-800">{dedupResults.autoCreated.length}</div>
           {mlAutoNewCount > 0 && (
             <p className="text-xs font-bold text-blue-900 mt-2 thai-text">
@@ -363,7 +360,7 @@ export default function DeduplicationStep({
 
               <div className="border border-slate-100 rounded-3xl overflow-hidden">
                 <div className="px-6 py-3 bg-indigo-700 text-white flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-[0.2em] thai-text">สินค้าที่อัปโหลด</span>
+                  <span className="text-sm font-bold thai-text">สินค้าที่อัปโหลด</span>
                   {currentReviewItem._matched_by === 'barcode_exact' && (
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500 text-white thai-text">
                       ตรงบาร์โค้ด
@@ -390,7 +387,7 @@ export default function DeduplicationStep({
 
               <div className="border border-slate-100 rounded-3xl overflow-hidden">
                 <div className="px-6 py-3 bg-emerald-700 text-white">
-                  <span className="text-xs font-bold uppercase tracking-[0.2em] thai-text">สินค้าในระบบ (อาจจะซ้ำ)</span>
+                  <span className="text-sm font-bold thai-text">สินค้าในระบบ (อาจจะซ้ำ)</span>
                 </div>
                 <div className="p-8 min-h-[140px] flex flex-col justify-between gap-4">
                   <p className="text-lg font-black text-slate-800 thai-text leading-relaxed">
@@ -426,7 +423,6 @@ export default function DeduplicationStep({
             )}
 
             <div className="bg-slate-950 p-8 rounded-[2.5rem] text-center relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-[80px] -mr-32 -mt-32" />
               <div className="relative z-10">
                 <h4 className="text-base font-black text-white thai-text mb-2">สินค้าชิ้นนี้ซ้ำกับของในสตอกหรือไม่</h4>
                 <p className="text-xs text-slate-300 font-bold uppercase tracking-widest mb-8 thai-text">
@@ -445,7 +441,7 @@ export default function DeduplicationStep({
                     onClick={() => decideCurrent('review')}
                     className={`flex-1 px-6 py-4 bg-white/10 hover:bg-white/20 text-white rounded-2xl font-black text-sm transition-all active:scale-95 thai-text ${FOCUS_RING}`}
                   >
-                    ยังไม่ตัดสิน — ไว้ดูที่หน้า Verify
+                    ยังไม่ตัดสิน — ไว้ดูที่แท็บตรวจหมวดหมู่ ในศูนย์ตรวจสอบข้อมูล
                     <span className="block text-xs font-bold text-slate-300 mt-1 tracking-widest">[S] / [↓]</span>
                   </button>
                   <button
@@ -472,7 +468,7 @@ export default function DeduplicationStep({
             <span className="text-emerald-800">ตัดสินว่าซ้ำ {reviewDecidedCounts.duplicate}</span>
             <span className="text-blue-800">ตัดสินว่าของใหม่ {reviewDecidedCounts.new}</span>
             <span className="text-slate-700">
-              ยังไม่ตัดสิน {dedupResults.reviewZone.length - reviewDecidedCount} — จะไปรอที่หน้า Data Quality → Verify
+              ยังไม่ตัดสิน {dedupResults.reviewZone.length - reviewDecidedCount} — จะไปรอที่แท็บตรวจหมวดหมู่ ในศูนย์ตรวจสอบข้อมูล
             </span>
           </div>
         )}

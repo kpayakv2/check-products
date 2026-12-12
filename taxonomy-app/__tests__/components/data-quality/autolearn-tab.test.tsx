@@ -55,7 +55,6 @@ const mockFetch = (response: { ok: boolean; status?: number; body?: unknown }) =
 beforeEach(() => {
   __rulesRef.current = rules
   toastError.mockClear()
-  window.confirm = () => true
   mockFetch({ ok: true, body: { success: true } })
 })
 
@@ -64,6 +63,7 @@ describe('แท็บ Auto-learn', () => {
     render(<AutoLearnTab />)
 
     fireEvent.click(await screen.findByTestId('delete-rule'))
+    fireEvent.click(await screen.findByTestId('confirm-dialog-accept'))
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     const [url, init] = fetchMock.mock.calls[0]
@@ -76,6 +76,7 @@ describe('แท็บ Auto-learn', () => {
     render(<AutoLearnTab />)
 
     fireEvent.click(await screen.findByTestId('delete-rule'))
+    fireEvent.click(await screen.findByTestId('confirm-dialog-accept'))
 
     await waitFor(() => expect(toastError).toHaveBeenCalled())
     expect(screen.getByText('เครื่องเขียน')).toBeInTheDocument()
