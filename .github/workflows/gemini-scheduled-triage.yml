@@ -27,6 +27,8 @@ defaults:
 
 jobs:
   triage:
+    # Off unless GEMINI_ENABLED is 'true' (see gemini-dispatch.yml).
+    if: "${{ vars.GEMINI_ENABLED == 'true' }}"
     runs-on: 'ubuntu-latest'
     timeout-minutes: 7
     permissions:
