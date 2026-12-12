@@ -232,6 +232,7 @@
   "error": null
 }
 ```
+- **`fallback_active: true`** = โมเดล ML ตรวจซ้ำใช้ไม่ได้ ผลเป็น cosine ล้วน · `system_warnings` บอกเหตุ (รวม `load_error` ของไฟล์โมเดล เช่น เวอร์ชันฟีเจอร์ไม่ตรง หรือโหลดไฟล์ไม่ขึ้น — ค่าเดียวกับ `/health` `ml_dedup_model`) และหน้าตรวจซ้ำแสดงเป็นกล่อง "ระบบ AI ไม่พร้อมใช้งาน"
 - `result` เป็น `ScanInternalResponse` (Pydantic) — ชั้นของคิว: `candidates_found` (คะแนน ≥ threshold) → ตัด `skipped_resolved` (คนตัดสินแล้ว หรือกฎตัวเลขว่าคนละสินค้า) → `pairs_found` (เหลือให้คนดู) → ตัดที่ `limit` → `results`
 - **ML ไม่ซ่อนคู่และไม่ผลักคู่ตกเพดาน** (ตั๋ว 02 + ตั๋ว 06, 2026-12-06): คู่ที่ ML เดาว่าคนละชิ้นยังอยู่ใน `results` นับไว้ใน `ml_different_count` และติดป้ายข้อมูลเท่านั้น โดยเรียงคู่ที่กฎตัวเลขยืนยันว่า `DUPLICATE` ขึ้นก่อน แล้วเรียงตาม `similarity` จากมากไปน้อย
 - **AI Agent Judge (`metadata.agent_judge`):** ดึงข้อมูล `similarity_matches` แบบแบ่งหน้า (`.order("id").range(...)` ไม่ติดเพดาน PostgREST 1,000 แถว) แนบ `agent_verdict` (`duplicate` | `different` | `uncertain`), `agent_confidence`, และเหตุผลภาษาไทย `agent_reason` พร้อมตัวนับสรุป `agent_duplicate_count` / `agent_different_count` / `agent_uncertain_count` โดยคง `reviewed = false` ไว้ให้คนตัดสินจริงผ่าน UI
