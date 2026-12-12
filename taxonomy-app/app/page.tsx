@@ -99,14 +99,14 @@ function StatCard({ title, value, hint, icon: Icon, color, index, testId }: {
       </div>
       
       <div className="relative z-10">
-        <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mt-1">{title}</p>
+        <p className="text-sm font-bold text-slate-600 uppercase tracking-wider mt-1">{title}</p>
         <div className="flex items-baseline gap-1 md:gap-2 overflow-hidden">
           <p data-testid={testId} className="text-2xl md:text-4xl font-black text-slate-900 tracking-tighter truncate">
             {value.toLocaleString()}
           </p>
         </div>
         {hint && (
-          <p className="text-xs font-medium text-slate-500 thai-text mt-2 leading-relaxed">{hint}</p>
+          <p className="text-sm font-medium text-slate-500 thai-text mt-2 leading-relaxed">{hint}</p>
         )}
       </div>
     </motion.div>
@@ -266,7 +266,7 @@ export default function Dashboard() {
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between mb-10 md:mb-16 gap-6 overflow-hidden">
                   <div className="min-w-0">
                     <h2 className="text-xl md:text-3xl font-black text-white tracking-tight uppercase truncate">
-                      เมนูดำเนินการหลัก <span className="text-lg md:text-xl text-slate-400 font-bold ml-2" lang="en">(Operational Portal)</span>
+                      เมนูดำเนินการหลัก <span className="hidden md:inline text-xl text-slate-400 font-bold ml-2" lang="en">(Operational Portal)</span>
                     </h2>
                     <p className="text-slate-400 mt-2 font-bold uppercase tracking-[0.2em] text-xs truncate" lang="en">Primary Administrative Interface</p>
                   </div>
