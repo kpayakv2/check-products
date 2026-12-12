@@ -28,15 +28,12 @@ export default function Error({
            <Upload className="w-10 h-10 text-indigo-500" />
         </div>
 
-        <h2 className="text-2xl font-black text-slate-900 mb-2 uppercase tracking-tight">
-          Import Process Error
-        </h2>
-        <h3 className="text-xl font-bold text-slate-700 mb-4 thai-text">
+        <h2 className="text-2xl font-black text-slate-900 mb-4 thai-text">
           ข้อผิดพลาดในการนำเข้าข้อมูล
-        </h3>
+        </h2>
         
         <p className="text-slate-500 mb-10 thai-text leading-relaxed">
-          เกิดข้อผิดพลาดในการอัปโหลดหรือประมวลผลไฟล์ข้อมูลสินค้า กรุณาตรวจสอบความถูกต้องของไฟล์แล้วลองอีกครั้งครับ
+          เกิดข้อผิดพลาดในการอัปโหลดหรือประมวลผลไฟล์ข้อมูลสินค้า กรุณาตรวจสอบความถูกต้องของไฟล์แล้วลองอีกครั้ง
         </p>
 
         <div className="flex flex-col gap-4">
@@ -59,7 +56,7 @@ export default function Error({
 
         <div className="mt-10 pt-10 border-t border-slate-100/50">
            <p className="text-xs font-bold text-slate-500 uppercase tracking-[0.3em]">
-             Error ID: {error.digest || 'IMPORT_ERR_UNKNOWN'}
+             รหัสข้อผิดพลาด: {error.digest || 'IMPORT_ERR_UNKNOWN'}
            </p>
         </div>
       </motion.div>

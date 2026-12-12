@@ -124,11 +124,11 @@ export default function DataCleaningStep({
         <div className="flex gap-4">
           <div className="bg-indigo-50 border border-indigo-100 px-6 py-3 rounded-2xl text-center">
             <div className="text-2xl font-black text-indigo-700">{stats.total}</div>
-            <div className="text-xs font-bold text-indigo-900 uppercase tracking-widest thai-text">รายการทั้งหมด</div>
+            <div className="text-sm font-bold text-indigo-900 thai-text">รายการทั้งหมด</div>
           </div>
           <div className="bg-emerald-50 border border-emerald-100 px-6 py-3 rounded-2xl text-center">
             <div className="text-2xl font-black text-emerald-700">{stats.changed}</div>
-            <div className="text-xs font-bold text-emerald-900 uppercase tracking-widest thai-text">ถูกแก้ไข</div>
+            <div className="text-sm font-bold text-emerald-900 thai-text">ถูกแก้ไข</div>
           </div>
         </div>
       </div>
@@ -141,10 +141,10 @@ export default function DataCleaningStep({
             <thead className="sticky top-0 bg-slate-50 shadow-sm z-10">
               <tr>
                 <th scope="col" className="px-6 py-4 text-xs font-bold text-slate-700 uppercase tracking-wider thai-text w-1/2">
-                  ชื่อดั้งเดิม (Original)
+                  ชื่อในไฟล์
                 </th>
                 <th scope="col" className="px-6 py-4 text-xs font-bold text-indigo-900 uppercase tracking-wider thai-text w-1/2">
-                  ชื่อที่ทำความสะอาดแล้ว (Cleaned)
+                  ชื่อหลังทำความสะอาด
                 </th>
               </tr>
             </thead>

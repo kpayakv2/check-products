@@ -33,9 +33,9 @@ test.describe('Settings keyword rules', () => {
 
   test('ปุ่มลบกฎ Keyword ลบแถวออกจากฐานข้อมูลจริง', async ({ page }) => {
     await page.goto('/settings')
-    await page.getByRole('tab', { name: /keyword/i }).click()
+    await page.getByRole('tab', { name: /กฎคำสำคัญ/ }).click()
 
-    const deleteButton = page.getByRole('button', { name: `ลบกฎ Keyword ${runTag}` })
+    const deleteButton = page.getByRole('button', { name: `ลบกฎคำสำคัญ ${runTag}` })
     await expect(deleteButton).toBeVisible({ timeout: 15000 })
 
     await deleteButton.click()
@@ -50,7 +50,7 @@ test.describe('Settings keyword rules', () => {
     await page.goto('/settings')
     await expect(page.getByRole('note')).toContainText('ยังไม่ได้ใช้ตอนจัดหมวดสินค้า')
 
-    for (const tab of [/regex/i, /keyword/i, /export/i]) {
+    for (const tab of [/กฎ Regex/, /กฎคำสำคัญ/, /ส่งออก/]) {
       await page.getByRole('tab', { name: tab }).click()
       await expect(page.getByRole('button', { name: /JSON Setup|Add Identifier|Add Keywords|แก้ไขกฎ/i })).toHaveCount(0)
     }

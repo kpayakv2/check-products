@@ -179,10 +179,10 @@ export default function TaxonomyManager() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                    <h3 className="text-base sm:text-xl font-black text-slate-800 thai-text leading-tight tracking-tight break-words min-w-0">{node.name_th}</h3>
-                   <span className="px-3 py-1 bg-indigo-50 rounded-full text-xs font-bold text-indigo-400 uppercase tracking-wider border border-indigo-100/50">Level {level}</span>
+                   <span className="px-3 py-1 bg-indigo-50 rounded-full text-sm font-bold text-indigo-600 border border-indigo-100/50 thai-text whitespace-nowrap">ระดับ {level}</span>
                 </div>
                 {node.name_en && (
-                  <p className="text-xs font-bold text-indigo-400 uppercase tracking-wider mt-1 italic break-words">{node.name_en}</p>
+                  <p className="text-xs font-bold text-indigo-400 uppercase tracking-wider mt-1 break-words" lang="en">{node.name_en}</p>
                 )}
                 {node.description && (
                   <p className="text-sm text-slate-500 mt-3 thai-text leading-relaxed bg-white border border-slate-100/50 p-3 sm:p-4 rounded-2xl italic break-words">
@@ -232,7 +232,7 @@ export default function TaxonomyManager() {
              <div className="absolute inset-0 border-4 border-indigo-100 rounded-full" />
              <div className="absolute inset-0 border-4 border-indigo-600 rounded-full border-t-transparent animate-spin" />
           </div>
-          <p className="mt-8 text-xs font-black text-slate-400 uppercase tracking-[0.3em] thai-text">Scanning Taxonomy Tree...</p>
+          <p className="mt-8 text-sm font-bold text-slate-500 thai-text">กำลังโหลดหมวดหมู่…</p>
         </div>
       </div>
     )
@@ -347,7 +347,7 @@ export default function TaxonomyManager() {
                     className="btn-premium px-6 py-3 h-auto text-base group flex-1 sm:flex-none"
                  >
                     <PlusIcon className="h-5 w-5 mr-3 group-hover:rotate-180 transition-transform duration-500" />
-                    <span className="thai-text uppercase font-black tracking-widest">Create Node</span>
+                    <span className="thai-text font-black">สร้างหมวดหมู่</span>
                  </button>
               </div>
             </div>
@@ -359,13 +359,13 @@ export default function TaxonomyManager() {
                   <div className="w-24 h-24 rounded-full bg-slate-50 flex items-center justify-center mb-8 border border-slate-100">
                     <FolderTreeIcon className="h-10 w-10 text-slate-200" />
                   </div>
-                  <h3 className="text-2xl font-black text-slate-900 mb-2 uppercase tracking-tight thai-text">Tree Empty</h3>
-                  <p className="text-slate-400 font-bold uppercase tracking-widest text-xs mb-10">Initializing Root Node Required</p>
+                  <h3 className="text-2xl font-black text-slate-900 mb-2 tracking-tight thai-text">ยังไม่มีหมวดหมู่</h3>
+                  <p className="text-slate-500 font-medium text-sm mb-10 thai-text">เริ่มจากสร้างหมวดหลักก่อน</p>
                   <button
                     onClick={() => setShowForm(true)}
-                    className="btn-premium-secondary px-12 py-5 cursor-pointer font-black uppercase tracking-widest"
+                    className="btn-premium-secondary px-12 py-5 cursor-pointer font-black thai-text"
                   >
-                    Generate First Node
+                    สร้างหมวดแรก
                   </button>
                 </div>
               ) : (
@@ -383,7 +383,7 @@ export default function TaxonomyManager() {
       <Modal
         isOpen={showForm}
         onClose={() => setShowForm(false)}
-        title={editingCategory ? 'แก้ไขหมวดหมู่ (Edit Node)' : 'สร้างหมวดหมู่ใหม่ (Create Node)'}
+        title={editingCategory ? 'แก้ไขหมวดหมู่' : 'สร้างหมวดหมู่ใหม่'}
         titleId="taxonomy-modal-title"
         maxWidth="max-w-2xl"
         className="rounded-[36px]"
@@ -391,8 +391,8 @@ export default function TaxonomyManager() {
         <form onSubmit={handleFormSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label htmlFor="taxonomy-name-th" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                ชื่อหมวดหมู่ภาษาไทย (TH) *
+              <label htmlFor="taxonomy-name-th" className="block text-sm font-bold text-slate-700 thai-text">
+                ชื่อหมวดหมู่ภาษาไทย *
               </label>
               <input
                 id="taxonomy-name-th"
@@ -406,8 +406,8 @@ export default function TaxonomyManager() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="taxonomy-name-en" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                ชื่อภาษาอังกฤษ (EN)
+              <label htmlFor="taxonomy-name-en" className="block text-sm font-bold text-slate-700 thai-text">
+                ชื่อภาษาอังกฤษ (ไม่บังคับ)
               </label>
               <input
                 id="taxonomy-name-en"
@@ -415,14 +415,14 @@ export default function TaxonomyManager() {
                 value={formData.name_en}
                 onChange={(e) => setFormData({ ...formData, name_en: e.target.value })}
                 className={`w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-slate-800 placeholder:text-slate-400 text-sm ${FOCUS_RING}`}
-                placeholder="e.g. Stationery"
+                placeholder="เช่น Stationery"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="taxonomy-desc" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-              คำอธิบายและขอบเขตหมวดหมู่ (Description)
+            <label htmlFor="taxonomy-desc" className="block text-sm font-bold text-slate-700 thai-text">
+              คำอธิบายและขอบเขตหมวดหมู่
             </label>
             <textarea
               id="taxonomy-desc"
@@ -439,14 +439,14 @@ export default function TaxonomyManager() {
               onClick={() => setShowForm(false)}
               className={`flex-1 py-3.5 bg-white border border-slate-200 rounded-2xl font-bold text-slate-700 uppercase tracking-wider hover:bg-slate-50 transition-all text-xs ${FOCUS_RING}`}
             >
-              ยกเลิก (Cancel)
+              ยกเลิก
             </button>
             <button
               type="submit"
               className={`flex-1 btn-premium py-3.5 rounded-2xl font-bold uppercase tracking-wider shadow-lg shadow-indigo-100 text-xs ${FOCUS_RING}`}
             >
               <SaveIcon className="h-4 w-4 mr-2" aria-hidden="true" />
-              บันทึกหมวดหมู่ (Commit Node)
+              บันทึกหมวดหมู่
             </button>
           </div>
         </form>

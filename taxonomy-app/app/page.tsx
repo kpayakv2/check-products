@@ -39,32 +39,28 @@ const EMPTY_STATS: DashboardStats = {
 
 const quickActions = [
   {
-    title: 'Structure Taxonomy',
-    description: 'Hierarchical Mapping',
+    description: 'เพิ่ม แก้ ย้ายหมวด และคำพ้อง',
     icon: FolderTreeIcon,
     color: 'bg-indigo-600',
     href: '/taxonomy',
-    thaiTitle: 'จัดการ Taxonomy'
+    thaiTitle: 'จัดการหมวดหมู่'
   },
   {
-    title: 'Review Centre',
-    description: 'Dedup & Category Review',
+    description: 'ตรวจของซ้ำและหมวดที่ AI แนะนำ',
     icon: BookOpenIcon,
     color: 'bg-emerald-600',
     href: '/data-quality',
     thaiTitle: 'ศูนย์ตรวจสอบข้อมูล'
   },
   {
-    title: 'Stock Browser',
-    description: 'Search The Catalogue',
+    description: 'ค้นหาและดูรายละเอียดสินค้า',
     icon: ShoppingBagIcon,
     color: 'bg-violet-600',
     href: '/products',
     thaiTitle: 'ดูสินค้าในสตอก'
   },
   {
-    title: 'Data Ingestion',
-    description: 'Bulk CSV Processing',
+    description: 'อัปโหลดไฟล์ CSV หรือ Excel',
     icon: UploadIcon,
     color: 'bg-amber-600',
     href: '/import',
@@ -149,7 +145,7 @@ export default function Dashboard() {
                <div className="absolute inset-0 border-4 border-indigo-600 rounded-full border-t-transparent motion-safe:animate-spin" />
                <SparklesIcon className="w-8 h-8 text-indigo-600 motion-safe:animate-pulse" aria-hidden="true" />
             </div>
-            <p className="mt-8 text-xs font-black text-slate-500 uppercase tracking-[0.3em] thai-text" lang="en">Initializing Neural Engine...</p>
+            <p className="mt-8 text-sm font-bold text-slate-500 thai-text">กำลังโหลดข้อมูล…</p>
           </div>
         </div>
       </div>
@@ -257,12 +253,9 @@ export default function Dashboard() {
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between mb-10 md:mb-16 gap-6 overflow-hidden">
                   <div className="min-w-0">
                     <h2 className="text-xl md:text-3xl font-black text-white tracking-tight uppercase truncate">
-                      เมนูดำเนินการหลัก <span className="hidden md:inline text-xl text-slate-400 font-bold ml-2" lang="en">(Operational Portal)</span>
+                      เมนูหลัก
                     </h2>
-                    <p className="text-slate-400 mt-2 font-bold uppercase tracking-[0.2em] text-xs truncate" lang="en">Primary Administrative Interface</p>
-                  </div>
-                  <div className="flex gap-2 shrink-0">
-                     <div className="px-4 py-1.5 md:px-6 md:py-2 bg-white/5 border border-white/10 rounded-full text-xs font-black text-indigo-400 uppercase tracking-widest motion-safe:animate-pulse whitespace-nowrap" lang="en">Neural Optimized</div>
+                    <p className="text-slate-400 mt-2 font-medium text-sm thai-text">ไปที่งานที่ต้องทำต่อ</p>
                   </div>
                 </div>
 
@@ -284,11 +277,8 @@ export default function Dashboard() {
                         <h3 className="text-lg md:text-2xl font-black text-white group-hover:text-slate-900 tracking-tight mb-1 md:mb-2 transition-colors thai-text break-words">
                           {action.thaiTitle}
                         </h3>
-                        <p className="text-xs font-bold text-slate-400 group-hover:text-indigo-600 uppercase tracking-wider mb-1 transition-colors" lang="en">
-                           {action.title}
-                        </p>
                         <div className="flex items-center gap-2 group-hover:gap-4 transition-all">
-                           <span className="text-xs font-medium text-slate-400 group-hover:text-slate-600 transition-colors" lang="en">{action.description}</span>
+                           <span className="text-sm font-medium text-slate-400 group-hover:text-slate-600 transition-colors thai-text">{action.description}</span>
                            <ChevronRightIcon className="w-4 h-4 md:w-5 md:h-5 text-indigo-500 opacity-0 group-hover:opacity-100 transition-all shrink-0" aria-hidden="true" />
                         </div>
                       </div>

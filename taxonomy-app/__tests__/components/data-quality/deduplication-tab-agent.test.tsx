@@ -83,14 +83,14 @@ beforeEach(() => {
 const runScan = async () => {
   render(<DeduplicationTab />)
   fireEvent.click(screen.getByRole('button', { name: /เริ่มการสแกนหาของซ้ำเชิงลึก/ }))
-  await screen.findByText(/Scanning Report/, undefined, { timeout: 5000 })
+  await screen.findByText(/รายงานการสแกนคลังสินค้า/, undefined, { timeout: 5000 })
 }
 
 test('shows AI Agent summary counts and verdict reasons in preview table', async () => {
   await runScan()
 
   const statusBox = screen.getByRole('status')
-  expect(statusBox).toHaveTextContent(/AI Agent คัดกรองแล้ว/)
+  expect(statusBox).toHaveTextContent(/AI ผู้ตรวจคัดกรองแล้ว/)
   expect(statusBox).toHaveTextContent(/ยืนยันซ้ำ 1 คู่/)
   expect(statusBox).toHaveTextContent(/ก้ำกึ่งต้องให้คนดู 1 คู่/)
   expect(statusBox).toHaveTextContent(/คนละสินค้า 1 คู่/)
@@ -117,8 +117,8 @@ test('filter buttons narrow preview rows and audit queue to actionable pairs', a
   expect(screen.queryByText('สบู่อิงอร สูตรส้ม')).not.toBeInTheDocument()
 
   // Proceed to Step 4 Audit with filtered 2 pairs
-  fireEvent.click(screen.getByRole('button', { name: /Proceed to Audit/ }))
+  fireEvent.click(screen.getByRole('button', { name: /เริ่มตรวจทีละคู่/ }))
   expect(await screen.findByText(/1 \/ 2 คู่/)).toBeInTheDocument()
-  expect(screen.getByText(/AI Agent วินิจฉัย:/)).toBeInTheDocument()
+  expect(screen.getByText(/AI ผู้ตรวจว่า:/)).toBeInTheDocument()
   expect(screen.getByText('สินค้าเดียวกัน ต่างแค่คำว่า สี')).toBeInTheDocument()
 })

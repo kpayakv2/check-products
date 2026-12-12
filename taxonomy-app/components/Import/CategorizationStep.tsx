@@ -204,7 +204,7 @@ export default function CategorizationStep({
           <WifiOffIcon className="w-5 h-5 text-amber-700 shrink-0" aria-hidden="true" />
           <div className="flex-1">
             <p className="font-bold text-amber-900 thai-text text-sm">ระบบประมวลผลอัจฉริยะไม่พร้อมใช้งาน</p>
-            <p className="text-amber-800 text-xs thai-text">{error} — ยังไม่มีหมวดแนะนำ ทุกรายการรอคนตรวจที่หน้า Verify</p>
+            <p className="text-amber-800 text-sm thai-text">{error} — ยังไม่มีหมวดแนะนำ ทุกรายการรอคนตรวจที่แท็บตรวจหมวดหมู่ ในศูนย์ตรวจสอบข้อมูล</p>
           </div>
           <button 
             onClick={runCategorization}
@@ -220,28 +220,28 @@ export default function CategorizationStep({
         <div>
           <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-2 flex items-center gap-3">
             <TagsIcon className="w-8 h-8 text-indigo-600" aria-hidden="true" />
-            รีวิวการจัดหมวดหมู่ (Categorization Review)
+            ตรวจหมวดหมู่ที่ AI แนะนำ
           </h2>
           <p className="text-slate-600 font-medium thai-text">ตรวจสอบและยืนยันหมวดหมู่ที่ระบบแนะนำ{!isMock && ' — ข้อมูลจากระบบวิเคราะห์จริง'}</p>
           {autoApprovedCount > 0 && (
             <div className="mt-1 thai-text">
               <p className="text-emerald-800 text-sm font-bold">ML อนุมัติหมวดเอง {autoApprovedCount} รายการ</p>
-              <p className="text-slate-600 text-xs">กดปฏิเสธรายการไหน รายการนั้นจะไปรอคนตรวจที่หน้า Verify แทน</p>
+              <p className="text-slate-600 text-sm">กดปฏิเสธรายการไหน รายการนั้นจะไปรอคนตรวจที่แท็บตรวจหมวดหมู่ ในศูนย์ตรวจสอบข้อมูลแทน</p>
             </div>
           )}
         </div>
         <div className="flex gap-4">
           <div className="bg-indigo-50 border border-indigo-100 px-6 py-3 rounded-2xl text-center">
             <div className="text-2xl font-black text-indigo-700">{suggestions.length}</div>
-            <div className="text-xs font-bold text-indigo-900 uppercase tracking-widest thai-text">ทั้งหมด</div>
+            <div className="text-sm font-bold text-indigo-900 thai-text">ทั้งหมด</div>
           </div>
           <div className="bg-emerald-50 border border-emerald-100 px-6 py-3 rounded-2xl text-center">
             <div className="text-2xl font-black text-emerald-700">{highConfidenceCount}</div>
-            <div className="text-xs font-bold text-emerald-900 uppercase tracking-widest thai-text">มั่นใจสูง</div>
+            <div className="text-sm font-bold text-emerald-900 thai-text">มั่นใจสูง</div>
           </div>
           <div className="bg-amber-50 border border-amber-100 px-6 py-3 rounded-2xl text-center">
             <div className="text-2xl font-black text-amber-700">{pendingCount}</div>
-            <div className="text-xs font-bold text-amber-900 uppercase tracking-widest thai-text">รอตรวจสอบ</div>
+            <div className="text-sm font-bold text-amber-900 thai-text">รอตรวจสอบ</div>
           </div>
         </div>
       </div>

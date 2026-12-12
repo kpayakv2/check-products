@@ -13,10 +13,8 @@ const plexThai = IBM_Plex_Sans_Thai({
 })
 
 export const metadata: Metadata = {
-  title: 'Thai Product Taxonomy Manager',
-  description: 'ระบบจัดการ Taxonomy และ Synonym สำหรับสินค้าภาษาไทย',
-  keywords: ['taxonomy', 'synonym', 'thai', 'product', 'management'],
-  authors: [{ name: 'Product Taxonomy Team' }],
+  title: 'จัดหมวดสินค้า',
+  description: 'ตรวจสินค้าใหม่กับสตอก จัดหมวด และส่งเข้า POS',
 }
 
 export const viewport: Viewport = {

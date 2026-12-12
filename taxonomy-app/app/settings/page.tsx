@@ -25,6 +25,14 @@ import type { KeywordRule, RegexRuleRow, SystemSettings } from '@/types'
 
 const AI_PROVIDER_LABELS = { openai: 'OpenAI', huggingface: 'Hugging Face', local: 'ในเครื่อง' } as const
 
+// match_type ที่มีจริงใน keyword_rules: contains, auto_learned, mined_legacy
+const MATCH_TYPE_LABELS: Record<string, string> = {
+  contains: 'มีคำนี้อยู่ในชื่อ',
+  exact: 'ชื่อตรงทั้งคำ',
+  auto_learned: 'AI เรียนเอง',
+  mined_legacy: 'เรียนจากสินค้าเก่า'
+}
+
 export default function SettingsPage() {
   const { ask, dialog: confirmDialog } = useConfirm()
   const [activeTab, setActiveTab] = useState<'regex' | 'keywords' | 'system' | 'export'>('regex')
@@ -81,7 +89,7 @@ export default function SettingsPage() {
       setRegexRules(regexData || [])
       setKeywordRules(keywordData || [])
     } catch (error) {
-      toast.error('Failed to load rules')
+      toast.error('โหลดกฎไม่สำเร็จ')
       console.error(error)
     } finally {
       setIsLoading(false)
@@ -115,9 +123,9 @@ export default function SettingsPage() {
         body: JSON.stringify(systemSettings)
       })
       if (!response.ok) throw new Error(`บันทึกไม่สำเร็จ (${response.status})`)
-      toast.success('System settings saved')
+      toast.success('บันทึกค่าระบบแล้ว')
     } catch (error) {
-      toast.error('Failed to save system settings')
+      toast.error('บันทึกค่าระบบไม่สำเร็จ')
       console.error(error)
     }
   }
@@ -196,7 +204,7 @@ export default function SettingsPage() {
 
   const runTests = () => {
     if (!testInput.trim()) {
-      toast.error('Please enter test input')
+      toast.error('พิมพ์ชื่อสินค้าที่จะทดสอบก่อน')
       return
     }
 
@@ -244,7 +252,7 @@ export default function SettingsPage() {
     a.download = `taxonomy-rules-${new Date().toISOString().split('T')[0]}.json`
     a.click()
     URL.revokeObjectURL(url)
-    toast.success('Rules exported successfully')
+    toast.success('ดาวน์โหลดไฟล์กฎแล้ว')
   }
 
   /**
@@ -276,10 +284,10 @@ export default function SettingsPage() {
   }
 
   const tabs = [
-    { id: 'regex', name: 'Regex Rules', icon: SearchIcon },
-    { id: 'keywords', name: 'Keyword Rules', icon: CodeIcon },
-    { id: 'system', name: 'System Settings', icon: SettingsIcon },
-    { id: 'export', name: 'Export', icon: DownloadIcon }
+    { id: 'regex', name: 'กฎ Regex', icon: SearchIcon },
+    { id: 'keywords', name: 'กฎคำสำคัญ', icon: CodeIcon },
+    { id: 'system', name: 'ค่าระบบ', icon: SettingsIcon },
+    { id: 'export', name: 'ส่งออก', icon: DownloadIcon }
   ]
 
   const handleTabKeyDown = (e: React.KeyboardEvent, index: number) => {
@@ -352,7 +360,7 @@ export default function SettingsPage() {
                     )}
                     <span className="relative z-10 flex items-center gap-2">
                       <Icon className="w-4 h-4" aria-hidden="true" />
-                      <span className={`text-xs font-bold uppercase tracking-wider transition-colors ${isActive ? 'text-indigo-700' : 'text-slate-600'}`}>
+                      <span className={`text-sm font-bold transition-colors ${isActive ? 'text-indigo-700' : 'text-slate-600'}`}>
                         {tab.name}
                       </span>
                     </span>
@@ -383,7 +391,7 @@ export default function SettingsPage() {
                       <div className="space-y-8">
                         <div className="flex items-center justify-between">
                           <div>
-                            <h2 className="text-2xl font-black text-slate-800 tracking-tight uppercase">Regular Expression Engine</h2>
+                            <h2 className="text-2xl font-black text-slate-800 tracking-tight thai-text">กฎ Regex</h2>
                             <p className="text-sm font-medium text-slate-600 thai-text">กำหนดกฎสำหรับการแยกคุณลักษณะสินค้าจากข้อความอัตโนมัติ</p>
                           </div>
                         </div>
@@ -408,17 +416,17 @@ export default function SettingsPage() {
                                       <SearchIcon className="w-5 h-5" aria-hidden="true" />
                                     </div>
                                     <h3 className="text-base sm:text-xl font-extrabold text-slate-800 tracking-tight break-words min-w-0">{rule.name}</h3>
-                                    <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${
+                                    <span className={`px-3 py-1 rounded-full text-sm font-bold border ${
                                       rule.is_active ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300'
                                     }`}>
-                                      {rule.is_active ? 'Production Ready' : 'DRAFT'}
+                                      {rule.is_active ? 'เปิดใช้' : 'ร่าง'}
                                     </span>
                                   </div>
                                   <p className="text-sm font-medium text-slate-600 thai-text leading-relaxed mb-4 sm:mb-6 break-words">{rule.description}</p>
                                   
                                   <div className="flex flex-wrap gap-4 items-center">
                                     <div className="px-4 py-2 bg-slate-900 rounded-2xl flex items-center gap-3 border border-white/10 shadow-lg max-w-full min-w-0">
-                                      <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider border-r border-white/10 pr-3">Pattern</span>
+                                      <span className="text-sm font-bold text-indigo-300 border-r border-white/10 pr-3 thai-text whitespace-nowrap">รูปแบบ</span>
                                       <code className="text-sm font-mono font-bold text-indigo-100 break-all min-w-0">{rule.pattern}</code>
                                     </div>
                                   </div>
@@ -436,8 +444,8 @@ export default function SettingsPage() {
                       <div className="space-y-8">
                          <div className="flex items-center justify-between">
                           <div>
-                            <h2 className="text-2xl font-black text-slate-800 tracking-tight uppercase">Keyword Logic</h2>
-                            <p className="text-sm font-medium text-slate-600 thai-text">ตรรกะสำหรับการจับคูสินค้าด้วยคำสำคัญ (Keyword Mapping)</p>
+                            <h2 className="text-2xl font-black text-slate-800 tracking-tight thai-text">กฎคำสำคัญ</h2>
+                            <p className="text-sm font-medium text-slate-600 thai-text">ชื่อสินค้าที่มีคำเหล่านี้จะถูกเสนอเข้าหมวดที่กฎชี้</p>
                           </div>
                         </div>
 
@@ -454,8 +462,8 @@ export default function SettingsPage() {
                                       <CodeIcon className="w-5 h-5" aria-hidden="true" />
                                     </div>
                                     <h3 className="text-base sm:text-xl font-extrabold text-slate-800 tracking-tight break-words min-w-0">{rule.name}</h3>
-                                    <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-100 text-indigo-900 border border-indigo-300">
-                                      {rule.match_type} MATCH
+                                    <span className="px-3 py-1 rounded-full text-sm font-bold bg-indigo-100 text-indigo-900 border border-indigo-300">
+                                      {(rule.match_type && MATCH_TYPE_LABELS[rule.match_type]) ?? rule.match_type}
                                     </span>
                                   </div>
                                   <p className="text-sm font-medium text-slate-600 thai-text leading-relaxed mb-4 sm:mb-6 break-words">{rule.description}</p>
@@ -465,14 +473,14 @@ export default function SettingsPage() {
                                       <span key={i} className="px-3 py-1 bg-slate-100 border border-slate-300 rounded-lg text-sm font-bold text-slate-700">{k}</span>
                                     ))}
                                     {rule.keywords.length > 10 && (
-                                      <span className="text-xs font-bold text-slate-500">+{rule.keywords.length - 10} more</span>
+                                      <span className="text-sm font-bold text-slate-500">อีก {rule.keywords.length - 10} คำ</span>
                                     )}
                                   </div>
                                 </div>
                                 <div className="flex flex-col shrink-0 gap-2 reveal-on-hover transition-all">
                                   <button
                                     type="button"
-                                    aria-label={`ลบกฎ Keyword ${rule.name}`}
+                                    aria-label={`ลบกฎคำสำคัญ ${rule.name}`}
                                     onClick={() => deleteKeywordRule(rule)}
                                     disabled={deletingRuleId === rule.id}
                                     className={`w-11 h-11 disabled:opacity-50 disabled:cursor-wait flex items-center justify-center bg-white rounded-xl text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-all ${FOCUS_RING}`}
@@ -492,12 +500,12 @@ export default function SettingsPage() {
                       <div className="space-y-12">
                         <div className="flex items-center justify-between">
                           <div>
-                            <h2 className="text-2xl font-black text-slate-800 tracking-tight uppercase">Global Policy</h2>
-                            <p className="text-sm font-medium text-slate-600 thai-text">คอนฟิกูเรชันหลักสำหรับ AI Engine และ System Behavior</p>
+                            <h2 className="text-2xl font-black text-slate-800 tracking-tight thai-text">ค่าระบบ</h2>
+                            <p className="text-sm font-medium text-slate-600 thai-text">ค่าการค้นหาและโมเดล AI ที่ใช้ทั้งระบบ</p>
                           </div>
                           <button onClick={saveSystemSettings} className={`btn-premium px-10 ${FOCUS_RING}`}>
                             <SaveIcon className="w-4 h-4 mr-2" aria-hidden="true" />
-                            Apply Changes
+                            บันทึก
                           </button>
                         </div>
 
@@ -507,13 +515,13 @@ export default function SettingsPage() {
                                <div className="p-2 bg-indigo-50 rounded-xl text-indigo-600 border border-indigo-100/50">
                                   <SearchIcon className="w-5 h-5" aria-hidden="true" />
                                </div>
-                               <h3 className="text-lg font-black text-slate-900 tracking-tight uppercase">Search & Indexing</h3>
+                               <h3 className="text-lg font-black text-slate-900 tracking-tight thai-text">การค้นหา</h3>
                             </div>
                             
                             <div className="space-y-4">
                               <div>
-                                <label htmlFor="setting-default-search-strategy" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 px-1">
-                                  Default Search Strategy
+                                <label htmlFor="setting-default-search-strategy" className="block text-sm font-bold text-slate-700 thai-text mb-2 px-1">
+                                  วิธีค้นหาเริ่มต้น
                                 </label>
                                 <select
                                   id="setting-default-search-strategy"
@@ -524,16 +532,16 @@ export default function SettingsPage() {
                                   }))}
                                   className={`select-premium w-full text-sm font-bold ${FOCUS_RING}`}
                                 >
-                                  <option value="vector">Semantic Vector Search</option>
-                                  <option value="text">Fuzzy Text Matching</option>
-                                  <option value="hybrid">Intelligent Hybrid (AI Recommended)</option>
+                                  <option value="vector">เทียบความหมาย</option>
+                                  <option value="text">เทียบตัวอักษร</option>
+                                  <option value="hybrid">ผสมทั้งสองแบบ (แนะนำ)</option>
                                 </select>
                               </div>
                               
                               <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                  <label htmlFor="setting-max-results" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 px-1">
-                                    Max Result Cap
+                                  <label htmlFor="setting-max-results" className="block text-sm font-bold text-slate-700 thai-text mb-2 px-1">
+                                    จำนวนผลลัพธ์สูงสุด
                                   </label>
                                   <input
                                     id="setting-max-results"
@@ -547,8 +555,8 @@ export default function SettingsPage() {
                                   />
                                 </div>
                                 <div>
-                                  <label htmlFor="setting-confidence-threshold" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 px-1">
-                                    Confidence Thres.
+                                  <label htmlFor="setting-confidence-threshold" className="block text-sm font-bold text-slate-700 thai-text mb-2 px-1">
+                                    ความมั่นใจขั้นต่ำ
                                   </label>
                                   <input
                                     id="setting-confidence-threshold"
@@ -570,13 +578,13 @@ export default function SettingsPage() {
                                <div className="p-2 bg-emerald-50 rounded-xl text-emerald-600 border border-emerald-100/50">
                                   <ZapIcon className="w-5 h-5" aria-hidden="true" />
                                </div>
-                               <h3 className="text-lg font-black text-slate-900 tracking-tight uppercase">AI Engine Settings</h3>
+                               <h3 className="text-lg font-black text-slate-900 tracking-tight thai-text">โมเดล AI</h3>
                             </div>
 
                             <div className="space-y-4">
                               <div>
-                                <label htmlFor="setting-active-model" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 px-1">
-                                  Active Model
+                                <label htmlFor="setting-active-model" className="block text-sm font-bold text-slate-700 thai-text mb-2 px-1">
+                                  โมเดลที่ใช้
                                 </label>
                                 <select
                                   id="setting-active-model"
@@ -587,16 +595,16 @@ export default function SettingsPage() {
                                   }))}
                                   className={`select-premium w-full text-sm font-bold ${FOCUS_RING}`}
                                 >
-                                  <option value="paraphrase-multilingual-MiniLM-L12-v2">OpenAI Ada-V2</option>
+                                  <option value="paraphrase-multilingual-MiniLM-L12-v2">MiniLM หลายภาษา (384 มิติ)</option>
                                   <option value="multilingual-e5-large">Multilingual E5 Large</option>
                                 </select>
                               </div>
                               
                               <div>
-                                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 px-1">
-                                  Preference Provider
+                                <label className="block text-sm font-bold text-slate-700 thai-text mb-2 px-1">
+                                  ผู้ให้บริการ
                                 </label>
-                                <div role="radiogroup" aria-label="Preference Provider" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <div role="radiogroup" aria-label="ผู้ให้บริการ" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                   {(['openai', 'huggingface', 'local'] as const).map((provider) => (
                                     <button
                                       key={provider}
@@ -628,7 +636,7 @@ export default function SettingsPage() {
                     {activeTab === 'export' && (
                       <div className="space-y-12">
                         <div>
-                          <h2 className="text-2xl font-black text-slate-800 tracking-tight uppercase mb-2">Workspace Portability</h2>
+                          <h2 className="text-2xl font-black text-slate-800 tracking-tight thai-text mb-2">ส่งออก</h2>
                           <p className="text-sm font-medium text-slate-600 thai-text">ดาวน์โหลดกฎและค่าตั้งค่าทั้งหมดเป็นไฟล์ JSON เก็บไว้เป็นสำเนา</p>
                         </div>
                         
@@ -637,10 +645,10 @@ export default function SettingsPage() {
                             <div className="w-16 h-16 bg-indigo-50 rounded-3xl flex items-center justify-center text-indigo-600 mb-6 group-hover:scale-110 transition-transform">
                               <DownloadIcon className="w-8 h-8" aria-hidden="true" />
                             </div>
-                            <h3 className="text-xl font-bold text-slate-900 tracking-tight uppercase mb-2">Export Library</h3>
+                            <h3 className="text-xl font-bold text-slate-900 tracking-tight thai-text mb-2">ไฟล์กฎทั้งหมด</h3>
                             <p className="text-sm font-medium text-slate-600 thai-text mb-8 px-8">บันทึกกฎทั้งหมดลงไฟล์ JSON สำหรับใช้เป็นชุดข้อมูลสำรองหรือย้ายเครื่อง</p>
                             <button onClick={exportRules} className={`btn-premium w-full justify-center py-4 ${FOCUS_RING}`}>
-                              Generate Ruleset Snapshot
+                              ดาวน์โหลดไฟล์กฎ (JSON)
                             </button>
                           </div>
                         </div>
@@ -659,15 +667,15 @@ export default function SettingsPage() {
                           <ActivityIcon className="w-5 h-5" aria-hidden="true" />
                        </div>
                        <div>
-                          <h3 className="text-lg font-black text-slate-900 tracking-tight uppercase">Rule Sandbox</h3>
-                          <p className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Isolated Environment</p>
+                          <h3 className="text-lg font-black text-slate-900 tracking-tight thai-text">ลองกฎ</h3>
+                          <p className="text-sm font-medium text-indigo-600 thai-text">ไม่บันทึกอะไรลงระบบ</p>
                        </div>
                     </div>
                     
                     <div className="space-y-6">
                       <div>
-                        <label htmlFor="sandbox-test-input" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 px-1">
-                          Source Payload (Single Item)
+                        <label htmlFor="sandbox-test-input" className="block text-sm font-bold text-slate-700 mb-3 px-1">
+                          ชื่อสินค้าที่จะลอง
                         </label>
                         <textarea
                           id="sandbox-test-input"
@@ -684,7 +692,7 @@ export default function SettingsPage() {
                         className={`btn-premium w-full py-4 text-sm tracking-[0.1em] justify-center group shadow-indigo-600/25 ${FOCUS_RING}`}
                       >
                         <ZapIcon className="w-4 h-4 mr-2 group-hover:motion-safe:animate-pulse" aria-hidden="true" />
-                        Execute Core Test
+                        ลองกฎ
                       </button>
                     </div>
                   </div>
@@ -692,8 +700,8 @@ export default function SettingsPage() {
                   {/* Test Results Display */}
                   <div className="p-8 bg-indigo-50/20 min-h-[300px]" aria-live="polite">
                     <div className="flex items-center justify-between mb-6">
-                       <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wider px-1">Logic Trace Results</h4>
-                       <span className="text-xs font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-md border border-indigo-100">{testResults.length} Hits</span>
+                       <h4 className="text-sm font-bold text-slate-600 px-1 thai-text">ผลลัพธ์</h4>
+                       <span className="text-sm font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-md border border-indigo-100">ตรง {testResults.length} กฎ</span>
                     </div>
 
                     {testResults.length > 0 ? (
@@ -731,8 +739,8 @@ export default function SettingsPage() {
                          <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm border border-slate-100 mb-6">
                             <ActivityIcon className="w-8 h-8 text-indigo-500" aria-hidden="true" />
                          </div>
-                         <p className="text-sm font-bold text-slate-500 uppercase tracking-wider leading-relaxed px-4 sm:px-10">
-                            ไม่มีกฎที่จับคู่กันได้ (Miss)<br/>กรุณาเพิ่มความเข้มข้นของ Keywords หรือปรับปรุง Regex Pattern
+                         <p className="text-sm font-bold text-slate-500 thai-text leading-relaxed px-4 sm:px-10">
+                            ไม่มีกฎไหนตรงกับชื่อนี้<br/>ลองเพิ่มคำสำคัญ หรือปรับรูปแบบ Regex
                          </p>
                       </div>
                     )}

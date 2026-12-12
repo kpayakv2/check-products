@@ -231,7 +231,7 @@ export default function ImportHistory() {
                           <p className="text-sm font-bold text-slate-800 thai-text break-all">{displayName}</p>
                         </div>
                         <div className="bg-white rounded-xl p-3 border border-slate-100">
-                          <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Storage Path</p>
+                          <p className="text-sm font-bold text-slate-600 mb-1 thai-text">ที่เก็บไฟล์</p>
                           <p className="text-xs font-mono text-slate-700 break-all">{rec.metadata?.storage_path ?? '-'}</p>
                         </div>
                         <div className="bg-white rounded-xl p-3 border border-slate-100">

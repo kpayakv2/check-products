@@ -28,14 +28,13 @@ export default function TaxonomyError({
              <FolderTreeIcon className="w-8 h-8" />
           </div>
           <div>
-            <h2 className="text-2xl font-black text-slate-900 thai-text uppercase tracking-tight">Taxonomy Error</h2>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Hierarchical Sync Failed</p>
+            <h2 className="text-2xl font-black text-slate-900 thai-text tracking-tight">โหลดโครงสร้างหมวดหมู่ไม่สำเร็จ</h2>
           </div>
         </div>
 
         <div className="bg-rose-50/50 border border-rose-100/50 rounded-3xl p-6 mb-10">
-           <p className="text-rose-600 text-sm thai-text leading-relaxed italic">
-             "เกิดความล่าช้าหรือข้อผิดพลาดในการโหลดโครงสร้าง Taxonomy Tree กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตหรือลองรีเฟรชหน้าจอนี้อีกครั้ง"
+           <p className="text-rose-600 text-sm thai-text leading-relaxed">
+             โหลดโครงสร้างหมวดหมู่ช้าเกินไปหรือผิดพลาด ตรวจการเชื่อมต่อแล้วลองโหลดใหม่อีกครั้ง
            </p>
         </div>
 
@@ -45,7 +44,7 @@ export default function TaxonomyError({
             className="flex-1 flex items-center justify-center gap-3 bg-indigo-600 text-white py-5 rounded-3xl font-black uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-200"
           >
             <RefreshCcwIcon className="w-5 h-5" />
-            <span className="thai-text">Reload Tree</span>
+            <span className="thai-text">โหลดใหม่</span>
           </button>
           
           <Link 
@@ -53,7 +52,7 @@ export default function TaxonomyError({
             className="flex-1 flex items-center justify-center gap-3 bg-white border border-slate-100 text-slate-400 py-5 rounded-3xl font-black uppercase tracking-widest hover:bg-slate-50 hover:text-slate-900 transition-all"
           >
             <ArrowLeftIcon className="w-5 h-5" />
-            <span className="thai-text">Exit to Home</span>
+            <span className="thai-text">กลับหน้าหลัก</span>
           </Link>
         </div>
       </motion.div>

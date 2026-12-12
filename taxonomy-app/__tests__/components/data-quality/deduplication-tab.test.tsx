@@ -65,7 +65,7 @@ beforeEach(() => {
 const scanToPreview = async () => {
   render(<DeduplicationTab />)
   fireEvent.click(screen.getByRole('button', { name: /เริ่มการสแกนหาของซ้ำเชิงลึก/ }))
-  await screen.findByText(/Scanning Report/, undefined, { timeout: 5000 })
+  await screen.findByText(/รายงานการสแกนคลังสินค้า/, undefined, { timeout: 5000 })
 }
 
 test('preview says how many pairs the limit held back', async () => {
@@ -91,6 +91,6 @@ test('rescanning for the rest asks the backend for every pair it found', async (
 
 test('the audit queue keeps the pair the ML calls different', async () => {
   await scanToPreview()
-  fireEvent.click(screen.getByRole('button', { name: /Proceed to Audit/ }))
+  fireEvent.click(screen.getByRole('button', { name: /เริ่มตรวจทีละคู่/ }))
   expect(await screen.findByText(/1 \/ 2 คู่/)).toBeInTheDocument()
 })

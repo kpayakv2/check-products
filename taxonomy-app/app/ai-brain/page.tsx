@@ -65,10 +65,10 @@ interface TrainingHistory {
 
 const formatFeatureName = (feature: string) => {
   const map: Record<string, { label: string, icon: any, desc: string }> = {
-    'num_similarity': { label: 'เปรียบเทียบตัวเลข (Number Match)', icon: HashIcon, desc: 'ตรวจสอบรหัสรุ่น หรือขนาดบรรจุภัณฑ์ที่แฝงในชื่อ' },
-    'brand_similarity': { label: 'เปรียบเทียบแบรนด์ (Brand Match)', icon: ShieldCheckIcon, desc: 'ตรวจสอบชื่อยี่ห้อที่ซ่อนอยู่' },
-    'len_diff': { label: 'ความยาวอักษร (Length Diff)', icon: TextIcon, desc: 'ความต่างของความยาวชื่อสินค้า' },
-    'similarity_score': { label: 'ความหมายเชิงลึก (Vector Similarity)', icon: FingerprintIcon, desc: 'ความคล้ายคลึงเวกเตอร์ 384-มิติ' },
+    'num_similarity': { label: 'เปรียบเทียบตัวเลข', icon: HashIcon, desc: 'ตรวจสอบรหัสรุ่น หรือขนาดบรรจุภัณฑ์ที่แฝงในชื่อ' },
+    'brand_similarity': { label: 'เปรียบเทียบแบรนด์', icon: ShieldCheckIcon, desc: 'ตรวจสอบชื่อยี่ห้อที่ซ่อนอยู่' },
+    'len_diff': { label: 'ความยาวชื่อต่างกัน', icon: TextIcon, desc: 'ความต่างของความยาวชื่อสินค้า' },
+    'similarity_score': { label: 'ความหมายใกล้กัน', icon: FingerprintIcon, desc: 'ชื่อสองตัวมีความหมายใกล้กันแค่ไหน' },
   }
   return map[feature] || { label: feature, icon: TargetIcon, desc: 'ฟีเจอร์ตัวแปรอื่นๆ' }
 }
@@ -202,7 +202,7 @@ export default function AIBrainDashboard() {
                 </div>
                 <h2 className="text-3xl font-bold text-slate-200 thai-text mb-4">สมองกลยังไม่ถูกปลุก</h2>
                 <p className="text-slate-400 thai-text text-xl mb-10 max-w-2xl mx-auto leading-relaxed">
-                  ระบบนี้ทำงานเป็นตัวกรองชั้นที่สอง (Secondary Filter) แต่ปัจจุบันยังไม่มีข้อมูลการสอน (Human Feedback) มากพอ โปรดเริ่มใช้งานสแกนสินค้าเพื่อเพิ่มแนวข้อสอบ
+                  โมเดลนี้ช่วยกรองคู่สินค้าเป็นชั้นที่สอง แต่ตอนนี้ยังมีผลตัดสินของคนไม่พอให้เรียน — ตรวจคู่สินค้าในหน้าศูนย์ตรวจสอบข้อมูลเพิ่มก่อน
                 </p>
                 <button 
                   onClick={handleRetrain}
@@ -234,7 +234,7 @@ export default function AIBrainDashboard() {
                         <FilterIcon className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
                       </div>
                       <div>
-                        <h2 className="text-2xl font-bold text-slate-800 dark:text-white thai-text">กระบวนการกรองอัจฉริยะ (Smart Filter Pipeline)</h2>
+                        <h2 className="text-2xl font-bold text-slate-800 dark:text-white thai-text">ขั้นตอนกรองคู่สินค้า</h2>
                         <p className="text-slate-500 dark:text-slate-400 thai-text mt-1">วิธีที่ AI แยกแยะ "คู่สินค้าหลอก" ออกจากคู่สินค้าจริง</p>
                       </div>
                     </div>
@@ -257,7 +257,7 @@ export default function AIBrainDashboard() {
                             <SearchIcon className="w-10 h-10" />
                           </div>
                           <h3 className="font-bold text-slate-800 dark:text-white thai-text text-lg">ด่านแรก</h3>
-                          <p className="text-sm text-slate-500 dark:text-slate-400 thai-text mt-2">ดึงคู่ที่คล้ายกันด้วย Vector Search</p>
+                          <p className="text-sm text-slate-500 dark:text-slate-400 thai-text mt-2">ดึงคู่ที่ชื่อมีความหมายใกล้กัน</p>
                         </div>
                         
                         {/* Step 2 */}
@@ -295,7 +295,7 @@ export default function AIBrainDashboard() {
                         <SparklesIcon className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
                       </div>
                       <div>
-                        <h2 className="text-2xl font-bold text-slate-800 dark:text-white thai-text">ฟีเจอร์ที่ใช้ตัดสินใจ (Feature Importance)</h2>
+                        <h2 className="text-2xl font-bold text-slate-800 dark:text-white thai-text">ปัจจัยที่ใช้ตัดสิน</h2>
                         <p className="text-slate-500 dark:text-slate-400 thai-text">ปัจจัยที่โมเดลให้ความสำคัญมากที่สุดในการแยกคู่สินค้า</p>
                       </div>
                     </div>
@@ -334,7 +334,7 @@ export default function AIBrainDashboard() {
                       {(!status?.feature_importance || status.feature_importance.length === 0) && (
                         <div className="text-center py-10 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800">
                           <BrainCircuitIcon className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
-                          <p className="text-slate-500 dark:text-slate-400 thai-text">ไม่มีข้อมูล Feature Importance จากโมเดลปัจจุบัน</p>
+                          <p className="text-slate-500 dark:text-slate-400 thai-text">โมเดลตอนนี้ยังไม่มีข้อมูลปัจจัยที่ใช้ตัดสิน</p>
                         </div>
                       )}
                     </div>
@@ -354,7 +354,7 @@ export default function AIBrainDashboard() {
                   >
                     <h2 className="text-2xl font-bold text-white thai-text mb-3">สอน AI เพิ่มเติม</h2>
                     <p className="text-slate-400 thai-text text-sm leading-relaxed mb-6">
-                      หากคุณเพิ่งตรวจสอบคู่สินค้าในหน้า Catalog เสร็จ สามารถกดปุ่มนี้เพื่อนำข้อมูลใหม่ไปเทรนให้โมเดลเก่งขึ้นทันที!
+                      ถ้าเพิ่งตรวจคู่สินค้าในหน้าศูนย์ตรวจสอบข้อมูลเสร็จ กดปุ่มนี้เพื่อให้โมเดลเรียนจากผลตัดสินใหม่
                     </p>
                     
                     <button 

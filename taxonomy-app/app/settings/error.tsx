@@ -28,15 +28,12 @@ export default function Error({
            <Settings className="w-10 h-10 text-slate-500" />
         </div>
 
-        <h2 className="text-2xl font-black text-slate-900 mb-2 uppercase tracking-tight">
-          Settings Configuration Error
-        </h2>
-        <h3 className="text-xl font-bold text-slate-700 mb-4 thai-text">
+        <h2 className="text-2xl font-black text-slate-900 mb-4 thai-text">
           ข้อผิดพลาดในการตั้งค่าระบบ
-        </h3>
+        </h2>
         
         <p className="text-slate-500 mb-10 thai-text leading-relaxed">
-          ไม่สามารถบันทึกหรือดึงข้อมูลการตั้งค่าได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง หรือตรวจสอบการเชื่อมต่อครับ
+          ไม่สามารถบันทึกหรือดึงข้อมูลการตั้งค่าได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง หรือตรวจสอบการเชื่อมต่อ
         </p>
 
         <div className="flex flex-col gap-4">
@@ -59,7 +56,7 @@ export default function Error({
 
         <div className="mt-10 pt-10 border-t border-slate-100/50">
            <p className="text-xs font-bold text-slate-500 uppercase tracking-[0.3em]">
-             Error ID: {error.digest || 'SETTINGS_ERR_UNKNOWN'}
+             รหัสข้อผิดพลาด: {error.digest || 'SETTINGS_ERR_UNKNOWN'}
            </p>
         </div>
       </motion.div>

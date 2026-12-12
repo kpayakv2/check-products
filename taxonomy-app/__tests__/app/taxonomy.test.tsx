@@ -78,7 +78,7 @@ beforeEach(() => {
 })
 
 const openCreateForm = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /create node/i }))
+  fireEvent.click(await screen.findByRole('button', { name: /สร้างหมวดหมู่/ }))
 }
 
 describe('หน้าโครงสร้างหมวดหมู่', () => {
@@ -95,7 +95,7 @@ describe('หน้าโครงสร้างหมวดหมู่', () =
     fireEvent.change(screen.getByPlaceholderText('เช่น อุปกรณ์เครื่องเขียน'), {
       target: { value: 'ของใช้ในบ้าน' }
     })
-    fireEvent.click(screen.getByRole('button', { name: /commit node/i }))
+    fireEvent.click(screen.getByRole('button', { name: /บันทึกหมวดหมู่/ }))
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     const [url, init] = fetchMock.mock.calls[0]
@@ -110,7 +110,7 @@ describe('หน้าโครงสร้างหมวดหมู่', () =
     fireEvent.change(screen.getByPlaceholderText('เช่น อุปกรณ์เครื่องเขียน'), {
       target: { value: 'ของใช้ในบ้าน' }
     })
-    fireEvent.click(screen.getByRole('button', { name: /commit node/i }))
+    fireEvent.click(screen.getByRole('button', { name: /บันทึกหมวดหมู่/ }))
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     const body = JSON.parse(String((fetchMock.mock.calls[0][1] as RequestInit).body))

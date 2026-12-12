@@ -142,16 +142,16 @@ export default function ProductsPage() {
         )
       case 'approved':
         return (
-          <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-sm">
+          <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-sm">
             <CheckCircleIcon className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Verified Success
+            ตรวจสอบแล้ว
           </span>
         )
       case 'rejected':
         return (
-          <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-100 text-rose-900 border border-rose-300 shadow-sm">
+          <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-bold bg-rose-100 text-rose-900 border border-rose-300 shadow-sm">
             <XCircleIcon className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Rejected Duplicate
+            ปฏิเสธ / ซ้ำ
           </span>
         )
       default:
@@ -170,7 +170,7 @@ export default function ProductsPage() {
                  <div className="absolute inset-0 border-4 border-indigo-600 rounded-full border-t-transparent animate-spin" />
                  <ShoppingBagIcon className="w-8 h-8 text-indigo-600 motion-safe:animate-pulse" />
               </div>
-              <p className="mt-8 text-xs font-bold text-slate-400 uppercase tracking-widest thai-text motion-safe:animate-pulse">Syncing Inventory...</p>
+              <p className="mt-8 text-sm font-bold text-slate-500 thai-text motion-safe:animate-pulse">กำลังโหลดสินค้า…</p>
            </div>
         </div>
       </div>
@@ -181,7 +181,7 @@ export default function ProductsPage() {
     <div className="flex h-screen bg-gray-50 font-sans">
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden relative">
-        <Header title="คลังสินค้า" subtitle="Product Stock Browser" />
+        <Header title="คลังสินค้า" />
         
         <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-10 relative z-10">
           <div className="max-w-7xl mx-auto">
@@ -234,11 +234,11 @@ export default function ProductsPage() {
                          onChange={(e) => updateFilters({ status: e.target.value })}
                          className={`w-full pl-14 pr-10 py-4 bg-white border border-slate-200 rounded-2xl appearance-none font-bold text-xs text-slate-700 tracking-wide ${FOCUS_RING} cursor-pointer`}
                         >
-                          <option value="">สถานะทั้งหมด (All Statuses)</option>
+                          <option value="">สถานะทั้งหมด</option>
                           <option value="pending_review_dedup">รอตรวจของซ้ำ</option>
                           <option value="pending_review_category">รอตรวจหมวดหมู่</option>
-                          <option value="approved">ตรวจสอบแล้ว (Verified)</option>
-                          <option value="rejected">ปฏิเสธ / ซ้ำ (Rejected)</option>
+                          <option value="approved">ตรวจสอบแล้ว</option>
+                          <option value="rejected">ปฏิเสธ / ซ้ำ</option>
                         </select>
                     </div>
                   </div>
@@ -252,8 +252,8 @@ export default function ProductsPage() {
                    <div className="p-10 bg-slate-50 rounded-full mb-8 border border-slate-100">
                       <SearchIcon className="w-16 h-16 text-slate-200" />
                    </div>
-                   <h3 className="text-2xl font-black text-slate-900 uppercase tracking-tight thai-text">No Results Found</h3>
-                   <p className="text-slate-400 uppercase text-xs font-black tracking-widest mt-2">Adjust your audit filters</p>
+                   <h3 className="text-2xl font-black text-slate-900 tracking-tight thai-text">ไม่พบสินค้า</h3>
+                   <p className="text-slate-500 text-sm font-medium mt-2 thai-text">ลองเปลี่ยนคำค้นหรือตัวกรอง</p>
                 </div>
               ) : (
                 <>
@@ -295,7 +295,7 @@ export default function ProductsPage() {
                         <th scope="col" className="px-8 py-5 text-sm font-bold text-slate-700 uppercase tracking-wider thai-text">หมวดหมู่</th>
                         <th scope="col" className="px-8 py-5 text-sm font-bold text-slate-700 uppercase tracking-wider thai-text">ราคา</th>
                         <th scope="col" className="px-8 py-5 text-sm font-bold text-slate-700 uppercase tracking-wider thai-text">สถานะ</th>
-                        <th scope="col" className="px-8 py-5 text-right text-xs font-bold text-slate-700 uppercase tracking-wider">จัดการ</th>
+                        <th scope="col" className="px-8 py-5 text-right text-sm font-bold text-slate-700">จัดการ</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -421,7 +421,7 @@ export default function ProductsPage() {
                   </div>
                   <div>
                      <div className="flex items-center gap-3 mb-2">
-                        <span className="px-3 py-1 bg-white/20 rounded-full text-xs font-bold text-white uppercase tracking-wider border border-white/20">Audit Inspect</span>
+                        <span className="px-3 py-1 bg-white/20 rounded-full text-sm font-bold text-white border border-white/20 thai-text">รายละเอียดสินค้า</span>
                         <div className="w-2 h-2 bg-emerald-400 rounded-full motion-safe:animate-ping" aria-hidden="true" />
                      </div>
                      <h2 className="text-2xl sm:text-3xl font-black text-white thai-text tracking-tight uppercase leading-tight">{selectedProduct.name_th}</h2>
@@ -442,19 +442,19 @@ export default function ProductsPage() {
             <div className="p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-3 gap-8">
                <div className="lg:col-span-2 space-y-8">
                   <section>
-                     <h3 className="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-4 flex items-center gap-3">
+                     <h3 className="text-sm font-bold text-indigo-700 mb-4 flex items-center gap-3 thai-text">
                         <div className="w-1.5 h-4 bg-indigo-600 rounded-full" aria-hidden="true" />
-                        ข้อมูลทางเทคนิค (Technical Specifications)
+                        ข้อมูลสินค้า
                      </h3>
                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {[
-                           { label: 'Merchant SKU', value: selectedProduct.sku || 'ไม่ระบุ' },
-                           { label: 'Global Brand', value: selectedProduct.brand || 'ไม่ระบุแบรนด์' },
-                           { label: 'Model Tier', value: selectedProduct.model || 'มาตรฐาน' },
-                           { label: 'Taxonomy Category', value: selectedProduct.category?.name_th || 'รอการจำแนก' }
+                           { label: 'SKU', value: selectedProduct.sku || 'ไม่ระบุ' },
+                           { label: 'แบรนด์', value: selectedProduct.brand || 'ไม่ระบุแบรนด์' },
+                           { label: 'รุ่น', value: selectedProduct.model || 'มาตรฐาน' },
+                           { label: 'หมวดหมู่', value: selectedProduct.category?.name_th || 'รอการจำแนก' }
                         ].map((item, i) => (
                            <div key={i} className="p-6 bg-slate-50 rounded-2xl border border-slate-200">
-                              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">{item.label}</p>
+                              <p className="text-sm font-bold text-slate-500 mb-1 thai-text">{item.label}</p>
                               <p className="text-base font-bold text-slate-800 thai-text tracking-tight">{item.value}</p>
                            </div>
                         ))}
@@ -462,8 +462,8 @@ export default function ProductsPage() {
                   </section>
 
                   <section>
-                     <h3 className="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-4">
-                        รายละเอียดเพิ่มเติม (Description)
+                     <h3 className="text-sm font-bold text-indigo-700 mb-4 thai-text">
+                        รายละเอียดเพิ่มเติม
                      </h3>
                      <div className="p-6 bg-slate-900 rounded-2xl text-slate-200 text-base font-medium leading-relaxed thai-text relative overflow-hidden">
                         <ActivityIcon className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 text-white/5 pointer-events-none" aria-hidden="true" />
@@ -475,7 +475,7 @@ export default function ProductsPage() {
                <div className="space-y-8">
                   <section className="bg-indigo-50/70 p-8 rounded-2xl border border-indigo-200 flex flex-col justify-between">
                      <div>
-                        <p className="text-xs font-bold text-indigo-800 uppercase tracking-wider mb-4">ราคาลงทะเบียน (Registry Value)</p>
+                        <p className="text-sm font-bold text-indigo-800 mb-4 thai-text">ราคา</p>
                         <div className="flex items-baseline gap-2">
                            <span className="text-4xl font-black text-indigo-700 tracking-tight">฿{selectedProduct.price?.toLocaleString()}</span>
                            <span className="text-xs font-bold text-indigo-500 uppercase">THB</span>
@@ -485,7 +485,7 @@ export default function ProductsPage() {
 
                   {Boolean(selectedProduct.status && PENDING_REVIEW_STATUSES.includes(selectedProduct.status as any)) && (
                     <section className="p-8 bg-amber-50 rounded-2xl border border-amber-200 space-y-4">
-                       <p className="text-xs font-bold text-amber-800 uppercase tracking-wider">รอการตรวจ</p>
+                       <p className="text-sm font-bold text-amber-800">รอการตรวจ</p>
                        <p className="text-sm font-medium text-slate-700 thai-text leading-relaxed">
                          สินค้าชิ้นนี้ยังรอคนตรวจอยู่ หน้านี้ดูอย่างเดียว — งานตรวจทั้งหมดอยู่ที่ศูนย์ตรวจสอบข้อมูล
                        </p>

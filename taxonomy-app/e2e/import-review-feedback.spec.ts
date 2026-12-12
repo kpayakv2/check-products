@@ -44,7 +44,7 @@ test.describe('Import review decision feeds ML training', () => {
     })
 
     await page.goto('/import')
-    await page.getByRole('button', { name: /New Import Batch/ }).click()
+    await page.getByRole('button', { name: /นำเข้าไฟล์ใหม่/ }).click()
     const fileInput = page.locator('#file-upload-input')
     await expect(fileInput).toBeAttached({ timeout: 15000 })
     await fileInput.setInputFiles({

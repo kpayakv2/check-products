@@ -50,33 +50,33 @@ export default function CompleteStep({
           </h2>
           <p className="text-lg text-slate-600 mb-12 thai-text max-w-xl mx-auto">
             {succeeded
-              ? 'สินค้ารอตรวจอยู่ที่หน้า Data Quality → Verify ทำต่อจากที่ค้างไว้ได้'
+              ? 'สินค้ารอตรวจอยู่ที่แท็บตรวจหมวดหมู่ ในศูนย์ตรวจสอบข้อมูล ทำต่อจากที่ค้างไว้ได้'
               : saveError || 'ไม่มีข้อมูลถูกบันทึก — กรุณาตรวจสอบแล้วลองใหม่'}
           </p>
 
           {succeeded && missingEmbedding > 0 && (
             <div className="mb-8 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-sm font-bold text-amber-900 thai-text flex items-start gap-2" role="alert">
               <AlertTriangleIcon className="w-5 h-5 shrink-0 text-amber-600" aria-hidden="true" />
-              มี {missingEmbedding} รายการที่ไม่มี embedding — จะไม่ถูกนำไปเทียบในการตรวจของซ้ำครั้งหน้า
+              มี {missingEmbedding} รายการที่ระบบยังอ่านความหมายชื่อไม่ได้ — จะไม่ถูกนำไปเทียบตอนตรวจของซ้ำครั้งหน้า
             </div>
           )}
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
             <div className="bg-slate-50 p-6 rounded-3xl border border-slate-100">
               <p className="text-4xl font-black text-slate-800 mb-2">{categorizedData.length}</p>
-              <p className="text-xs font-bold text-slate-700 uppercase tracking-wider thai-text">ประมวลผล</p>
+              <p className="text-sm font-bold text-slate-700 thai-text">ประมวลผล</p>
             </div>
             <div className="bg-indigo-50 p-6 rounded-3xl border border-indigo-100">
               <p className="text-4xl font-black text-indigo-700 mb-2">{counts.pending_review_category ?? 0}</p>
-              <p className="text-xs font-bold text-indigo-900 uppercase tracking-wider thai-text">ของใหม่ รอจัดหมวด</p>
+              <p className="text-sm font-bold text-indigo-900 thai-text">ของใหม่ รอจัดหมวด</p>
             </div>
             <div className="bg-amber-50 p-6 rounded-3xl border border-amber-100">
               <p className="text-4xl font-black text-amber-700 mb-2">{counts.pending_review_dedup ?? 0}</p>
-              <p className="text-xs font-bold text-amber-900 uppercase tracking-wider thai-text">ก้ำกึ่ง รอตรวจ</p>
+              <p className="text-sm font-bold text-amber-900 thai-text">ก้ำกึ่ง รอตรวจ</p>
             </div>
             <div className="bg-rose-50 p-6 rounded-3xl border border-rose-100">
               <p className="text-4xl font-black text-rose-700 mb-2">{counts.rejected ?? 0}</p>
-              <p className="text-xs font-bold text-rose-900 uppercase tracking-wider thai-text">มีในสตอกแล้ว</p>
+              <p className="text-sm font-bold text-rose-900 thai-text">มีในสตอกแล้ว</p>
             </div>
           </div>
 

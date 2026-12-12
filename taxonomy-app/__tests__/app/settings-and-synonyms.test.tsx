@@ -124,9 +124,9 @@ describe('หน้าตั้งค่า — ไม่มีปุ่มห�
 
   it('ลบกฎ Keyword ผ่าน API route แล้วเอาการ์ดออกหลังลบสำเร็จ', async () => {
     render(<SettingsPage />)
-    await openTab(/keyword/i)
+    await openTab(/กฎคำสำคัญ/)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'ลบกฎ Keyword กฎขัน' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'ลบกฎคำสำคัญ กฎขัน' }))
     fireEvent.click(await screen.findByTestId('confirm-dialog-accept'))
 
     await waitFor(() => expect(screen.queryByText('กฎขัน')).not.toBeInTheDocument())
@@ -142,9 +142,9 @@ describe('หน้าตั้งค่า — ไม่มีปุ่มห�
         : { ok: true, status: 200, json: async () => ({ success: true, data: {} }) }
     )
     render(<SettingsPage />)
-    await openTab(/keyword/i)
+    await openTab(/กฎคำสำคัญ/)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'ลบกฎ Keyword กฎขัน' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'ลบกฎคำสำคัญ กฎขัน' }))
     fireEvent.click(await screen.findByTestId('confirm-dialog-accept'))
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('ไม่พบกฎที่ต้องการลบ'))
@@ -153,9 +153,9 @@ describe('หน้าตั้งค่า — ไม่มีปุ่มห�
 
   it('กดยกเลิกในกล่องยืนยันแล้วไม่ลบ', async () => {
     render(<SettingsPage />)
-    await openTab(/keyword/i)
+    await openTab(/กฎคำสำคัญ/)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'ลบกฎ Keyword กฎขัน' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'ลบกฎคำสำคัญ กฎขัน' }))
     const dialog = await screen.findByRole('dialog', { name: /ลบกฎ/ })
     expect(dialog).toHaveTextContent('กฎขัน')
     fireEvent.click(within(dialog).getByRole('button', { name: 'ยกเลิก' }))
@@ -167,10 +167,10 @@ describe('หน้าตั้งค่า — ไม่มีปุ่มห�
 
   it('ไม่มีปุ่มแก้ไขหรือเพิ่มกฎ Keyword ที่ยังไม่มีของจริงรองรับ', async () => {
     render(<SettingsPage />)
-    await openTab(/keyword/i)
+    await openTab(/กฎคำสำคัญ/)
     await screen.findByText('กฎขัน')
 
-    expect(screen.queryByRole('button', { name: /แก้ไขกฎ Keyword/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /แก้ไขกฎ/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Add Keywords/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /JSON Setup/i })).not.toBeInTheDocument()
   })
@@ -187,9 +187,9 @@ describe('หน้าตั้งค่า — ไม่มีปุ่มห�
 
   it('แท็บส่งออกมีแค่ส่งออก ไม่มีนำเข้าที่เขียนทับแค่บนจอ', async () => {
     render(<SettingsPage />)
-    await openTab(/export/i)
+    await openTab(/ส่งออก/)
 
-    expect(screen.getByRole('button', { name: /Generate Ruleset Snapshot/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /ดาวน์โหลดไฟล์กฎ/ })).toBeInTheDocument()
     expect(screen.queryByLabelText(/นำเข้า/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Upload Rule Archive/i)).not.toBeInTheDocument()
   })
@@ -200,9 +200,9 @@ describe('แผงคำพ้อง', () => {
     render(<SynonymsPanel />)
 
     fireEvent.click(await screen.findByTestId('add-synonym-btn'))
-    fireEvent.change(screen.getByPlaceholderText('e.g. สมาร์ทโฟน'), { target: { value: 'ปากกา' } })
+    fireEvent.change(screen.getByPlaceholderText('เช่น สมาร์ทโฟน'), { target: { value: 'ปากกา' } })
     fireEvent.click(screen.getByTestId('add-term-btn'))
-    fireEvent.change(screen.getAllByPlaceholderText('Term Variation')[0], {
+    fireEvent.change(screen.getAllByPlaceholderText('คำที่ใช้เรียก')[0], {
       target: { value: 'ปากกาลูกลื่น' }
     })
     fireEvent.click(screen.getByTestId('save-synonym-btn'))
@@ -220,7 +220,7 @@ describe('แผงคำพ้อง', () => {
     fireEvent.click(editBtn)
     expect(screen.getByTestId('category-select')).toHaveTextContent('เครื่องครัว › ช้อนส้อม')
     fireEvent.click(screen.getByTestId('add-term-btn'))
-    const termInputs = screen.getAllByPlaceholderText('Term Variation')
+    const termInputs = screen.getAllByPlaceholderText('คำที่ใช้เรียก')
     fireEvent.change(termInputs[1], { target: { value: 'เลส' } })
     fireEvent.click(screen.getByTestId('save-synonym-btn'))
 

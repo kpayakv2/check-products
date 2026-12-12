@@ -29,12 +29,12 @@ export default function Error({
            <AlertTriangleIcon className="w-10 h-10 text-rose-500" />
         </div>
 
-        <h2 className="text-3xl font-black text-slate-900 mb-4 thai-text uppercase tracking-tight">
-          Oops! Error Detected
+        <h2 className="text-3xl font-black text-slate-900 mb-4 thai-text tracking-tight">
+          หน้านี้เกิดข้อผิดพลาด
         </h2>
         
         <p className="text-slate-500 mb-10 thai-text leading-relaxed">
-          ระบบตรวจพบข้อผิดพลาดในการประมวลผลหน้าจอนี้ กรุณาลองใหม่อีกครั้ง หรือกลับไปตั้งหลักที่หน้าแรกครับ
+          ระบบตรวจพบข้อผิดพลาดในการประมวลผลหน้าจอนี้ ลองใหม่อีกครั้ง หรือกลับไปหน้าหลัก
         </p>
 
         <div className="flex flex-col gap-4">
@@ -57,7 +57,7 @@ export default function Error({
 
         <div className="mt-10 pt-10 border-t border-slate-50">
            <p className="text-xs font-bold text-slate-500 uppercase tracking-[0.3em]">
-             System Trace ID: {error.digest || 'ANONYMOUS_ERROR'}
+             รหัสข้อผิดพลาด: {error.digest || 'ANONYMOUS_ERROR'}
            </p>
         </div>
       </motion.div>

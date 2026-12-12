@@ -30,14 +30,14 @@ test.describe('Taxonomy Tree Management', () => {
     })
 
     await page.goto('/taxonomy')
-    await expect(page.getByRole('button', { name: /Create Node/ })).toBeVisible({ timeout: 15000 })
+    await expect(page.getByRole('button', { name: /สร้างหมวดหมู่/ })).toBeVisible({ timeout: 15000 })
 
     // สร้างหมวดหมู่ใหม่
-    await page.getByRole('button', { name: /Create Node/ }).click()
+    await page.getByRole('button', { name: /สร้างหมวดหมู่/ }).click()
     await page.locator('#taxonomy-name-th').fill(uniqueName)
     await page.locator('#taxonomy-name-en').fill('E2E Temporary Category')
     await page.locator('#taxonomy-desc').fill('สร้างชั่วคราวสำหรับทดสอบ E2E')
-    await page.getByRole('button', { name: /Commit Node/ }).click()
+    await page.getByRole('button', { name: /บันทึกหมวดหมู่/ }).click()
 
     await expect(page.getByRole('heading', { name: uniqueName })).toBeVisible({ timeout: 10000 })
 
@@ -47,7 +47,7 @@ test.describe('Taxonomy Tree Management', () => {
     // หลังบันทึก ต้นไม้ต้องอัปเดตอยู่กับที่ ไม่ถูกถอดไปแสดงตัวโหลดเต็มจอแล้วสร้างใหม่
     // (เคยเป็นแบบนั้นทุกครั้ง: บนมือถือเด้งกลับบนสุดของต้นไม้ 134 การ์ด และปุ่มลบที่เทสต์นี้ถืออยู่หลุดจาก DOM)
     const treeBeforeSave = await page.getByTestId('taxonomy-tree').elementHandle()
-    await page.getByRole('button', { name: /Commit Node/ }).click()
+    await page.getByRole('button', { name: /บันทึกหมวดหมู่/ }).click()
 
     await expect(page.getByTestId('taxonomy-tree').getByText(/คำอธิบายที่แก้ไขแล้ว E2E/)).toBeVisible({ timeout: 10000 })
     expect(await treeBeforeSave!.evaluate((el) => el.isConnected), 'ต้นไม้ถูกถอดแล้วสร้างใหม่หลังบันทึก').toBe(true)

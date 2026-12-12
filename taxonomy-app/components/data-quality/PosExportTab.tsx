@@ -409,7 +409,7 @@ export default function PosExportTab() {
         </div>
 
         <p className="text-sm text-slate-400">
-          การ์ดนี้ค้างอยู่จนกดโหลดใหม่ หรือปิดแท็บ — ไม่หายเองใน 3 วินาทีแบบ toast
+          การ์ดนี้จะอยู่จนกว่าจะโหลดหน้าใหม่หรือปิดแท็บ ไม่หายไปเอง
         </p>
       </div>
     )
@@ -491,7 +491,7 @@ export default function PosExportTab() {
         {blocked.unconfirmed > 0 && (
           <p className="break-words">
             ยังไม่ยืนยันหมวด {blocked.unconfirmed.toLocaleString()} รายการ — ยืนยันได้ที่แท็บ
-            ตรวจสอบหมวดหมู่ (Verify)
+            ตรวจหมวดหมู่
           </p>
         )}
         {blocked.missing_price > 0 && (

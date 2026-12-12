@@ -79,9 +79,6 @@ export default function Header({ title = 'แดชบอร์ด', subtitle }:
                   <p className="text-sm font-bold text-slate-900 thai-text leading-tight">
                     ผู้ดูแลระบบ
                   </p>
-                  <p className="text-xs font-bold text-indigo-500 uppercase tracking-tight">
-                    Admin
-                  </p>
                 </div>
               </button>
 

@@ -58,7 +58,7 @@ const wizardSteps: WizardStep[] = [
   {
     id: 'complete',
     name: 'บันทึก',
-    description: 'บันทึกและอัปเดต Knowledge Base',
+    description: 'บันทึกเข้าสตอก',
     icon: <DatabaseIcon />
   }
 ]

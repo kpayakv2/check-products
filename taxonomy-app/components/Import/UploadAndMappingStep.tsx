@@ -41,7 +41,7 @@ export default function UploadAndMappingStep({
           <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center border border-indigo-500/30">
             <UploadIcon className="w-5 h-5 text-indigo-400" aria-hidden="true" />
           </div>
-          เลือกแหล่งข้อมูล (Data Source)
+          เลือกแหล่งข้อมูล
         </h2>
         <div role="radiogroup" aria-label="เลือกแหล่งข้อมูลนำเข้า" className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
           <button
@@ -73,8 +73,8 @@ export default function UploadAndMappingStep({
           >
             {importMode === 'storage' && <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,1)]" />}
             <FolderIcon className={`w-8 h-8 mb-4 transition-colors ${importMode === 'storage' ? 'text-emerald-400' : 'text-slate-400'}`} aria-hidden="true" />
-            <h3 className={`text-lg font-bold mb-2 thai-text tracking-wide ${importMode === 'storage' ? 'text-white' : 'text-slate-200'}`}>ดึงข้อมูลจาก Cloud Storage</h3>
-            <p className="text-sm text-slate-400 thai-text text-left">เลือกไฟล์ที่เคยอัปโหลดไว้แล้วในระบบ Supabase Storage</p>
+            <h3 className={`text-lg font-bold mb-2 thai-text tracking-wide ${importMode === 'storage' ? 'text-white' : 'text-slate-200'}`}>ใช้ไฟล์ที่เคยอัปโหลดไว้</h3>
+            <p className="text-sm text-slate-400 thai-text text-left">เลือกไฟล์ที่เคยอัปโหลดไว้แล้วในระบบ</p>
           </button>
         </div>
       </div>
@@ -88,11 +88,8 @@ export default function UploadAndMappingStep({
         >
           <div className="flex justify-between items-center mb-6">
             <h3 className="text-xl font-bold thai-text text-white">
-              อัปโหลดไฟล์ (Upload CSV)
+              อัปโหลดไฟล์
             </h3>
-            <span className="text-xs font-mono text-indigo-300 bg-indigo-500/10 px-3 py-1 rounded-full border border-indigo-500/30">
-              APPROVED_PRODUCTS_*.CSV
-            </span>
           </div>
 
           <div className="border-2 border-dashed border-indigo-500/30 rounded-2xl p-16 text-center bg-indigo-500/5 hover:bg-indigo-500/10 transition-all relative group overflow-hidden">
@@ -107,8 +104,8 @@ export default function UploadAndMappingStep({
                 <p className="text-xl font-medium text-slate-200 thai-text">
                   ลากไฟล์มาวางที่นี่ หรือ <span className="text-indigo-400 font-bold underline underline-offset-4 decoration-indigo-400/30 cursor-pointer">คลิกเพื่อเบราว์เซอร์</span>
                 </p>
-                <p className="text-sm text-slate-400 font-mono">
-                  Supports .CSV, .TXT, .TSV, .XLSX up to 10MB
+                <p className="text-sm text-slate-400 thai-text">
+                  รับไฟล์ CSV, TXT, TSV หรือ XLSX ขนาดไม่เกิน 10 MB
                 </p>
               </div>
             </div>

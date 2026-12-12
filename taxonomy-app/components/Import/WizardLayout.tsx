@@ -52,7 +52,7 @@ export default function WizardLayout({
       {/* Step Indicator */}
       <div className="bg-slate-900/50 border-b border-white/5 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-6 py-8">
-          <nav aria-label="Progress">
+          <nav aria-label="ขั้นตอนการนำเข้า">
             <ol className="flex items-center justify-between">
               {steps.map((step, index) => {
                 const status = getStepStatus(index)
@@ -168,12 +168,12 @@ export default function WizardLayout({
 
           {/* Progress Bar */}
           <div className="mt-8 pt-6 border-t border-white/5">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-3 uppercase tracking-widest font-black font-mono">
+            <div className="flex items-center justify-between text-sm text-slate-400 mb-3 font-bold thai-text">
               <span>
-                Step {currentStep + 1} of {totalSteps}
+                ขั้นที่ {currentStep + 1} จาก {totalSteps}
               </span>
               <span className="text-indigo-400">
-                {Math.round(((currentStep + 1) / totalSteps) * 100)}% Complete
+                เสร็จแล้ว {Math.round(((currentStep + 1) / totalSteps) * 100)}%
               </span>
             </div>
             <div 

@@ -59,15 +59,15 @@ export default function ImportPage() {
                       <UploadIcon className="w-8 h-8" aria-hidden="true" />
                     </div>
                     
-                    <h3 data-testid="new-import-title" className="text-2xl font-black text-slate-900 mb-4 thai-text tracking-tight uppercase">
-                      New Import Batch
+                    <h3 data-testid="new-import-title" className="text-2xl font-black text-slate-900 mb-4 thai-text tracking-tight">
+                      นำเข้าไฟล์ใหม่
                     </h3>
                     <p className="text-slate-600 text-base font-medium thai-text leading-relaxed mb-10 flex-1">
-                      อัปโหลดผลิตภัณฑ์จากไฟล์ CSV ของคุณ ระบบจะวิเคราะห์โครงสร้างข้อมูลและแนะนำหมวดหมู่ตาม Taxonomy อัตโนมัติ
+                      อัปโหลดไฟล์สินค้า CSV หรือ Excel ระบบจะตรวจว่าซ้ำกับสตอกไหม และแนะนำหมวดหมู่ให้
                     </p>
                     
-                    <div className="flex items-center gap-2 text-indigo-600 font-black tracking-widest text-xs uppercase">
-                      Start Migration Process
+                    <div className="flex items-center gap-2 text-indigo-600 font-bold text-sm thai-text">
+                      เริ่มนำเข้า
                       <ArrowRightIcon className="w-4 h-4 group-hover:translate-x-2 transition-transform" aria-hidden="true" />
                     </div>
                   </div>
@@ -83,7 +83,7 @@ export default function ImportPage() {
                   <FolderIcon className="w-6 h-6" aria-hidden="true" />
                 </div>
                 <div>
-                   <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-1">Local Storage</h4>
+                   <h4 className="text-base font-black text-slate-900 mb-1 thai-text">ไฟล์ที่เคยอัปโหลด</h4>
                    <p className="text-sm font-medium text-slate-600 thai-text leading-tight">จัดการไฟล์ที่เคยอัปโหลดไว้แล้ว</p>
                 </div>
               </div>
@@ -93,7 +93,7 @@ export default function ImportPage() {
                   <FileSpreadsheetIcon className="w-6 h-6" aria-hidden="true" />
                 </div>
                 <div>
-                   <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-1">CSV Template</h4>
+                   <h4 className="text-base font-black text-slate-900 mb-1 thai-text">แม่แบบไฟล์ CSV</h4>
                    <p className="text-sm font-medium text-slate-600 thai-text leading-relaxed">ดาวน์โหลดเทมเพลตมาตรฐาน</p>
                 </div>
               </div>
@@ -103,7 +103,7 @@ export default function ImportPage() {
                   <ZapIcon className="w-6 h-6" aria-hidden="true" />
                 </div>
                 <div>
-                   <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-1">Fast Track</h4>
+                   <h4 className="text-base font-black text-slate-900 mb-1 thai-text">นำเข้าแบบเร็ว</h4>
                    <p className="text-sm font-medium text-slate-600 thai-text leading-relaxed">อัปโหลดแบบข้ามขั้นตอนรีวิว</p>
                 </div>
               </div>
@@ -129,11 +129,8 @@ export default function ImportPage() {
             <div className="bg-slate-900 rounded-[56px] p-12 overflow-hidden relative shadow-2xl">
               <div className="relative mb-12 flex items-center justify-between">
                 <div>
-                  <h3 className="text-2xl font-black text-white thai-text uppercase tracking-tight">System Workflow</h3>
+                  <h3 className="text-2xl font-black text-white thai-text tracking-tight">ขั้นตอนการนำเข้า</h3>
                   <p className="text-indigo-300 font-medium thai-text mt-1 leading-relaxed">อธิบายกระบวนการเตรียมข้อมูลและนำเข้าสินค้าอัตโนมัติ</p>
-                </div>
-                <div className="px-4 py-2 bg-indigo-500/20 text-indigo-200 border border-indigo-500/30 rounded-2xl text-xs font-black uppercase tracking-widest">
-                  Standard Operation Procedure
                 </div>
               </div>
 
@@ -142,18 +139,18 @@ export default function ImportPage() {
                 <div className="hidden lg:block absolute top-[28px] left-8 right-8 h-px bg-white/10" />
 
                 {[
-                  { icon: UploadIcon, step: 1, title: 'Upload & Parse', color: 'indigo', desc: 'ไฟล์ CSV จะถูกถอดโครงสร้างและตรวจสอบความถูกต้องเบื้องต้น' },
-                  { icon: ZapIcon, step: 2, title: 'Smart Classification', color: 'indigo', desc: 'ระบบวิเคราะห์ชื่อเพื่อจัดหมวดหมู่สินค้าตาม Taxonomy (Ph. 2)' },
-                  { icon: ShieldCheckIcon, step: 3, title: 'Human Audit', color: 'indigo', desc: 'ทีมตรวจสอบยืนยันผลลัพธ์จากระบบประมวลผลเพื่อความแม่นยำสูงสุด' },
-                  { icon: DatabaseIcon, step: 4, title: 'Final Sync', color: 'emerald', desc: 'ข้อมูลที่อนุมัติจะถูกจัดเก็บเข้าสู่ Inventory Database หลัก' }
+                  { icon: UploadIcon, step: 1, title: 'อัปโหลดและอ่านไฟล์', color: 'indigo', desc: 'อ่านคอลัมน์ในไฟล์ และตรวจความถูกต้องเบื้องต้น' },
+                  { icon: ZapIcon, step: 2, title: 'ตรวจซ้ำและจัดหมวด', color: 'indigo', desc: 'เทียบชื่อกับสินค้าในสตอก แล้วแนะนำหมวดหมู่ให้แต่ละรายการ' },
+                  { icon: ShieldCheckIcon, step: 3, title: 'คนตรวจ', color: 'indigo', desc: 'คนยืนยันเฉพาะรายการที่ระบบไม่แน่ใจ' },
+                  { icon: DatabaseIcon, step: 4, title: 'บันทึกเข้าสตอก', color: 'emerald', desc: 'รายการที่อนุมัติจะถูกบันทึกเข้าสตอก พร้อมส่งเข้า POS' }
                 ].map((item, idx) => (
                   <div key={idx} className="relative flex lg:flex-col gap-6 lg:gap-8 items-start lg:items-center">
                     <div className={`w-14 h-14 rounded-2xl flex items-center justify-center bg-${item.color}-500 text-white shadow-xl shadow-${item.color}-500/20 z-10 border border-white/20 transform group-hover:scale-110 transition-transform`}>
                       <item.icon className="w-6 h-6" />
                     </div>
                     <div className="flex-1 lg:text-center">
-                      <div className="text-xs font-black text-indigo-400 uppercase tracking-[0.2em] mb-2 font-mono">Step 0{item.step}</div>
-                      <h4 className="text-lg font-black text-white uppercase tracking-tight mb-3 thai-text">{item.title}</h4>
+                      <div className="text-sm font-bold text-indigo-300 mb-2 thai-text">ขั้นที่ {item.step}</div>
+                      <h4 className="text-lg font-black text-white tracking-tight mb-3 thai-text">{item.title}</h4>
                       <p className="text-slate-400 text-sm font-medium leading-relaxed thai-text">{item.desc}</p>
                     </div>
                   </div>
