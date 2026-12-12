@@ -12,10 +12,12 @@ import { motion } from 'framer-motion'
 import { toast } from 'react-hot-toast'
 import { supabase } from '@/utils/supabase'
 import { FOCUS_RING } from '@/components/ui/Modal'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 import type { KeywordRule } from '@/types'
 
 
 export default function AutoLearnTab() {
+  const { ask, dialog: confirmDialog } = useConfirm()
   const [rules, setRules] = useState<KeywordRule[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -47,8 +49,14 @@ export default function AutoLearnTab() {
    * ลบผ่าน route ที่ใช้ service role — ลบด้วย anon key ได้ 204 กลับมาโดยไม่มีแถวไหนหาย
    * (RLS กรองแถวทิ้งก่อน) แล้วการ์ดก็หายจากจอไปทั้งที่กฎยังอยู่ในฐานข้อมูล
    */
-  const deleteRule = async (id: string) => {
-    if (!confirm('คุณแน่ใจหรือไม่ที่จะลบ Keyword Rule นี้?')) return
+  const deleteRule = async (rule: KeywordRule) => {
+    const ok = await ask({
+      title: `ลบกฎคำสำคัญของ "${rule.taxonomy_nodes?.name_th || rule.code}"?`,
+      message: 'ตัวจัดหมวดจะไม่ใช้กฎนี้อีก และกู้คืนไม่ได้',
+      confirmLabel: 'ลบกฎ'
+    })
+    if (!ok) return
+    const id = rule.id
 
     setDeletingId(id)
     try {
@@ -74,6 +82,7 @@ export default function AutoLearnTab() {
 
   return (
     <div className="h-full bg-gray-50 font-sans">
+      {confirmDialog}
       <div className="flex-1 flex flex-col overflow-hidden relative">
         <div className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-10 relative z-10">
           <div className="max-w-6xl mx-auto">
@@ -153,7 +162,7 @@ export default function AutoLearnTab() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => deleteRule(rule.id)}
+                      onClick={() => deleteRule(rule)}
                       disabled={deletingId === rule.id}
                       data-testid="delete-rule"
                       aria-label={`ลบกฎคำสำคัญสำหรับ ${rule.taxonomy_nodes?.name_th || rule.code}`}

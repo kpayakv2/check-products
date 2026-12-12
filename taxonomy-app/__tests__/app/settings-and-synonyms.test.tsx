@@ -4,7 +4,7 @@
  * - SynonymsPanel: `synonym_lemmas` / `synonym_terms` เขียนไม่ได้
  * ทั้งคู่ต้องผ่าน API route ที่ใช้ service role
  */
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 jest.mock('@/components/Layout/Sidebar', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/components/Layout/Header', () => ({ __esModule: true, default: () => null }))
@@ -114,14 +114,12 @@ describe('หน้าตั้งค่า — ไม่มีปุ่มห�
     const db = jest.requireMock('@/utils/supabase').DatabaseService
     db.getKeywordRules.mockResolvedValue([keywordRule])
     db.getRegexRules.mockResolvedValue([regexRule])
-    jest.spyOn(window, 'confirm').mockReturnValue(true)
   })
 
   afterEach(() => {
     const db = jest.requireMock('@/utils/supabase').DatabaseService
     db.getKeywordRules.mockResolvedValue([])
     db.getRegexRules.mockResolvedValue([])
-    ;(window.confirm as jest.Mock).mockRestore()
   })
 
   it('ลบกฎ Keyword ผ่าน API route แล้วเอาการ์ดออกหลังลบสำเร็จ', async () => {
@@ -129,6 +127,7 @@ describe('หน้าตั้งค่า — ไม่มีปุ่มห�
     await openTab(/keyword/i)
 
     fireEvent.click(await screen.findByRole('button', { name: 'ลบกฎ Keyword กฎขัน' }))
+    fireEvent.click(await screen.findByTestId('confirm-dialog-accept'))
 
     await waitFor(() => expect(screen.queryByText('กฎขัน')).not.toBeInTheDocument())
     const calls = requestsTo('/api/keyword-rules/kw-1')
@@ -146,18 +145,22 @@ describe('หน้าตั้งค่า — ไม่มีปุ่มห�
     await openTab(/keyword/i)
 
     fireEvent.click(await screen.findByRole('button', { name: 'ลบกฎ Keyword กฎขัน' }))
+    fireEvent.click(await screen.findByTestId('confirm-dialog-accept'))
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('ไม่พบกฎที่ต้องการลบ'))
     expect(screen.getByText('กฎขัน')).toBeInTheDocument()
   })
 
   it('กดยกเลิกในกล่องยืนยันแล้วไม่ลบ', async () => {
-    ;(window.confirm as jest.Mock).mockReturnValue(false)
     render(<SettingsPage />)
     await openTab(/keyword/i)
 
     fireEvent.click(await screen.findByRole('button', { name: 'ลบกฎ Keyword กฎขัน' }))
+    const dialog = await screen.findByRole('dialog', { name: /ลบกฎ/ })
+    expect(dialog).toHaveTextContent('กฎขัน')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'ยกเลิก' }))
 
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(requestsTo('/api/keyword-rules/')).toHaveLength(0)
     expect(screen.getByText('กฎขัน')).toBeInTheDocument()
   })
@@ -226,5 +229,17 @@ describe('แผงคำพ้อง', () => {
     const body = JSON.parse(String((init as RequestInit).body))
     expect(body.terms).toHaveLength(2)
     expect(body.terms[1].term).toBe('เลส')
+  })
+
+  it('ลบคำพ้องหลังกดยืนยันในกล่องของแอป', async () => {
+    render(<SynonymsPanel />)
+
+    fireEvent.click(await screen.findByTestId('delete-synonym-syn-existing'))
+    const dialog = await screen.findByRole('dialog', { name: /ลบคำพ้อง/ })
+    expect(dialog).toHaveTextContent('สแตนเลส')
+    fireEvent.click(within(dialog).getByTestId('confirm-dialog-accept'))
+
+    await waitFor(() => expect(requestsTo('/api/synonyms/syn-existing').length).toBe(1))
+    expect(requestsTo('/api/synonyms/syn-existing')[0][1]).toMatchObject({ method: 'DELETE' })
   })
 })

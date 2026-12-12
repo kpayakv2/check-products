@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'react-hot-toast'
 import Modal, { FOCUS_RING } from '@/components/ui/Modal'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { 
   DatabaseService, 
   Synonym, 
@@ -73,6 +74,7 @@ const callApi = async (url: string, init: RequestInit) => {
 }
 
 export default function SynonymsPanel() {
+  const { ask, dialog: confirmDialog } = useConfirm()
   const [synonyms, setSynonyms] = useState<Synonym[]>([])
   const [categories, setCategories] = useState<Array<{ id: string; label: string }>>([])
   const [filteredSynonyms, setFilteredSynonyms] = useState<Synonym[]>([])
@@ -159,7 +161,12 @@ export default function SynonymsPanel() {
   }
 
   const handleSynonymDelete = async (synonym: Synonym) => {
-    if (!confirm('คุณแน่ใจหรือไม่ที่จะลบ synonym นี้?')) return
+    const ok = await ask({
+      title: `ลบคำพ้อง "${synonym.name_th}"?`,
+      message: 'คำพ้องทุกคำในกลุ่มนี้จะหายไป และกู้คืนไม่ได้',
+      confirmLabel: 'ลบคำพ้อง'
+    })
+    if (!ok) return
     try {
       await callApi(`/api/synonyms/${synonym.id}`, { method: 'DELETE' })
       toast.success('ลบ synonym เรียบร้อยแล้ว')
@@ -230,6 +237,7 @@ export default function SynonymsPanel() {
 
   return (
     <div className="h-full bg-gray-50 font-sans">
+      {confirmDialog}
       <div className="flex-1 flex flex-col overflow-hidden">
         <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8 relative">
           {/* Decorative Background Elements */}

@@ -20,9 +20,11 @@ import {
 } from 'lucide-react'
 import { DatabaseService } from '@/utils/supabase'
 import { FOCUS_RING } from '@/components/ui/Modal'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 import type { KeywordRule, RegexRuleRow, SystemSettings } from '@/types'
 
 export default function SettingsPage() {
+  const { ask, dialog: confirmDialog } = useConfirm()
   const [activeTab, setActiveTab] = useState<'regex' | 'keywords' | 'system' | 'export'>('regex')
   const [regexRules, setRegexRules] = useState<RegexRuleRow[]>([])
   const [keywordRules, setKeywordRules] = useState<KeywordRule[]>([])
@@ -248,7 +250,12 @@ export default function SettingsPage() {
    * โหลดกฎใหม่ให้ด้วย การ์ดหายจากจอเฉพาะเมื่อ route ยืนยันว่าลบแถวได้จริง
    */
   const deleteKeywordRule = async (rule: KeywordRule) => {
-    if (!confirm(`ลบกฎ "${rule.name}"? ตัวจัดหมวดจะไม่ใช้กฎนี้อีก และกู้คืนไม่ได้`)) return
+    const ok = await ask({
+      title: `ลบกฎ "${rule.name}"?`,
+      message: 'ตัวจัดหมวดจะไม่ใช้กฎนี้อีก และกู้คืนไม่ได้',
+      confirmLabel: 'ลบกฎ'
+    })
+    if (!ok) return
 
     setDeletingRuleId(rule.id)
     try {
@@ -297,6 +304,7 @@ export default function SettingsPage() {
 
   return (
     <div className="flex h-screen bg-gray-50 font-sans">
+      {confirmDialog}
       <Sidebar />
       
       <div className="flex-1 flex flex-col overflow-hidden">

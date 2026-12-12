@@ -123,7 +123,7 @@ export default function Modal({
     <AnimatePresence onExitComplete={handleExitComplete}>
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-md overflow-y-auto"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-md overflow-y-auto"
           onClick={onClose}
         >
           <div

@@ -67,8 +67,8 @@ test.describe('Taxonomy Tree Management', () => {
     const deletePromise = page.waitForResponse(
       (res) => res.url().includes('/api/taxonomy/') && res.request().method() === 'DELETE'
     )
-    page.once('dialog', (dialog) => dialog.accept())
     await deleteBtn.click()
+    await page.getByTestId('confirm-dialog-accept').click()
     const deleteRes = await deletePromise
     expect(deleteRes.ok()).toBe(true)
 

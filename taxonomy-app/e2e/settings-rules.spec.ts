@@ -38,8 +38,8 @@ test.describe('Settings keyword rules', () => {
     const deleteButton = page.getByRole('button', { name: `ลบกฎ Keyword ${runTag}` })
     await expect(deleteButton).toBeVisible({ timeout: 15000 })
 
-    page.once('dialog', dialog => dialog.accept())
     await deleteButton.click()
+    await page.getByTestId('confirm-dialog-accept').click()
 
     await expect(page.getByText(runTag, { exact: true })).toHaveCount(0)
     const { data } = await db.from('keyword_rules').select('id').eq('id', ruleId)

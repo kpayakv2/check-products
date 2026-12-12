@@ -18,6 +18,14 @@
 
 ---
 
+## ✅ Session 12 ธ.ค. 2569 (รอบห้า) — กล่องยืนยันในแอปแทน `confirm()`/`alert()` (branch `ui/in-app-confirm` ต่อจาก `fix/settings-dead-buttons`)
+
+- **เดิม:** ลบกฎ Keyword (`/settings` + แท็บเรียนรู้ของ AI), ลบหมวดหมู่, ลบคำพ้อง ใช้ `window.confirm()` · ดาวน์โหลดไฟล์ในประวัติการนำเข้าใช้ `alert()` — หน้าตาต่างกันทุกเครื่อง ปุ่มเป็นภาษาของเครื่อง หยุดทั้งหน้า และ Playwright ต้องดักเหตุการณ์ `dialog` เอง
+- **แก้:** `components/ui/ConfirmDialog.tsx` — `const { ask, dialog } = useConfirm()` แล้ว `await ask({ title, message, confirmLabel })` (ตั้งชื่อ `ask` ไม่ใช่ `confirm` ให้เทสต์กันกลับไปใช้ของเบราว์เซอร์แยกออก) · ใช้ `Modal` เดิม ปุ่มยืนยันสีแดง โฟกัสเริ่มที่ "ยกเลิก" (กด Enter พลาดไม่ลบ) Escape/คลิกพื้นหลัง = ยกเลิก ปุ่ม 44px เรียงลงบนจอแคบ · `alert()` → `toast.error` · `Modal` ขึ้นเป็น `z-[60]` — เดิม `z-50` เท่าปุ่ม ☰ ของ Sidebar ที่มาทีหลังใน DOM เลยลอยทับพื้นหลังมืดของหน้าต่างทุกอันบนจอแคบ
+- **ข้อความลบหมวดหมู่เขียนตาม FK จริง:** `taxonomy_nodes.parent_id` และ `keyword_rules.category_id` เป็น `ON DELETE CASCADE` (หมวดย่อยทั้งหมดกับกฎคำสำคัญหายตาม) · `products.category_id` เป็น `NO ACTION` (มีสินค้าอยู่ = ลบไม่ได้) · `synonym_lemmas` set null
+- **เทสต์:** `__tests__/components/ui/confirm-dialog.test.tsx` 5 ข้อของกล่อง + ข้อกัน `confirm(`/`alert(`/`prompt(` ใน `app/` และ `components/` (ล้มเจอ 6 จุดก่อนแก้) · เทสต์เดิมที่ stub `window.confirm` เปลี่ยนเป็นกดปุ่มในกล่อง + ข้อใหม่ลบคำพ้อง (ล้ม 7 ก่อนแก้) · e2e `synonym-management`, `taxonomy-tree`, `settings-rules` กด `confirm-dialog-accept` แทน `page.once('dialog')` · กล่องที่ 375px ผ่าน touch audit โฟกัสอยู่ที่ "ยกเลิก" · jest 398/398 · tsc ผ่าน · Playwright ทั้งชุด 76/77 — `import-review-feedback.spec.ts` ล้ม 1 ครั้ง (รอ "ตัดสินว่าของใหม่ 1" ไม่เจอหลังกด "คนละตัว" — ไม่มีกล่องยืนยันในเส้นทางนั้น) รันเดี่ยวซ้ำ 3 รอบผ่านครบ
+- **ยังไม่แก้ (เจอระหว่างทาง):** ลบหมวดที่ยังมีสินค้า → FK ล้ม → `withErrorHandling` ตอบ 500 ข้อความกลาง ๆ แทนที่จะเป็น 409 บอกว่ามีสินค้าอยู่กี่ตัว
+
 ## ✅ Session 12 ธ.ค. 2569 (รอบสี่) — ปุ่มหลอกใน `/settings` (branch `fix/settings-dead-buttons`)
 
 - **ที่เจอ:** ปุ่มแก้ไข/ลบกฎ Keyword ทุกอัน, แก้ไข/ลบกฎ Regex, "Add Identifier"/"Add Keywords" ไม่มี onClick (ปุ่มแก้ไข Regex เปิด state ของหน้าต่างที่ไม่เคยมีใครเขียน) · "JSON Setup" และ "Upload Rule Archive" เปลี่ยนแค่ state บนจอแล้วขึ้น toast ว่าสำเร็จ — รีเฟรชแล้วกลับเป็นของเดิม (คำเตือน "ข้อมูลปัจจุบันจะถูกเขียนทับทันที" ไม่จริง)

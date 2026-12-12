@@ -75,7 +75,6 @@ beforeEach(() => {
   toastError.mockClear()
   toastSuccess.mockClear()
   mockFetch({ ok: true, body: { success: true, data: { id: 'new-1' } } })
-  window.confirm = () => true
 })
 
 const openCreateForm = async () => {
@@ -124,6 +123,7 @@ describe('หน้าโครงสร้างหมวดหมู่', () =
 
     const deleteButtons = await screen.findAllByTestId('delete-node')
     fireEvent.click(deleteButtons[0])
+    fireEvent.click(await screen.findByTestId('confirm-dialog-accept'))
 
     await waitFor(() => expect(toastError).toHaveBeenCalled())
     expect(toastSuccess).not.toHaveBeenCalled()

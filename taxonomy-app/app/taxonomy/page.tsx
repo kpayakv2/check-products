@@ -7,6 +7,7 @@ import Sidebar from '@/components/Layout/Sidebar'
 import Header from '@/components/Layout/Header'
 import SynonymsPanel from '@/components/Taxonomy/SynonymsPanel'
 import Modal, { FOCUS_RING } from '@/components/ui/Modal'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { TaxonomyNode, DatabaseService } from '@/utils/supabase'
 import { 
   PlusIcon, 
@@ -47,6 +48,7 @@ const countNodes = (nodes: TaxonomyNode[]): number =>
   nodes.reduce((total, node) => total + 1 + countNodes(node.children || []), 0)
 
 export default function TaxonomyManager() {
+  const { ask, dialog: confirmDialog } = useConfirm()
   const [activeTab, setActiveTab] = useState<'tree' | 'synonyms'>('tree')
   const [categories, setCategories] = useState<TaxonomyNode[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -92,9 +94,13 @@ export default function TaxonomyManager() {
   }
 
   const handleCategoryDelete = async (category: TaxonomyNode) => {
-    if (!confirm(`คุณต้องการลบหมวดหมู่ "${category.name_th}" หรือไม่?`)) {
-      return
-    }
+    const ok = await ask({
+      title: `ลบหมวดหมู่ "${category.name_th}"?`,
+      // FK: หมวดย่อยและ keyword_rules ลบตาม (cascade) · products ห้ามลบ (no action) · คำพ้องเหลือแบบไม่มีหมวด
+      message: 'หมวดย่อยทั้งหมดและกฎคำสำคัญของหมวดเหล่านี้จะถูกลบไปด้วย และกู้คืนไม่ได้ — ถ้ายังมีสินค้าอยู่ในหมวด ระบบจะไม่ยอมให้ลบ',
+      confirmLabel: 'ลบหมวดหมู่'
+    })
+    if (!ok) return
 
     try {
       await callApi(`/api/taxonomy/${category.id}`, { method: 'DELETE' })
@@ -236,6 +242,7 @@ export default function TaxonomyManager() {
 
   return (
     <div className="flex h-screen bg-gray-50 font-sans">
+      {confirmDialog}
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden relative">
         {/* Decorative elements */}
