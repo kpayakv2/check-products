@@ -592,7 +592,10 @@ class ContinuousLearningSystem:
                 self.model.load_model(model_path)
                 logger.info("โหลดโมเดลเดิมสำเร็จ")
             except Exception as e:
-                logger.warning(f"ไม่สามารถโหลดโมเดลเดิม: {e}")
+                # ไฟล์เสีย / sklearn คนละรุ่น — ต้องบอกเหตุผลถึง /health และหน้าสแกน ไม่ใช่ดูเหมือนยังไม่เคยเทรน
+                self.model.is_trained = False
+                self.model.load_error = f"โหลดไฟล์โมเดลไม่ขึ้น ({type(e).__name__}) ต้องเทรนใหม่"
+                logger.exception(f"ไม่สามารถโหลดโมเดลเดิม {model_path}")
                 
     # Supabase คืนสูงสุด 1000 แถวต่อ query ต้องดึงทีละหน้า
     # ไม่งั้นข้อมูลเทรนส่วนเกินหายเงียบๆ โดยไม่มี error (เคยเสีย 344 จาก 1,344 ตัวอย่าง)
