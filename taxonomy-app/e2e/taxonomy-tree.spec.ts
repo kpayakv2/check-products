@@ -44,9 +44,13 @@ test.describe('Taxonomy Tree Management', () => {
     // แก้ไขหมวดหมู่ที่เพิ่งสร้าง
     await page.getByRole('button', { name: `แก้ไขหมวดหมู่ ${uniqueName}` }).click({ force: true })
     await page.locator('#taxonomy-desc').fill('คำอธิบายที่แก้ไขแล้ว E2E')
+    // หลังบันทึก ต้นไม้ต้องอัปเดตอยู่กับที่ ไม่ถูกถอดไปแสดงตัวโหลดเต็มจอแล้วสร้างใหม่
+    // (เคยเป็นแบบนั้นทุกครั้ง: บนมือถือเด้งกลับบนสุดของต้นไม้ 134 การ์ด และปุ่มลบที่เทสต์นี้ถืออยู่หลุดจาก DOM)
+    const treeBeforeSave = await page.getByTestId('taxonomy-tree').elementHandle()
     await page.getByRole('button', { name: /Commit Node/ }).click()
 
-    await expect(page.getByText(/คำอธิบายที่แก้ไขแล้ว E2E/)).toBeVisible({ timeout: 10000 })
+    await expect(page.getByTestId('taxonomy-tree').getByText(/คำอธิบายที่แก้ไขแล้ว E2E/)).toBeVisible({ timeout: 10000 })
+    expect(await treeBeforeSave!.evaluate((el) => el.isConnected), 'ต้นไม้ถูกถอดแล้วสร้างใหม่หลังบันทึก').toBe(true)
 
     // ตรวจ layout 375px ไม่ล้นแนวนอน
     await page.setViewportSize({ width: 375, height: 812 })

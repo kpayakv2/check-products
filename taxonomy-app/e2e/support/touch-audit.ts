@@ -1,16 +1,17 @@
 import type { Page } from '@playwright/test'
 
 /**
- * วัดว่าส่วน <main> ของหน้าตอนนี้ใช้ด้วยนิ้วได้ไหม คืนรายการปัญหา (ว่าง = ผ่าน)
- * - ปุ่ม/ลิงก์/ช่องกรอก/slider/แท็บทุกอันอย่างน้อย 44×44px
+ * วัดว่าส่วน <main> ของหน้าตอนนี้ (หรือส่วนที่ `root` ชี้) ใช้ด้วยนิ้วได้ไหม คืนรายการปัญหา (ว่าง = ผ่าน)
+ * - ปุ่ม/ลิงก์/ช่องกรอก/slider/แท็บทุกอันอย่างน้อย 44×44px และอยู่ในจอ
+ *   (ปุ่มแก้ไข/ลบในต้นไม้หมวดหมู่เคยหลุดไปอยู่ที่ x=403–447 บนจอกว้าง 375 — กดไม่ได้เลย)
  *   (checkbox/radio ที่อยู่ใน <label> วัดที่ label เพราะแตะตรงไหนของ label ก็ติ๊กได้)
  * - ไม่มีปุ่มที่โปร่งใสจนมองไม่เห็น (ซ่อนไว้จนกว่าจะเอาเมาส์ชี้ ซึ่งจอสัมผัสไม่มี)
  * - ตัวอักษรไทยไม่เล็กกว่า 14px — 12px วรรณยุกต์กับสระบนล่างอ่านยาก
  * - ข้อความไม่ล้นกรอบของตัวเอง และไม่ถูกกรอบที่ overflow ซ่อนอยู่ตัดทิ้ง
  */
-export function findTouchProblems(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const main = document.querySelector('main')!
+export function findTouchProblems(page: Page, root = 'main'): Promise<string[]> {
+  return page.evaluate((rootSelector) => {
+    const main = document.querySelector(rootSelector)!
     const shown = (el: Element) => {
       const r = el.getBoundingClientRect()
       const s = getComputedStyle(el)
@@ -25,6 +26,17 @@ export function findTouchProblems(page: Page): Promise<string[]> {
       const isToggle = el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')
       const r = ((isToggle && el.closest('label')) || el).getBoundingClientRect()
       if (r.width < 44 || r.height < 44) out.push(`ปุ่มเล็ก ${Math.round(r.width)}×${Math.round(r.height)} "${name(el)}"`)
+      // ปุ่มในกล่องที่ปัดแนวนอนได้จริงอยู่นอกจอได้โดยตั้งใจ ปัดไปก็เจอ
+      // ต้องดู scrollWidth ด้วย: กล่อง overflow-y-auto ทำให้ overflowX คำนวณเป็น auto แม้ไม่มีอะไรให้ปัด
+      const inScroller = (() => {
+        for (let p = el.parentElement; p; p = p.parentElement) {
+          if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1) return true
+        }
+        return false
+      })()
+      if (!inScroller && (r.left < -1 || r.right > window.innerWidth + 1)) {
+        out.push(`ปุ่มหลุดจอ x=${Math.round(r.left)}–${Math.round(r.right)} "${name(el)}"`)
+      }
       for (let e: Element | null = el; e; e = e.parentElement) {
         if (parseFloat(getComputedStyle(e).opacity) === 0) { out.push(`ปุ่มมองไม่เห็น "${name(el)}"`); break }
       }
@@ -50,5 +62,5 @@ export function findTouchProblems(page: Page): Promise<string[]> {
       }
     }
     return out
-  })
+  }, root)
 }

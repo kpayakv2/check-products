@@ -177,3 +177,24 @@ test.describe('ศูนย์ตรวจสอบข้อมูลเหล�
     await expect(page.getByRole('combobox', { name: 'เลือกส่วนงาน' })).toBeHidden()
   })
 })
+
+/**
+ * ต้นไม้หมวดหมู่ที่ 375px (วัด 12 ธ.ค. 2569): ปุ่มแก้ไข/ลบทุกอันหลุดไปอยู่ที่ x=403–447 กดไม่ได้เลย
+ * ชื่อหมวดโดนบีบเหลือ 72–88px แล้วถูกการ์ดตัด — กรอบ p-12 + เยื้องชั้นละ 88px + การ์ดไม่ยอมตัดบรรทัด
+ * อ่านอย่างเดียว ไม่แตะฐานข้อมูล
+ */
+test.describe('ต้นไม้หมวดหมู่ใช้ด้วยนิ้วได้ที่ 375px', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
+
+  test('/taxonomy ทุกการ์ดในต้นไม้', async ({ page }) => {
+    await page.goto('/taxonomy')
+    await page.waitForLoadState('networkidle')
+    const tree = page.getByTestId('taxonomy-tree')
+    await expect(tree).toBeVisible({ timeout: 30000 })
+    // การ์ดเลื่อนเข้ามาจากซ้ายทีละใบ (framer-motion) รอให้จบก่อนวัด
+    await page.waitForTimeout(1500)
+
+    const problems = await findTouchProblems(page, '[data-testid="taxonomy-tree"]')
+    expect(problems).toEqual([])
+  })
+})
