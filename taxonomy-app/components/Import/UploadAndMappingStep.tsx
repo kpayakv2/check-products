@@ -36,8 +36,7 @@ export default function UploadAndMappingStep({
   return (
     <div className="space-y-8">
       {/* Import Mode Selection */}
-      <div className="bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl relative overflow-hidden group">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-[80px] -mr-32 -mt-32 transition-transform group-hover:scale-110 pointer-events-none" />
+      <div className="bg-slate-900/60 border border-white/10 rounded-3xl p-8 shadow-2xl relative overflow-hidden group">
         <h2 className="text-2xl font-bold mb-6 thai-text text-white flex items-center gap-3">
           <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center border border-indigo-500/30">
             <UploadIcon className="w-5 h-5 text-indigo-400" aria-hidden="true" />
@@ -85,7 +84,7 @@ export default function UploadAndMappingStep({
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl"
+          className="bg-slate-900/60 border border-white/10 rounded-3xl p-8 shadow-2xl"
         >
           <div className="flex justify-between items-center mb-6">
             <h3 className="text-xl font-bold thai-text text-white">
@@ -133,7 +132,7 @@ export default function UploadAndMappingStep({
           animate={{ opacity: 1, y: 0 }}
           className="space-y-6"
         >
-          <div className="bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl">
+          <div className="bg-slate-900/60 border border-white/10 rounded-3xl p-8 shadow-2xl">
             <StorageImport 
               onFileSelect={(selectedFile: any, fileName: string) => {
                 setFile(selectedFile)

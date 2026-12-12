@@ -49,11 +49,8 @@ export default function WizardLayout({
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 relative overflow-hidden font-sans">
       {/* Decorative Dark Mode Background */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-900/20 rounded-full blur-[150px] pointer-events-none -mr-48 -mt-48" />
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-indigo-900/20 rounded-full blur-[120px] pointer-events-none -ml-32 -mb-32" />
-
       {/* Step Indicator */}
-      <div className="bg-slate-900/50 backdrop-blur-xl border-b border-white/5 sticky top-0 z-10">
+      <div className="bg-slate-900/50 border-b border-white/5 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-6 py-8">
           <nav aria-label="Progress">
             <ol className="flex items-center justify-between">

@@ -83,12 +83,13 @@
 
   /* Premium Card (Glassmorphism Light) */
   .premium-card {
-    @apply bg-white/70 backdrop-blur-md rounded-2xl border border-white/40 shadow-sm transition-all duration-300;
+    /* พื้นทึบ: เดิมเป็นกระจกฝ้า (bg-white/70 + backdrop-blur) อ่านยากเมื่อมีอะไรอยู่ข้างหลัง และหน่วงเครื่องเก่า */
+    @apply bg-white rounded-2xl border border-slate-200 shadow-sm transition-all duration-300;
     box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
   }
 
   .premium-card-hover {
-    @apply premium-card hover:shadow-xl hover:shadow-indigo-500/10 hover:-translate-y-1 hover:border-indigo-500/20 hover:bg-white/90;
+    @apply premium-card hover:shadow-xl hover:shadow-indigo-500/10 hover:-translate-y-1 hover:border-indigo-500/20;
   }
 
   /* Premium Button */
@@ -111,14 +112,14 @@
 
   /* Premium Input */
   .input-premium {
-    @apply w-full px-4 py-3 rounded-lg border border-gray-200 bg-white/80 backdrop-blur-sm;
+    @apply w-full px-4 py-3 rounded-lg border border-gray-200 bg-white;
     @apply focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent;
     @apply transition-all duration-200 thai-text;
   }
 
   /* Premium Select */
   .select-premium {
-    @apply w-full px-4 py-3 rounded-lg border border-gray-200 bg-white/80 backdrop-blur-sm;
+    @apply w-full px-4 py-3 rounded-lg border border-gray-200 bg-white;
     @apply focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent;
     @apply transition-all duration-200 thai-text cursor-pointer;
   }
@@ -202,22 +203,6 @@
 
 /* Utility classes */
 @layer utilities {
-  .text-gradient {
-    background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .glass-effect {
-    background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-  }
-
-  .gradient-bg {
-    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-  }
 
   .premium-shadow {
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);

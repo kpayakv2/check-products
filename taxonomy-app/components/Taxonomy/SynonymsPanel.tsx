@@ -241,9 +241,6 @@ export default function SynonymsPanel() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8 relative">
           {/* Decorative Background Elements */}
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-50/50 rounded-full blur-[120px] -mr-48 -mt-48 pointer-events-none" />
-          <div className="absolute bottom-10 left-10 w-[300px] h-[300px] bg-emerald-50/50 rounded-full blur-[100px] pointer-events-none" />
-
           <div className="max-w-7xl mx-auto relative z-10">
             {/* Page Header */}
             <div className="flex justify-end mb-6 lg:mb-10">
@@ -255,7 +252,7 @@ export default function SynonymsPanel() {
 
             {/* Quick Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-6 mb-6 lg:mb-10">
-               <div className="premium-card p-6 flex items-center gap-6 bg-white/60">
+               <div className="premium-card p-6 flex items-center gap-6 bg-white">
                   <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm border border-indigo-100/50">
                      <BookOpenIcon className="w-6 h-6" aria-hidden="true" />
                   </div>
@@ -264,7 +261,7 @@ export default function SynonymsPanel() {
                     <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mt-1">Total Sets</p>
                   </div>
                </div>
-               <div className="premium-card p-6 flex items-center gap-6 bg-white/60">
+               <div className="premium-card p-6 flex items-center gap-6 bg-white">
                   <div className="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 shadow-sm border border-emerald-100/50">
                      <SparklesIcon className="w-6 h-6" aria-hidden="true" />
                   </div>
@@ -275,7 +272,7 @@ export default function SynonymsPanel() {
                     <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mt-1">Bound Terms</p>
                   </div>
                </div>
-               <div className="premium-card p-6 flex items-center gap-6 bg-white/60">
+               <div className="premium-card p-6 flex items-center gap-6 bg-white">
                   <div className="w-14 h-14 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-700 shadow-sm border border-amber-100/50">
                      <ShieldCheckIcon className="w-6 h-6" aria-hidden="true" />
                   </div>
@@ -289,7 +286,7 @@ export default function SynonymsPanel() {
             </div>
 
             {/* Controls */}
-            <div className="p-2.5 bg-white/40 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm mb-10">
+            <div className="p-2.5 bg-white rounded-3xl border border-slate-200 shadow-sm mb-10">
               <div className="flex flex-col lg:flex-row gap-4 items-center">
                 <div className="relative flex-1 w-full lg:w-auto">
                   <label htmlFor="synonym-search-input" className="sr-only">ค้นหาคำพ้องความหมาย</label>
@@ -301,7 +298,7 @@ export default function SynonymsPanel() {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="Search synonym library..."
-                    className={`w-full pl-12 pr-4 py-3 bg-white/70 border border-slate-200 rounded-2xl focus:outline-none focus:bg-white transition-all text-sm font-bold text-slate-800 placeholder:text-slate-500 uppercase tracking-wider ${FOCUS_RING}`}
+                    className={`w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-2xl focus:outline-none focus:bg-white transition-all text-sm font-bold text-slate-800 placeholder:text-slate-500 uppercase tracking-wider ${FOCUS_RING}`}
                   />
                 </div>
                 
@@ -342,7 +339,7 @@ export default function SynonymsPanel() {
                 <li
                   key={synonym.id}
                   data-testid={`synonym-card-${synonym.id}`}
-                  className="premium-card bg-white/70 border-white p-4"
+                  className="premium-card bg-white border-slate-200 p-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
@@ -402,7 +399,7 @@ export default function SynonymsPanel() {
             </ul>
 
             {/* Content Table */}
-            <div className="hidden md:block premium-card overflow-hidden bg-white/60 backdrop-blur-xl border-white translate-z-0">
+            <div className="hidden md:block premium-card overflow-hidden bg-white border-slate-200 translate-z-0">
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <caption className="sr-only">ตารางกลุ่มคำพ้องความหมาย (Synonyms)</caption>

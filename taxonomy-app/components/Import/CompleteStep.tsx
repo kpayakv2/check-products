@@ -33,9 +33,6 @@ export default function CompleteStep({
   return (
     <div className="max-w-4xl mx-auto space-y-8 py-10">
       <div className="premium-card p-12 text-center bg-white border border-slate-100 shadow-2xl rounded-[3rem] relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-[100px] -mr-48 -mt-48" />
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-[100px] -ml-48 -mb-48" />
-
         <div className="relative z-10">
           <motion.div
             initial={{ scale: 0, rotate: -180 }}
@@ -58,8 +55,9 @@ export default function CompleteStep({
           </p>
 
           {succeeded && missingEmbedding > 0 && (
-            <div className="mb-8 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-sm font-bold text-amber-900 thai-text" role="alert">
-              ⚠️ มี {missingEmbedding} รายการที่ไม่มี embedding — จะไม่ถูกนำไปเทียบในการตรวจของซ้ำครั้งหน้า
+            <div className="mb-8 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-sm font-bold text-amber-900 thai-text flex items-start gap-2" role="alert">
+              <AlertTriangleIcon className="w-5 h-5 shrink-0 text-amber-600" aria-hidden="true" />
+              มี {missingEmbedding} รายการที่ไม่มี embedding — จะไม่ถูกนำไปเทียบในการตรวจของซ้ำครั้งหน้า
             </div>
           )}
 

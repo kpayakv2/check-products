@@ -88,10 +88,8 @@ function StatCard({ title, value, hint, icon: Icon, color, index, testId }: {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.1 }}
       whileHover={{ y: -8, transition: { duration: 0.3 } }}
-      className="premium-card p-5 md:p-8 flex flex-col justify-between h-full bg-white/40 border-white/80 hover:bg-white/95 group overflow-hidden relative"
+      className="premium-card p-5 md:p-8 flex flex-col justify-between h-full bg-white border-slate-200 group overflow-hidden relative"
     >
-      <div className="absolute top-0 right-0 -mr-4 -mt-4 w-24 h-24 bg-slate-50/50 rounded-full blur-2xl group-hover:bg-indigo-50/50 transition-colors" />
-      
       <div className="flex items-start justify-between mb-4 md:mb-6 relative z-10">
         <div className={`p-3 md:p-4 rounded-3xl ${color} bg-opacity-10 text-opacity-100 shadow-sm border border-white group-hover:scale-110 transition-all duration-500`}>
           <Icon className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true" />
@@ -145,7 +143,6 @@ export default function Dashboard() {
       <div className="flex h-screen bg-white">
         <Sidebar />
         <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden" role="status" aria-label="กำลังโหลดแดชบอร์ด">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-indigo-50/50 rounded-full blur-[100px]" />
           <div className="relative z-10 flex flex-col items-center">
             <div className="w-20 h-20 relative flex items-center justify-center">
                <div className="absolute inset-0 border-4 border-indigo-100 rounded-full" />
@@ -172,9 +169,6 @@ export default function Dashboard() {
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden relative">
         {/* Decorative elements */}
-        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-indigo-50/30 rounded-full blur-[120px] -mr-96 -mt-96 pointer-events-none" />
-        <div className="absolute bottom-10 left-10 w-[400px] h-[400px] bg-emerald-50/30 rounded-full blur-[120px] pointer-events-none" />
-        
         <Header />
         
         <main id="main-content" className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-10 relative z-10" tabIndex={-1}>
@@ -260,9 +254,6 @@ export default function Dashboard() {
                 animate={{ opacity: 1, y: 0 }}
                 className="premium-card p-12 bg-slate-900 relative overflow-hidden shadow-2xl"
               >
-                <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-[80px] -mr-32 -mt-32" />
-                <div className="absolute bottom-0 left-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-[80px] -ml-32 -mb-32" />
-
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between mb-10 md:mb-16 gap-6 overflow-hidden">
                   <div className="min-w-0">
                     <h2 className="text-xl md:text-3xl font-black text-white tracking-tight uppercase truncate">
@@ -285,8 +276,6 @@ export default function Dashboard() {
                       className={`group relative flex flex-col p-6 md:p-10 rounded-[32px] md:rounded-[48px] bg-white/5 border border-white/10 hover:bg-white hover:border-white hover:shadow-2xl transition-all duration-500 text-left overflow-hidden min-h-[280px] md:min-h-[320px] justify-between ${FOCUS_RING}`}
                     >
                       {/* Decorative backdrop for hover state */}
-                      <div className={`absolute top-0 right-0 w-24 h-24 ${action.color} opacity-0 group-hover:opacity-10 blur-2xl group-hover:blur-3xl transition-all duration-500`} />
-                      
                       <div className={`${action.color} w-12 h-12 md:w-16 md:h-16 rounded-2xl md:rounded-3xl shadow-xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 ring-4 ring-white/5 group-hover:ring-indigo-50`}>
                         <action.icon className="h-6 w-6 md:h-8 md:w-8 text-white" aria-hidden="true" />
                       </div>

@@ -164,7 +164,6 @@ export default function ProductsPage() {
       <div className="flex h-screen bg-white font-sans">
         <Sidebar />
         <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden">
-           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-50/50 rounded-full blur-[100px]" />
            <div className="relative flex flex-col items-center">
               <div className="w-20 h-20 relative flex items-center justify-center">
                  <div className="absolute inset-0 border-4 border-indigo-100 rounded-full" />
@@ -182,7 +181,6 @@ export default function ProductsPage() {
     <div className="flex h-screen bg-gray-50 font-sans">
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden relative">
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-50/30 rounded-full blur-[120px] -mr-64 -mt-64 pointer-events-none" />
         <Header title="คลังสินค้า" subtitle="Product Stock Browser" />
         
         <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-10 relative z-10">
@@ -237,10 +235,10 @@ export default function ProductsPage() {
                          className={`w-full pl-14 pr-10 py-4 bg-white border border-slate-200 rounded-2xl appearance-none font-bold text-xs text-slate-700 tracking-wide ${FOCUS_RING} cursor-pointer`}
                         >
                           <option value="">สถานะทั้งหมด (All Statuses)</option>
-                          <option value="pending_review_dedup">🟡 รอตรวจของซ้ำ</option>
-                          <option value="pending_review_category">🔵 รอตรวจหมวดหมู่</option>
-                          <option value="approved">🟢 ตรวจสอบแล้ว (Verified)</option>
-                          <option value="rejected">🔴 ปฏิเสธ / ซ้ำ (Rejected)</option>
+                          <option value="pending_review_dedup">รอตรวจของซ้ำ</option>
+                          <option value="pending_review_category">รอตรวจหมวดหมู่</option>
+                          <option value="approved">ตรวจสอบแล้ว (Verified)</option>
+                          <option value="rejected">ปฏิเสธ / ซ้ำ (Rejected)</option>
                         </select>
                     </div>
                   </div>
@@ -248,9 +246,7 @@ export default function ProductsPage() {
             </div>
 
             {/* Inventory Table Container */}
-            <div className="premium-card bg-white/40 border-white shadow-2xl relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50/20 rounded-full blur-[80px]" />
-              
+            <div className="premium-card bg-white border-slate-200 shadow-2xl relative overflow-hidden">
               {products.length === 0 ? (
                 <div className="py-32 text-center flex flex-col items-center">
                    <div className="p-10 bg-slate-50 rounded-full mb-8 border border-slate-100">
@@ -419,16 +415,13 @@ export default function ProductsPage() {
           <div className="-m-6">
             {/* Hero Gradient Header */}
             <div className="h-48 bg-indigo-600 relative overflow-hidden p-8 sm:p-12 flex justify-between items-start">
-               <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full blur-[80px] -mr-32 -mt-32 pointer-events-none" />
-               <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-400/20 rounded-full blur-[60px] -ml-32 -mb-32 pointer-events-none" />
-               
                <div className="relative z-10 flex items-center gap-6 sm:gap-10">
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 bg-white/20 backdrop-blur-md rounded-[28px] border border-white/30 flex items-center justify-center text-white shadow-2xl shrink-0">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 bg-white/20 rounded-[28px] border border-white/30 flex items-center justify-center text-white shadow-2xl shrink-0">
                      <SparklesIcon className="w-8 h-8 sm:w-10 sm:h-10" aria-hidden="true" />
                   </div>
                   <div>
                      <div className="flex items-center gap-3 mb-2">
-                        <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-bold text-white uppercase tracking-wider border border-white/20">Audit Inspect</span>
+                        <span className="px-3 py-1 bg-white/20 rounded-full text-xs font-bold text-white uppercase tracking-wider border border-white/20">Audit Inspect</span>
                         <div className="w-2 h-2 bg-emerald-400 rounded-full motion-safe:animate-ping" aria-hidden="true" />
                      </div>
                      <h2 className="text-2xl sm:text-3xl font-black text-white thai-text tracking-tight uppercase leading-tight">{selectedProduct.name_th}</h2>
@@ -439,7 +432,7 @@ export default function ProductsPage() {
                  type="button"
                  onClick={() => setShowProductDetail(false)}
                  aria-label="ปิดหน้าต่างรายละเอียดสินค้า"
-                 className={`relative z-10 w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-all backdrop-blur-md border border-white/20 ${FOCUS_RING}`}
+                 className={`relative z-10 w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-all border border-white/20 ${FOCUS_RING}`}
                >
                   <XIcon className="w-6 h-6" aria-hidden="true" />
                </button>

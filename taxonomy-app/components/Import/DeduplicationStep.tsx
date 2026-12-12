@@ -313,13 +313,11 @@ export default function DeduplicationStep({
       {/* Triage Dashboard */}
       <div className="grid grid-cols-3 gap-6">
         <div className="bg-emerald-50 border border-emerald-100 rounded-3xl p-6 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl -mr-16 -mt-16" />
           <h4 className="text-emerald-900 font-bold thai-text mb-1">รวมเป็นของชิ้นเดียวกันอัตโนมัติ</h4>
           <p className="text-emerald-800 text-xs font-bold uppercase tracking-wider mb-4">มั่นใจ &gt; 95%</p>
           <div className="text-4xl font-black text-emerald-800">{dedupResults.autoMerged.length}</div>
         </div>
         <div className="bg-amber-50 border border-amber-200 rounded-3xl p-6 relative overflow-hidden ring-4 ring-amber-500/20">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl -mr-16 -mt-16" />
           <h4 className="text-amber-900 font-bold thai-text mb-1 flex items-center gap-2">
             รอการตรวจสอบ <AlertTriangleIcon className="w-4 h-4 text-amber-700" aria-hidden="true" />
           </h4>
@@ -327,7 +325,6 @@ export default function DeduplicationStep({
           <div className="text-4xl font-black text-amber-800">{dedupResults.reviewZone.length}</div>
         </div>
         <div className="bg-blue-50 border border-blue-100 rounded-3xl p-6 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl -mr-16 -mt-16" />
           <h4 className="text-blue-900 font-bold thai-text mb-1">สร้างเป็นของใหม่</h4>
           <p className="text-blue-800 text-xs font-bold uppercase tracking-wider mb-4">ความเหมือน &lt; 80%</p>
           <div className="text-4xl font-black text-blue-800">{dedupResults.autoCreated.length}</div>
@@ -426,7 +423,6 @@ export default function DeduplicationStep({
             )}
 
             <div className="bg-slate-950 p-8 rounded-[2.5rem] text-center relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-[80px] -mr-32 -mt-32" />
               <div className="relative z-10">
                 <h4 className="text-base font-black text-white thai-text mb-2">สินค้าชิ้นนี้ซ้ำกับของในสตอกหรือไม่</h4>
                 <p className="text-xs text-slate-300 font-bold uppercase tracking-widest mb-8 thai-text">

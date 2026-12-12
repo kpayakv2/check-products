@@ -19,13 +19,10 @@ export default function Error({
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden">
       {/* Decorative elements */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-50/50 rounded-full blur-[100px] -mr-48 -mt-48 pointer-events-none" />
-      <div className="absolute bottom-10 left-10 w-[300px] h-[300px] bg-indigo-50/30 rounded-full blur-[100px] pointer-events-none" />
-      
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="max-w-md w-full bg-white/80 backdrop-blur-xl rounded-[48px] shadow-2xl p-12 border border-white/20 relative z-10 text-center"
+        className="max-w-md w-full bg-white rounded-[48px] shadow-2xl p-12 border border-white/20 relative z-10 text-center"
       >
         <div className="w-24 h-24 bg-indigo-50 rounded-full flex items-center justify-center mx-auto mb-8 border border-indigo-100 shadow-inner">
            <Upload className="w-10 h-10 text-indigo-500" />

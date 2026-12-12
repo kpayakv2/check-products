@@ -314,9 +314,6 @@ export default function SettingsPage() {
         
         <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8 relative">
           {/* Decorative Background Elements */}
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-50/50 rounded-full blur-[120px] -mr-48 -mt-48 pointer-events-none" />
-          <div className="absolute bottom-10 left-10 w-[300px] h-[300px] bg-emerald-50/50 rounded-full blur-[100px] pointer-events-none" />
-
           <div className="max-w-7xl mx-auto relative z-10">
             {/* Tab Navigation */}
             <div 
@@ -379,7 +376,7 @@ export default function SettingsPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.3 }}
-                    className="premium-card p-4 sm:p-10 bg-white/60 backdrop-blur-xl border border-white focus:outline-none"
+                    className="premium-card p-4 sm:p-10 bg-white border border-slate-200 focus:outline-none"
                   >
                     {/* Regex Rules Tab */}
                     {activeTab === 'regex' && (
@@ -402,7 +399,7 @@ export default function SettingsPage() {
                           {regexRules.map((rule) => (
                             <div 
                               key={rule.id}
-                              className="bg-white/80 rounded-[32px] p-4 sm:p-8 border border-slate-100 group hover:border-indigo-100 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-indigo-100/10"
+                              className="bg-white rounded-[32px] p-4 sm:p-8 border border-slate-100 group hover:border-indigo-100 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-indigo-100/10"
                             >
                               <div className="flex items-start justify-between gap-3 sm:gap-6">
                                 <div className="flex-1 min-w-0">
@@ -448,7 +445,7 @@ export default function SettingsPage() {
                           {keywordRules.map((rule) => (
                             <div 
                               key={rule.id}
-                              className="bg-white/80 rounded-[32px] p-4 sm:p-8 border border-slate-100 group hover:border-indigo-100 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-indigo-100/10"
+                              className="bg-white rounded-[32px] p-4 sm:p-8 border border-slate-100 group hover:border-indigo-100 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-indigo-100/10"
                             >
                               <div className="flex items-start justify-between gap-3 sm:gap-6">
                                 <div className="flex-1 min-w-0">
@@ -636,7 +633,7 @@ export default function SettingsPage() {
                         </div>
                         
                         <div className="max-w-md">
-                          <div className="bg-white/80 rounded-[40px] p-6 sm:p-8 border border-slate-100 shadow-sm flex flex-col items-center text-center">
+                          <div className="bg-white rounded-[40px] p-6 sm:p-8 border border-slate-100 shadow-sm flex flex-col items-center text-center">
                             <div className="w-16 h-16 bg-indigo-50 rounded-3xl flex items-center justify-center text-indigo-600 mb-6 group-hover:scale-110 transition-transform">
                               <DownloadIcon className="w-8 h-8" aria-hidden="true" />
                             </div>
@@ -655,8 +652,8 @@ export default function SettingsPage() {
 
               {/* Side Panel - Rule Tester */}
               <div className="lg:col-span-1">
-                <div className="premium-card p-0 overflow-hidden bg-white/40 border-indigo-100/30 sticky top-8">
-                  <div className="p-8 border-b border-white">
+                <div className="premium-card p-0 overflow-hidden bg-white border-indigo-100/30 sticky top-8">
+                  <div className="p-8 border-b border-slate-200">
                     <div className="flex items-center gap-3 mb-6">
                        <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-600/20">
                           <ActivityIcon className="w-5 h-5" aria-hidden="true" />
@@ -677,7 +674,7 @@ export default function SettingsPage() {
                           value={testInput}
                           onChange={(e) => setTestInput(e.target.value)}
                           placeholder="วางข้อความชื่อสินค้าสำหรับทดสอบ..."
-                          className={`input-premium w-full h-32 text-sm font-semibold thai-text leading-relaxed p-4 bg-white/70 border-slate-200 ${FOCUS_RING}`}
+                          className={`input-premium w-full h-32 text-sm font-semibold thai-text leading-relaxed p-4 bg-white border-slate-200 ${FOCUS_RING}`}
                         />
                       </div>
 
@@ -705,7 +702,7 @@ export default function SettingsPage() {
                           <div 
                             key={index}
                             className={`p-5 rounded-3xl border shadow-sm relative overflow-hidden group ${
-                              result.isMatch ? 'bg-white border-emerald-200 text-emerald-900' : 'bg-white/40 border-slate-200 text-slate-500 opacity-75'
+                              result.isMatch ? 'bg-white border-emerald-200 text-emerald-900' : 'bg-white border-slate-200 text-slate-500 opacity-75'
                             }`}
                           >
                             <div className="flex items-center gap-3 relative z-10">

@@ -18,12 +18,10 @@ export default function TaxonomyError({
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-50/50 rounded-full blur-[100px] -mr-48 -mt-48 pointer-events-none" />
-      
       <motion.div 
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="max-w-lg w-full bg-white/70 backdrop-blur-xl rounded-[48px] shadow-2xl p-12 border border-white relative z-10"
+        className="max-w-lg w-full bg-white rounded-[48px] shadow-2xl p-12 border border-slate-200 relative z-10"
       >
         <div className="flex items-center gap-6 mb-10">
           <div className="w-16 h-16 bg-indigo-600 rounded-3xl flex items-center justify-center text-white shadow-lg shadow-indigo-100">

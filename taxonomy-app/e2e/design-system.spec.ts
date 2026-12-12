@@ -57,4 +57,24 @@ test.describe('ระบบฟอนต์', () => {
       expect(problems).toEqual([])
     })
   }
+
+  // พื้นกระจกฝ้า (โปร่ง + backdrop-blur) อ่านตัวหนังสือยากเมื่อมีอะไรอยู่ข้างหลัง และหน่วงเครื่องเก่า
+  // เบลอได้เฉพาะฉากหลังของหน้าต่างป๊อปอัป/เมนูที่เปิดทับหน้า (fixed inset-0)
+  for (const route of ['/', '/products', '/data-quality', '/taxonomy', '/ai-brain', '/import', '/settings']) {
+    test(`พื้นทึบ ไม่มีกระจกฝ้า › ${route}`, async ({ page }) => {
+      await page.goto(route)
+      await expect(page.locator('h1').first()).toBeVisible({ timeout: 20_000 })
+      await page.waitForTimeout(1500)
+      const glassy = await page.evaluate(() =>
+        [...document.querySelectorAll('body *')]
+          .filter(el => {
+            const s = getComputedStyle(el)
+            if (s.backdropFilter === 'none' || s.backdropFilter === '') return false
+            return !(s.position === 'fixed' && el.getBoundingClientRect().width >= window.innerWidth - 1)
+          })
+          .map(el => `${el.tagName.toLowerCase()}.${String((el as HTMLElement).className).split(' ').slice(0, 4).join('.')}`)
+      )
+      expect(glassy).toEqual([])
+    })
+  }
 })

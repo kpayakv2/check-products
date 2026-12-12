@@ -308,7 +308,7 @@ export default function ColumnMappingStep({
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-2">
-            📊 จับคู่คอลัมน์ (Column Mapping)
+            จับคู่คอลัมน์ (Column Mapping)
           </h2>
           <p className="text-slate-500 font-medium">ระบุว่าข้อมูลแต่ละหัวข้อระบบ อยู่ที่คอลัมน์ไหนในไฟล์ของพี่กานครับ</p>
         </div>

@@ -106,7 +106,7 @@ export default function StorageImport({ onFileSelect }: StorageImportProps) {
       const originalName = rec.file_name || rec.name || 'import.csv'
       const file = new File([data], originalName, { type: 'text/csv' })
 
-      toast.success(`✅ เลือกไฟล์: ${originalName}`)
+      toast.success(`เลือกไฟล์: ${originalName}`)
       onFileSelect(file, originalName)
     } catch (err: any) {
       console.error('Download error:', err)
@@ -252,7 +252,7 @@ export default function StorageImport({ onFileSelect }: StorageImportProps) {
                       >
                         <div className="px-4 pb-4 flex items-center justify-between gap-4 border-t border-indigo-100 pt-3">
                           <p className="text-xs text-indigo-900 thai-text font-medium break-all">
-                            📂 {rec.metadata?.storage_path}
+                            {rec.metadata?.storage_path}
                           </p>
                           <button
                             onClick={(e) => { e.stopPropagation(); selectRecord(rec) }}

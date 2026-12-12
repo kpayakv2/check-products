@@ -18,6 +18,12 @@
 
 ---
 
+## ✅ Session 12 ธ.ค. 2569 (รอบเจ็ด) — พื้นทึบแทนกระจกฝ้า + ไอคอนแทนอีโมจิ (branch `ui/in-app-confirm`)
+
+- **กระจกฝ้า:** `.premium-card` เป็น `bg-white/70 backdrop-blur-md border-white/40` ใช้ ~34 จุด + `backdrop-blur` อีก 19 จุด (การ์ด, หัวหน้า, หน้า error, แผงมืดของวิซาร์ดนำเข้า) และวงเบลอตกแต่ง (`absolute … rounded-full blur-[100px]`) 48 วง · **แก้:** `.premium-card` พื้นขาวทึบ ขอบ `slate-200` · `bg-white/40–90` บนพื้นสว่าง → `bg-white`, ขอบ `border-white` ของการ์ดพวกนั้น → `slate-200` · ลบ `backdrop-blur` ทุกจุดยกเว้นฉากหลังของหน้าต่างป๊อปอัป/เมนูมือถือ (`fixed inset-0`) · ลบวงเบลอตกแต่งทั้งหมด · ลบ `.glass-effect`, `.text-gradient`, `.gradient-bg` ที่ไม่มีใครใช้
+- **อีโมจิ 22 บรรทัด:** ตัวกรองสถานะใน `/products` (🟡🔵🟢🔴 ใน `<option>` — ใส่ไอคอนไม่ได้ ตัดทิ้ง) · ป้าย AI/ML ในตรวจซ้ำ (🤖✓🔍⚠️💡 → `BotIcon`/`CheckIcon`/`HelpCircleIcon`/`AlertTriangle`/`LightbulbIcon` ผ่าน `VerdictLabel.icon`, ป้ายในโหมดตรวจทีละคู่ใช้ `agentLabelOf` ตัวเดียวกัน) · ปุ่มตัดสิน 👈🛡️👉 → ลูกศร/โล่ · หน้านำเข้า 📊📂✅❌⚠️ → ตัดหรือ `AlertTriangleIcon` · ไอคอนทุกตัว `aria-hidden`
+- **เทสต์:** `__tests__/design/no-emoji.test.ts` (ล้ม 22 บรรทัดก่อนแก้) · `e2e/design-system.spec.ts` "พื้นทึบ ไม่มีกระจกฝ้า" ทั้ง 7 หน้า — ไม่มีอะไรมี `backdrop-filter` นอกจากฉากหลังเต็มจอ (ล้มครบ 7 ก่อนแก้) · jest 402/402 · design-system + mobile-layout 42/42
+
 ## ✅ Session 12 ธ.ค. 2569 (รอบหก) — ฟอนต์เดียว + สีหลัก indigo (branch `ui/in-app-confirm`)
 
 - **เดิม:** โหลด 4 ฟอนต์ — Inter + Noto Sans Thai ผ่าน next/font, Outfit + IBM Plex Sans Thai ผ่าน `@import` จาก Google ใน `globals.css` · `<body>` ใช้ `inter.className` ซึ่ง**ไม่มีตัวไทย** ข้อความไทยนอก `.thai-text` จึงตกไปใช้ฟอนต์ของเครื่อง (ต่างกันทุกเครื่อง) · `primary` ใน tailwind.config เป็นฟ้า sky แต่ปุ่ม/ไฮไลต์ทั้งแอปเป็น indigo ~330 จุด · ไล่สี indigo→purple/pink และหน้าวิซาร์ดนำเข้าเป็นม่วง

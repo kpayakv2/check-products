@@ -152,7 +152,6 @@ export default function AIBrainDashboard() {
           <div className="flex-1 flex items-center justify-center">
             <div className="flex flex-col items-center space-y-6">
               <div className="relative">
-                <div className="absolute inset-0 bg-indigo-500 rounded-full blur-xl opacity-20 animate-pulse"></div>
                 <BrainCircuitIcon className="h-20 w-20 text-indigo-400 relative z-10 animate-bounce" />
               </div>
               <p className="thai-text text-xl text-indigo-200 font-medium tracking-wide">กำลังเชื่อมต่อสมองกล AI...</p>
@@ -186,7 +185,7 @@ export default function AIBrainDashboard() {
             )}
 
             {error && (
-              <div className="bg-red-500/10 border border-red-500/30 p-5 rounded-2xl flex items-start backdrop-blur-sm">
+              <div className="bg-red-500/10 border border-red-500/30 p-5 rounded-2xl flex items-start">
                 <AlertTriangleIcon className="w-6 h-6 text-red-400 mr-4 flex-shrink-0 mt-0.5" />
                 <p className="text-red-400 thai-text text-lg">{error}</p>
               </div>
@@ -196,10 +195,9 @@ export default function AIBrainDashboard() {
               <motion.div 
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="bg-slate-800/50 border border-slate-700/50 rounded-[2.5rem] p-16 text-center backdrop-blur-xl"
+                className="bg-slate-800/50 border border-slate-700/50 rounded-[2.5rem] p-16 text-center"
               >
                 <div className="relative inline-block mb-8">
-                  <div className="absolute inset-0 bg-slate-600 rounded-full blur-2xl opacity-20"></div>
                   <BrainCircuitIcon className="w-32 h-32 text-slate-600 relative z-10 mx-auto" />
                 </div>
                 <h2 className="text-3xl font-bold text-slate-200 thai-text mb-4">สมองกลยังไม่ถูกปลุก</h2>
@@ -354,8 +352,6 @@ export default function AIBrainDashboard() {
                     transition={{ delay: 0.3 }}
                     className="bg-slate-900 rounded-[2rem] p-8 shadow-2xl border border-slate-800 relative overflow-hidden"
                   >
-                    <div className="absolute -top-10 -right-10 w-40 h-40 bg-indigo-500/30 rounded-full blur-3xl pointer-events-none" />
-                    
                     <h2 className="text-2xl font-bold text-white thai-text mb-3">สอน AI เพิ่มเติม</h2>
                     <p className="text-slate-400 thai-text text-sm leading-relaxed mb-6">
                       หากคุณเพิ่งตรวจสอบคู่สินค้าในหน้า Catalog เสร็จ สามารถกดปุ่มนี้เพื่อนำข้อมูลใหม่ไปเทรนให้โมเดลเก่งขึ้นทันที!

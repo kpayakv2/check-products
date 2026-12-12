@@ -170,9 +170,7 @@ export default function TaxonomyManager() {
           <div className="absolute left-0 top-10 w-3 sm:w-10 h-0.5 bg-indigo-50/50" />
         )}
         
-        <div className="premium-card group hover:bg-white/95 p-4 sm:p-6 border-white/80 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-50/20 rounded-full blur-2xl group-hover:bg-indigo-100/30 transition-colors" />
-          
+        <div className="premium-card group p-4 sm:p-6 border-slate-200 relative overflow-hidden">
           <div className="flex items-start sm:items-center justify-between gap-3 relative z-10">
             <div className="flex items-center gap-6 min-w-0 flex-1">
               <div className={`hidden sm:flex shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-600 items-center justify-center text-white shadow-xl shadow-indigo-100 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3`}>
@@ -187,7 +185,7 @@ export default function TaxonomyManager() {
                   <p className="text-xs font-bold text-indigo-400 uppercase tracking-wider mt-1 italic break-words">{node.name_en}</p>
                 )}
                 {node.description && (
-                  <p className="text-sm text-slate-500 mt-3 thai-text leading-relaxed bg-white/40 border border-slate-100/50 p-3 sm:p-4 rounded-2xl italic break-words">
+                  <p className="text-sm text-slate-500 mt-3 thai-text leading-relaxed bg-white border border-slate-100/50 p-3 sm:p-4 rounded-2xl italic break-words">
                     "{node.description}"
                   </p>
                 )}
@@ -246,9 +244,6 @@ export default function TaxonomyManager() {
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden relative">
         {/* Decorative elements */}
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-50/40 rounded-full blur-[120px] -mr-64 -mt-64 pointer-events-none" />
-        <div className="absolute bottom-10 left-10 w-[400px] h-[400px] bg-emerald-50/40 rounded-full blur-[120px] pointer-events-none" />
-        
         <Header title="โครงสร้างหมวดหมู่" />
         
         {/* Taxonomy Tabs Header */}
@@ -358,9 +353,7 @@ export default function TaxonomyManager() {
             </div>
 
             {/* Content Container */}
-            <div className="premium-card p-4 sm:p-12 bg-white/40 border-white shadow-xl relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50/10 rounded-full blur-[80px]" />
-              
+            <div className="premium-card p-4 sm:p-12 bg-white border-slate-200 shadow-xl relative overflow-hidden">
               {categories.length === 0 ? (
                 <div className="text-center py-24 flex flex-col items-center">
                   <div className="w-24 h-24 rounded-full bg-slate-50 flex items-center justify-center mb-8 border border-slate-100">

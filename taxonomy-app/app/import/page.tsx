@@ -40,9 +40,6 @@ export default function ImportPage() {
         {activeTab === 'dashboard' && (
         <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8 relative">
           {/* Decorative Background Elements */}
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-50/50 rounded-full blur-[120px] -mr-48 -mt-48 pointer-events-none" />
-          <div className="absolute bottom-10 left-10 w-[300px] h-[300px] bg-emerald-50/50 rounded-full blur-[100px] pointer-events-none" />
-
           <div className="max-w-5xl mx-auto relative z-10">
             {/* Main Action Grid */}
             <div className="mb-12 max-w-2xl">
@@ -57,7 +54,7 @@ export default function ImportPage() {
                   data-testid="new-import-card"
                   className={`block group text-left w-full rounded-[48px] ${FOCUS_RING}`}
                 >
-                  <div className="bg-white/60 backdrop-blur-md rounded-[48px] p-10 border border-white shadow-xl shadow-indigo-100/20 group-hover:bg-white group-hover:border-indigo-100 transition-all cursor-pointer h-full flex flex-col items-start">
+                  <div className="bg-white rounded-[48px] p-10 border border-slate-200 shadow-xl shadow-indigo-100/20 group-hover:bg-white group-hover:border-indigo-100 transition-all cursor-pointer h-full flex flex-col items-start">
                     <div className="w-16 h-16 bg-indigo-600 rounded-3xl flex items-center justify-center text-white shadow-lg shadow-indigo-600/30 mb-8 transform group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
                       <UploadIcon className="w-8 h-8" aria-hidden="true" />
                     </div>
@@ -130,8 +127,6 @@ export default function ImportPage() {
 
             {/* Visual Workflow Timeline */}
             <div className="bg-slate-900 rounded-[56px] p-12 overflow-hidden relative shadow-2xl">
-              <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-[100px] -mr-32 -mt-32" />
-              
               <div className="relative mb-12 flex items-center justify-between">
                 <div>
                   <h3 className="text-2xl font-black text-white thai-text uppercase tracking-tight">System Workflow</h3>

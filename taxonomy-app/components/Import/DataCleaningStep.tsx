@@ -138,7 +138,7 @@ export default function DataCleaningStep({
         <div className="overflow-x-auto max-h-[500px]">
           <table className="w-full text-left border-collapse">
             <caption className="sr-only">ตารางเปรียบเทียบชื่อดั้งเดิมและชื่อที่ทำความสะอาดแล้ว</caption>
-            <thead className="sticky top-0 bg-slate-50/90 backdrop-blur-md shadow-sm z-10">
+            <thead className="sticky top-0 bg-slate-50 shadow-sm z-10">
               <tr>
                 <th scope="col" className="px-6 py-4 text-xs font-bold text-slate-700 uppercase tracking-wider thai-text w-1/2">
                   ชื่อดั้งเดิม (Original)
