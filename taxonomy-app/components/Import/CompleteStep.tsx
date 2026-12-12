@@ -48,7 +48,7 @@ export default function CompleteStep({
             {succeeded ? <CheckCircleIcon className="w-16 h-16" aria-hidden="true" /> : <AlertTriangleIcon className="w-16 h-16" aria-hidden="true" />}
           </motion.div>
 
-          <h2 className="text-4xl font-black mb-4 font-noto-sans-thai text-slate-900">
+          <h2 className="text-4xl font-black mb-4 text-slate-900">
             {succeeded ? 'บันทึกเข้าฐานข้อมูลแล้ว' : 'ยังไม่ได้บันทึก'}
           </h2>
           <p className="text-lg text-slate-600 mb-12 thai-text max-w-xl mx-auto">

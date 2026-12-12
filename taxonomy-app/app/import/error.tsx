@@ -19,7 +19,7 @@ export default function Error({
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden">
       {/* Decorative elements */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-sky-50/50 rounded-full blur-[100px] -mr-48 -mt-48 pointer-events-none" />
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-50/50 rounded-full blur-[100px] -mr-48 -mt-48 pointer-events-none" />
       <div className="absolute bottom-10 left-10 w-[300px] h-[300px] bg-indigo-50/30 rounded-full blur-[100px] pointer-events-none" />
       
       <motion.div 
@@ -27,8 +27,8 @@ export default function Error({
         animate={{ opacity: 1, y: 0 }}
         className="max-w-md w-full bg-white/80 backdrop-blur-xl rounded-[48px] shadow-2xl p-12 border border-white/20 relative z-10 text-center"
       >
-        <div className="w-24 h-24 bg-sky-50 rounded-full flex items-center justify-center mx-auto mb-8 border border-sky-100 shadow-inner">
-           <Upload className="w-10 h-10 text-sky-500" />
+        <div className="w-24 h-24 bg-indigo-50 rounded-full flex items-center justify-center mx-auto mb-8 border border-indigo-100 shadow-inner">
+           <Upload className="w-10 h-10 text-indigo-500" />
         </div>
 
         <h2 className="text-2xl font-black text-slate-900 mb-2 uppercase tracking-tight">
@@ -45,7 +45,7 @@ export default function Error({
         <div className="flex flex-col gap-4">
           <button
             onClick={() => reset()}
-            className="w-full flex items-center justify-center gap-3 bg-sky-600 text-white py-5 rounded-[24px] font-black uppercase tracking-widest hover:bg-sky-700 transition-all shadow-xl shadow-sky-100 group"
+            className="w-full flex items-center justify-center gap-3 bg-indigo-600 text-white py-5 rounded-[24px] font-black uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-100 group"
           >
             <RefreshCcw className="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />
             <span className="thai-text">พยายามอีกครั้ง</span>

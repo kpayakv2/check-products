@@ -408,11 +408,11 @@ export default function SynonymsPanel() {
                   <caption className="sr-only">ตารางกลุ่มคำพ้องความหมาย (Synonyms)</caption>
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/80">
-                      <th scope="col" className="px-10 py-6 text-left text-xs font-bold text-slate-700 uppercase tracking-wider">Synonym Group</th>
-                      <th scope="col" className="px-10 py-6 text-left text-xs font-bold text-slate-700 uppercase tracking-wider">Connected Nodes</th>
-                      <th scope="col" className="px-10 py-6 text-left text-xs font-bold text-slate-700 uppercase tracking-wider">Taxonomy Alignment</th>
-                      <th scope="col" className="px-10 py-6 text-left text-xs font-bold text-slate-700 uppercase tracking-wider">Status</th>
-                      <th scope="col" className="px-10 py-6 text-right text-xs font-bold text-slate-700 uppercase tracking-wider">Management</th>
+                      <th scope="col" className="px-5 py-5 text-left text-xs font-bold text-slate-700 uppercase tracking-wider">Synonym Group</th>
+                      <th scope="col" className="px-5 py-5 text-left text-xs font-bold text-slate-700 uppercase tracking-wider">Connected Nodes</th>
+                      <th scope="col" className="px-5 py-5 text-left text-xs font-bold text-slate-700 uppercase tracking-wider">Taxonomy Alignment</th>
+                      <th scope="col" className="px-5 py-5 text-left text-xs font-bold text-slate-700 uppercase tracking-wider">Status</th>
+                      <th scope="col" className="px-5 py-5 text-right text-xs font-bold text-slate-700 uppercase tracking-wider">Management</th>
                     </tr>
                   </thead>
                   <tbody data-testid="synonym-list" className="divide-y divide-slate-100">
@@ -427,7 +427,7 @@ export default function SynonymsPanel() {
                           transition={{ delay: idx * 0.03 }}
                           className="group hover:bg-indigo-50/20 transition-colors"
                         >
-                          <td className="px-10 py-7">
+                          <td className="px-5 py-6">
                             <div className="flex items-center gap-5">
                               <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 border border-indigo-100/50 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
                                 <LayersIcon className="w-6 h-6" aria-hidden="true" />
@@ -438,7 +438,7 @@ export default function SynonymsPanel() {
                               </div>
                             </div>
                           </td>
-                          <td className="px-10 py-7">
+                          <td className="px-5 py-6">
                             <div className="flex flex-wrap gap-2">
                               {synonym.terms?.slice(0, 4).map((term, i) => (
                                 <span key={i} className={`inline-flex items-center gap-1 px-3 py-1 rounded-xl text-sm font-bold uppercase tracking-wider border transition-all ${
@@ -455,7 +455,7 @@ export default function SynonymsPanel() {
                               )}
                             </div>
                           </td>
-                          <td className="px-10 py-7">
+                          <td className="px-5 py-6">
                             <div className="flex items-center gap-2">
                               {synonym.category ? (
                                 <>
@@ -467,14 +467,14 @@ export default function SynonymsPanel() {
                               )}
                             </div>
                           </td>
-                          <td className="px-10 py-7">
+                          <td className="px-5 py-6">
                              <div className={`inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider border ${
                                synonym.is_active ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300'
                              }`}>
                                 {synonym.is_active ? 'Active Sync' : 'Offline'}
                              </div>
                           </td>
-                          <td className="px-10 py-7 text-right">
+                          <td className="px-5 py-6 text-right">
                             <div className="flex items-center justify-end gap-3 reveal-on-hover transition-all">
                               <button 
                                 type="button"

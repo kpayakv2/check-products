@@ -115,7 +115,7 @@ export default function DataCleaningStep({
       {/* Header Info */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight font-noto-sans-thai mb-2 flex items-center gap-3">
+          <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-2 flex items-center gap-3">
             <SparklesIcon className="w-8 h-8 text-indigo-600" aria-hidden="true" />
             ข้อมูลที่ทำความสะอาดแล้ว
           </h2>

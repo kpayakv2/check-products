@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test'
  *   (checkbox/radio ที่อยู่ใน <label> วัดที่ label เพราะแตะตรงไหนของ label ก็ติ๊กได้)
  * - ไม่มีปุ่มที่โปร่งใสจนมองไม่เห็น (ซ่อนไว้จนกว่าจะเอาเมาส์ชี้ ซึ่งจอสัมผัสไม่มี)
  * - ตัวอักษรไทยไม่เล็กกว่า 14px — 12px วรรณยุกต์กับสระบนล่างอ่านยาก
- * - ข้อความไม่ล้นกรอบของตัวเอง และไม่ถูกกรอบที่ overflow ซ่อนอยู่ตัดทิ้ง
+ * - ข้อความไม่ล้นกรอบของตัวเอง ไม่ถูกกรอบที่ overflow ซ่อนอยู่ตัดทิ้ง และตัวเลขไม่ถูก truncate เป็น "..."
  */
 export function findTouchProblems(page: Page, root = 'main'): Promise<string[]> {
   return page.evaluate((rootSelector) => {
@@ -56,6 +56,10 @@ export function findTouchProblems(page: Page, root = 'main'): Promise<string[]> 
       const box = el as HTMLElement
       if (box.scrollWidth > box.clientWidth + 1 && getComputedStyle(el).overflowX === 'visible') {
         out.push(`ข้อความล้นกรอบ "${text.slice(0, 30)}"`)
+      }
+      // ตัวเลขที่ถูก truncate เหลือ "3..." อ่านค่าไม่ได้เลย (ชื่อสินค้ายาวถูกตัดได้ ตัวเลขไม่ได้)
+      if (/^[\d.,%฿+\-\s]+$/.test(text) && box.scrollWidth > box.clientWidth + 1 && getComputedStyle(el).textOverflow === 'ellipsis') {
+        out.push(`ตัวเลขถูกตัด "${text.slice(0, 30)}"`)
       }
       const r = el.getBoundingClientRect()
       for (let p = el.parentElement; p && p !== main; p = p.parentElement) {

@@ -209,7 +209,7 @@ export default function AIBrainDashboard() {
                 <button 
                   onClick={handleRetrain}
                   disabled={retraining}
-                  className="btn-premium bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white px-12 py-5 rounded-2xl text-xl shadow-[0_0_40px_rgba(99,102,241,0.4)] transition-all duration-300 hover:scale-105"
+                  className="btn-premium bg-indigo-600 hover:bg-indigo-700 text-white px-12 py-5 rounded-2xl text-xl shadow-[0_0_40px_rgba(99,102,241,0.4)] transition-all duration-300 hover:scale-105"
                 >
                   {retraining ? (
                     <span className="flex items-center"><RefreshCwIcon className="w-6 h-6 mr-3 animate-spin" /> กำลังประมวลผล...</span>
@@ -255,7 +255,7 @@ export default function AIBrainDashboard() {
                         {/* Step 1 */}
                         <div className={`flex flex-col items-center text-center transition-all duration-500 ${activeStep === 0 || activeStep === 3 ? 'scale-110 opacity-100' : 'scale-95 opacity-50'}`}>
                           <div className={`w-20 h-20 rounded-2xl flex items-center justify-center mb-4 shadow-lg transition-colors duration-500
-                            ${activeStep === 0 || activeStep === 3 ? 'bg-blue-500 text-white' : 'bg-white dark:bg-slate-700 text-slate-400'}`}>
+                            ${activeStep === 0 || activeStep === 3 ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-700 text-slate-400'}`}>
                             <SearchIcon className="w-10 h-10" />
                           </div>
                           <h3 className="font-bold text-slate-800 dark:text-white thai-text text-lg">ด่านแรก</h3>
@@ -293,8 +293,8 @@ export default function AIBrainDashboard() {
                     className="bg-white dark:bg-slate-800 rounded-[2rem] p-8 shadow-xl border border-slate-200 dark:border-slate-700"
                   >
                     <div className="flex items-center mb-8">
-                      <div className="bg-purple-100 dark:bg-purple-900/50 p-3 rounded-2xl mr-4">
-                        <SparklesIcon className="w-7 h-7 text-purple-600 dark:text-purple-400" />
+                      <div className="bg-indigo-100 dark:bg-indigo-900/50 p-3 rounded-2xl mr-4">
+                        <SparklesIcon className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
                       </div>
                       <div>
                         <h2 className="text-2xl font-bold text-slate-800 dark:text-white thai-text">ฟีเจอร์ที่ใช้ตัดสินใจ (Feature Importance)</h2>
@@ -318,7 +318,7 @@ export default function AIBrainDashboard() {
                                   <p className="text-sm text-slate-500 dark:text-slate-400 thai-text">{featureData.desc}</p>
                                 </div>
                               </div>
-                              <span className="font-black text-2xl text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-purple-500">
+                              <span className="font-black text-2xl text-indigo-700 dark:text-indigo-300">
                                 {feat.importance}%
                               </span>
                             </div>
@@ -327,7 +327,7 @@ export default function AIBrainDashboard() {
                                 initial={{ width: 0 }}
                                 animate={{ width: `${feat.importance}%` }}
                                 transition={{ duration: 1, delay: 0.5 + (index * 0.1) }}
-                                className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full"
+                                className="h-full bg-indigo-600 rounded-full"
                               />
                             </div>
                           </div>
@@ -389,7 +389,7 @@ export default function AIBrainDashboard() {
                     initial={{ opacity: 0, x: 20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.4 }}
-                    className="bg-white dark:bg-slate-800 rounded-[2rem] p-6 shadow-xl border border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-4"
+                    className="bg-white dark:bg-slate-800 rounded-[2rem] p-6 shadow-xl border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-4"
                   >
                     <div className="bg-emerald-50 dark:bg-emerald-900/20 p-4 sm:p-5 rounded-2xl border border-emerald-100 dark:border-emerald-800/30">
                       <TargetIcon className="w-6 h-6 text-emerald-600 dark:text-emerald-400 mb-2" />
@@ -403,7 +403,7 @@ export default function AIBrainDashboard() {
                     </div>
                     {/* ซ่อนไปเลยถ้าโมเดลยังไม่มีค่านี้ (เทรนไว้ก่อนจะเริ่มเก็บ) ดีกว่าโชว์ 0% หรือเลขเดา */}
                     {status?.average_confidence != null && (
-                      <div className="col-span-2 bg-purple-50 dark:bg-purple-900/20 p-5 rounded-2xl border border-purple-100 dark:border-purple-800/30 flex items-center justify-between">
+                      <div className="sm:col-span-2 xl:col-span-1 2xl:col-span-2 bg-purple-50 dark:bg-purple-900/20 p-5 rounded-2xl border border-purple-100 dark:border-purple-800/30 flex items-center justify-between">
                         <div>
                           <div className="text-sm text-purple-700 dark:text-purple-500 thai-text font-medium mb-1">ความมั่นใจเฉลี่ยตอนทดสอบ</div>
                           <div data-testid="average-confidence" className="text-3xl font-black text-purple-700 dark:text-purple-400">{status.average_confidence}%</div>

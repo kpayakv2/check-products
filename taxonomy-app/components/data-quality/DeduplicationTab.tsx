@@ -569,7 +569,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                   className="w-full max-w-md bg-slate-200 rounded-full h-4 overflow-hidden p-0.5 border border-slate-300 shadow-inner mb-3"
                 >
                   <div 
-                    className="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 h-full rounded-full transition-all duration-500 ease-out shadow-lg"
+                    className="bg-indigo-600 h-full rounded-full transition-all duration-500 ease-out shadow-lg"
                     style={{ width: `${scanProgress}%` }}
                   />
                 </div>

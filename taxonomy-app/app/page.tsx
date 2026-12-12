@@ -196,7 +196,7 @@ export default function Dashboard() {
             </div>
 
             {/* Stats Dashboard */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 lg:gap-6 mb-10 lg:mb-16">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4 lg:gap-6 mb-10 lg:mb-16">
               <StatCard
                 index={0}
                 title="รอตรวจทั้งหมด"
@@ -292,7 +292,7 @@ export default function Dashboard() {
                       </div>
                       
                       <div className="min-w-0">
-                        <h3 className="text-lg md:text-2xl font-black text-white group-hover:text-slate-900 tracking-tight mb-1 md:mb-2 transition-colors thai-text">
+                        <h3 className="text-lg md:text-2xl font-black text-white group-hover:text-slate-900 tracking-tight mb-1 md:mb-2 transition-colors thai-text break-words">
                           {action.thaiTitle}
                         </h3>
                         <p className="text-xs font-bold text-slate-400 group-hover:text-indigo-600 uppercase tracking-wider mb-1 transition-colors" lang="en">

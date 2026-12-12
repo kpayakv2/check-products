@@ -284,7 +284,7 @@ export default function ColumnMappingStep({
           <div className="w-16 h-16 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin"></div>
           <BrainIcon className="w-6 h-6 text-indigo-600 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
         </div>
-        <p className="text-slate-500 font-bold motion-safe:animate-pulse font-noto-sans-thai text-sm uppercase tracking-widest">พยัคฆ์อัจฉริยะกำลังตรวจสอบโครงสร้างไฟล์...</p>
+        <p className="text-slate-500 font-bold motion-safe:animate-pulse text-sm uppercase tracking-widest">พยัคฆ์อัจฉริยะกำลังตรวจสอบโครงสร้างไฟล์...</p>
       </div>
     )
   }
@@ -307,7 +307,7 @@ export default function ColumnMappingStep({
       {/* Header Info */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight font-noto-sans-thai mb-2">
+          <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-2">
             📊 จับคู่คอลัมน์ (Column Mapping)
           </h2>
           <p className="text-slate-500 font-medium">ระบุว่าข้อมูลแต่ละหัวข้อระบบ อยู่ที่คอลัมน์ไหนในไฟล์ของพี่กานครับ</p>

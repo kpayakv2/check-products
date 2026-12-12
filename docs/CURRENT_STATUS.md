@@ -18,6 +18,15 @@
 
 ---
 
+## ✅ Session 12 ธ.ค. 2569 (รอบหก) — ฟอนต์เดียว + สีหลัก indigo (branch `ui/in-app-confirm`)
+
+- **เดิม:** โหลด 4 ฟอนต์ — Inter + Noto Sans Thai ผ่าน next/font, Outfit + IBM Plex Sans Thai ผ่าน `@import` จาก Google ใน `globals.css` · `<body>` ใช้ `inter.className` ซึ่ง**ไม่มีตัวไทย** ข้อความไทยนอก `.thai-text` จึงตกไปใช้ฟอนต์ของเครื่อง (ต่างกันทุกเครื่อง) · `primary` ใน tailwind.config เป็นฟ้า sky แต่ปุ่ม/ไฮไลต์ทั้งแอปเป็น indigo ~330 จุด · ไล่สี indigo→purple/pink และหน้าวิซาร์ดนำเข้าเป็นม่วง
+- **มติเจ้าของ:** IBM Plex Sans Thai ทั้งแอป · สีหลัก indigo · สีที่สื่อความหมาย (emerald/rose/amber, blue "กำลังทำ"/"ของใหม่", ช่องตัวเลขแยกสีใน AI Brain และแดชบอร์ด) คงไว้
+- **แก้:** `IBM_Plex_Sans_Thai` ผ่าน next/font (300–700, thai+latin → `--font-plex-thai`) ตัวเดียว · ลบ `@import` Google และ `font-family` ที่ทับกันใน `globals.css` · `font-sans`/`font-thai` = ตัวแปรนี้ · ลบคลาส `font-noto-sans-thai` (ไม่ใช่คลาสจริง) · `primary` = indigo, `theme-color` = indigo-600 · ไล่สีแบรนด์ → indigo ทึบ, วิซาร์ดนำเข้า purple → indigo, หน้า error นำเข้า sky → indigo
+- **ฟอนต์กว้างขึ้นทำให้ตัวเลขล้นบนจอคอม (เจอด้วยเทสต์ใหม่):** แดชบอร์ด "3,058"/"2,089" ถูกตัดเป็น "3..." (6 ช่องที่ 1280px) → 6 ช่องตั้งแต่ 2xl, 3 ช่องต่ำกว่านั้น · AI Brain "94.03%" และ "ประสบการณ์คู่" ล้นช่องครึ่งคอลัมน์ขวา → เรียงลงที่ xl · ตารางคำพ้องต้องเลื่อนแนวนอน ("Management" โดนตัด) → ลด padding · ปุ่มผู้ให้บริการ AI "HUGGINGFACE" ล้น → ชื่อจริง OpenAI / Hugging Face / ในเครื่อง
+- **หมายเหตุ:** IBM Plex Sans Thai หนาสุด 700 — `font-black`/`font-extrabold` (~200 จุด) ออกมาหนาเท่า `font-bold` (ข้อความไทยใน `.thai-text` เป็นแบบนี้อยู่แล้ว)
+- **เทสต์:** `e2e/design-system.spec.ts` — body/h1/.thai-text/ปุ่มใช้ IBM Plex และไม่มีคำขอไป fonts.googleapis/gstatic (ล้มบนของเดิม: body เป็น `__Inter_...`) + ข้อความ/ตัวเลขไม่ล้นที่ 1280px ทั้ง 7 หน้าทุกแท็บ (ล้ม 4 หน้า) · `touch-audit.ts` เพิ่ม "ตัวเลขถูกตัด" (ตัวเลขที่ truncate เป็น "...") · `__tests__/design/brand-color.test.ts` primary = indigo, theme-color, ไม่มี `from-/via-/to-` purple/blue/pink/sky/violet (ล้ม 3 ก่อนแก้) · jest 401/401 · mobile-layout + accessibility 55/55
+
 ## ✅ Session 12 ธ.ค. 2569 (รอบห้า) — กล่องยืนยันในแอปแทน `confirm()`/`alert()` (branch `ui/in-app-confirm` ต่อจาก `fix/settings-dead-buttons`)
 
 - **เดิม:** ลบกฎ Keyword (`/settings` + แท็บเรียนรู้ของ AI), ลบหมวดหมู่, ลบคำพ้อง ใช้ `window.confirm()` · ดาวน์โหลดไฟล์ในประวัติการนำเข้าใช้ `alert()` — หน้าตาต่างกันทุกเครื่อง ปุ่มเป็นภาษาของเครื่อง หยุดทั้งหน้า และ Playwright ต้องดักเหตุการณ์ `dialog` เอง

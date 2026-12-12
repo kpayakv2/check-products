@@ -23,6 +23,8 @@ import { FOCUS_RING } from '@/components/ui/Modal'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import type { KeywordRule, RegexRuleRow, SystemSettings } from '@/types'
 
+const AI_PROVIDER_LABELS = { openai: 'OpenAI', huggingface: 'Hugging Face', local: 'ในเครื่อง' } as const
+
 export default function SettingsPage() {
   const { ask, dialog: confirmDialog } = useConfirm()
   const [activeTab, setActiveTab] = useState<'regex' | 'keywords' | 'system' | 'export'>('regex')
@@ -598,7 +600,7 @@ export default function SettingsPage() {
                                   Preference Provider
                                 </label>
                                 <div role="radiogroup" aria-label="Preference Provider" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                  {['openai', 'huggingface', 'local'].map((provider) => (
+                                  {(['openai', 'huggingface', 'local'] as const).map((provider) => (
                                     <button
                                       key={provider}
                                       type="button"
@@ -606,15 +608,15 @@ export default function SettingsPage() {
                                       aria-checked={systemSettings.ai.apiProvider === provider}
                                       onClick={() => setSystemSettings(prev => ({
                                         ...prev,
-                                        ai: { ...prev.ai, apiProvider: provider as any }
+                                        ai: { ...prev.ai, apiProvider: provider }
                                       }))}
-                                      className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-wider border transition-all ${FOCUS_RING} ${
+                                      className={`px-3 py-2 min-h-[44px] rounded-xl text-sm font-bold border transition-all ${FOCUS_RING} ${
                                         systemSettings.ai.apiProvider === provider 
                                           ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20' 
                                           : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-200 hover:text-slate-900'
                                       }`}
                                     >
-                                      {provider}
+                                      {AI_PROVIDER_LABELS[provider]}
                                     </button>
                                   ))}
                                 </div>

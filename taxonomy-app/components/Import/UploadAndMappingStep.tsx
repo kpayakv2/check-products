@@ -97,7 +97,7 @@ export default function UploadAndMappingStep({
           </div>
 
           <div className="border-2 border-dashed border-indigo-500/30 rounded-2xl p-16 text-center bg-indigo-500/5 hover:bg-indigo-500/10 transition-all relative group overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+            <div className="absolute inset-0 bg-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
             
             <div className="relative z-10 flex flex-col items-center">
               <div className="w-20 h-20 bg-slate-900 rounded-full flex items-center justify-center mb-6 shadow-xl border border-white/5 group-hover:scale-110 group-hover:border-indigo-500/50 transition-all">
