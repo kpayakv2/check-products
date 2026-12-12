@@ -1,25 +1,20 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Noto_Sans_Thai } from 'next/font/google'
+import { IBM_Plex_Sans_Thai } from 'next/font/google'
 import './globals.css'
 import { Toaster } from 'react-hot-toast'
 
-const inter = Inter({ 
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-})
-
-const notoSansThai = Noto_Sans_Thai({ 
+// ฟอนต์เดียวทั้งแอป (มีตัวละตินในตัว) — next/font เก็บไฟล์ไว้ในแอป ไม่ดึงจาก Google ตอนเปิดหน้า
+// ฟอนต์นี้หนาสุด 700: font-black/extrabold จึงออกมาหนาเท่า font-bold
+const plexThai = IBM_Plex_Sans_Thai({
   subsets: ['thai', 'latin'],
-  variable: '--font-noto-sans-thai',
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-plex-thai',
   display: 'swap',
 })
 
 export const metadata: Metadata = {
-  title: 'Thai Product Taxonomy Manager',
-  description: 'ระบบจัดการ Taxonomy และ Synonym สำหรับสินค้าภาษาไทย',
-  keywords: ['taxonomy', 'synonym', 'thai', 'product', 'management'],
-  authors: [{ name: 'Product Taxonomy Team' }],
+  title: 'จัดหมวดสินค้า',
+  description: 'ตรวจสินค้าใหม่กับสตอก จัดหมวด และส่งเข้า POS',
 }
 
 export const viewport: Viewport = {
@@ -33,12 +28,12 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="th" className={`${inter.variable} ${notoSansThai.variable}`}>
+    <html lang="th" className={plexThai.variable}>
       <head>
         <link rel="icon" href="/favicon.ico" />
-        <meta name="theme-color" content="#0ea5e9" />
+        <meta name="theme-color" content="#4f46e5" />
       </head>
-      <body className={`${inter.className} antialiased`}>
+      <body className="font-sans antialiased">
         <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
           {children}
         </div>
@@ -52,7 +47,7 @@ export default function RootLayout({
               boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
               border: '1px solid #e5e7eb',
               borderRadius: '12px',
-              fontFamily: 'Noto Sans Thai, Inter, system-ui, sans-serif',
+              fontFamily: 'var(--font-plex-thai), system-ui, sans-serif',
             },
             success: {
               iconTheme: {

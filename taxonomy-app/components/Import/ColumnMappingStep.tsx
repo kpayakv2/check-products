@@ -90,7 +90,7 @@ const SYSTEM_FIELDS: FieldDefinition[] = [
   },
   { 
     key: 'barcode', 
-    label: 'บาร์โค้ด (Barcode)', 
+    label: 'บาร์โค้ด', 
     icon: FingerprintIcon, 
     required: false, 
     description: 'บาร์โค้ดสินค้า (เช่น EAN-13, EAN-8 หรือรหัสบาร์โค้ด 8–14 หลัก) สำหรับจับคู่ตรงเป๊ะ',
@@ -101,7 +101,7 @@ const SYSTEM_FIELDS: FieldDefinition[] = [
     label: 'รหัสสินค้า (SKU)', 
     icon: FingerprintIcon, 
     required: false, 
-    description: 'รหัสสินค้า / Item ID',
+    description: 'รหัสสินค้าที่ POS ใช้',
     thaiKeywords: ['sku', 'รหัสสินค้า', 'itemid', 'item id', 'item_id']
   },
   { 
@@ -130,7 +130,7 @@ const SYSTEM_FIELDS: FieldDefinition[] = [
   },
   { 
     key: 'model', 
-    label: 'รุ่น (Model)', 
+    label: 'รุ่น', 
     icon: SmartphoneIcon, 
     required: false, 
     description: 'รุ่นของสินค้า',
@@ -284,7 +284,7 @@ export default function ColumnMappingStep({
           <div className="w-16 h-16 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin"></div>
           <BrainIcon className="w-6 h-6 text-indigo-600 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
         </div>
-        <p className="text-slate-500 font-bold motion-safe:animate-pulse font-noto-sans-thai text-sm uppercase tracking-widest">พยัคฆ์อัจฉริยะกำลังตรวจสอบโครงสร้างไฟล์...</p>
+        <p className="text-slate-500 font-bold motion-safe:animate-pulse text-sm uppercase tracking-widest">พยัคฆ์อัจฉริยะกำลังตรวจสอบโครงสร้างไฟล์...</p>
       </div>
     )
   }
@@ -307,16 +307,16 @@ export default function ColumnMappingStep({
       {/* Header Info */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight font-noto-sans-thai mb-2">
-            📊 จับคู่คอลัมน์ (Column Mapping)
+          <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-2">
+            จับคู่คอลัมน์
           </h2>
-          <p className="text-slate-500 font-medium">ระบุว่าข้อมูลแต่ละหัวข้อระบบ อยู่ที่คอลัมน์ไหนในไฟล์ของพี่กานครับ</p>
+          <p className="text-slate-500 font-medium">เลือกว่าข้อมูลแต่ละช่อง อยู่ในคอลัมน์ไหนของไฟล์</p>
         </div>
         <div className="bg-indigo-50 px-4 py-2 rounded-2xl flex items-center gap-3">
           <div className="w-8 h-8 bg-indigo-600 text-white rounded-xl flex items-center justify-center font-black text-xs">
             {preview?.totalCount}
           </div>
-          <span className="text-xs font-black text-indigo-900 uppercase tracking-widest">รายการทั้งหมด</span>
+          <span className="text-sm font-black text-indigo-900">รายการทั้งหมด</span>
         </div>
       </div>
 
@@ -399,7 +399,7 @@ export default function ColumnMappingStep({
                 </h4>
                 <p className={`text-xs font-medium ${isProductNameMapped ? 'text-emerald-800' : 'text-rose-800'}`}>
                   {isProductNameMapped 
-                    ? 'ระบบตรวจสอบเบื้องต้นแล้ว ข้อมูลครบถ้วนสำหรับเริ่มงานครับ' 
+                    ? 'ตรวจเบื้องต้นแล้ว ข้อมูลครบพอเริ่มงานได้' 
                     : 'กรุณาเลือกคอลัมน์ "ชื่อสินค้า" เพื่อให้ระบบวิเคราะห์ทำงานได้'}
                 </p>
               </div>

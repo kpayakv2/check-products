@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'react-hot-toast'
 import Modal, { FOCUS_RING } from '@/components/ui/Modal'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { 
   DatabaseService, 
   Synonym, 
@@ -73,6 +74,7 @@ const callApi = async (url: string, init: RequestInit) => {
 }
 
 export default function SynonymsPanel() {
+  const { ask, dialog: confirmDialog } = useConfirm()
   const [synonyms, setSynonyms] = useState<Synonym[]>([])
   const [categories, setCategories] = useState<Array<{ id: string; label: string }>>([])
   const [filteredSynonyms, setFilteredSynonyms] = useState<Synonym[]>([])
@@ -159,13 +161,18 @@ export default function SynonymsPanel() {
   }
 
   const handleSynonymDelete = async (synonym: Synonym) => {
-    if (!confirm('คุณแน่ใจหรือไม่ที่จะลบ synonym นี้?')) return
+    const ok = await ask({
+      title: `ลบคำพ้อง "${synonym.name_th}"?`,
+      message: 'คำพ้องทุกคำในกลุ่มนี้จะหายไป และกู้คืนไม่ได้',
+      confirmLabel: 'ลบคำพ้อง'
+    })
+    if (!ok) return
     try {
       await callApi(`/api/synonyms/${synonym.id}`, { method: 'DELETE' })
-      toast.success('ลบ synonym เรียบร้อยแล้ว')
+      toast.success('ลบชุดคำพ้องแล้ว')
       loadData()
     } catch (error) {
-      toast.error('เกิดข้อผิดพลาดในการลบ synonym')
+      toast.error('ลบชุดคำพ้องไม่สำเร็จ')
     }
   }
 
@@ -188,7 +195,7 @@ export default function SynonymsPanel() {
             terms: cleanTerms,
           })
         })
-        toast.success('อัปเดต synonym เรียบร้อยแล้ว')
+        toast.success('บันทึกชุดคำพ้องแล้ว')
       } else {
         // route เดียวจบ — สร้าง lemma พร้อม terms ในคำขอเดียว
         await callApi('/api/synonyms', {
@@ -201,7 +208,7 @@ export default function SynonymsPanel() {
             terms: cleanTerms,
           })
         })
-        toast.success('สร้าง synonym เรียบร้อยแล้ว')
+        toast.success('สร้างชุดคำพ้องแล้ว')
       }
 
       setShowForm(false)
@@ -230,33 +237,31 @@ export default function SynonymsPanel() {
 
   return (
     <div className="h-full bg-gray-50 font-sans">
+      {confirmDialog}
       <div className="flex-1 flex flex-col overflow-hidden">
         <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8 relative">
           {/* Decorative Background Elements */}
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-50/50 rounded-full blur-[120px] -mr-48 -mt-48 pointer-events-none" />
-          <div className="absolute bottom-10 left-10 w-[300px] h-[300px] bg-emerald-50/50 rounded-full blur-[100px] pointer-events-none" />
-
           <div className="max-w-7xl mx-auto relative z-10">
             {/* Page Header */}
             <div className="flex justify-end mb-6 lg:mb-10">
               <button data-testid="add-synonym-btn" onClick={handleSynonymAdd} className={`btn-premium px-6 min-h-[48px] w-full sm:w-auto group ${FOCUS_RING}`}>
                 <PlusIcon className="w-5 h-5 mr-2 group-hover:rotate-90 transition-transform duration-300" aria-hidden="true" />
-                <span className="thai-text">Add New Synonym</span>
+                <span className="thai-text">เพิ่มชุดคำพ้อง</span>
               </button>
             </div>
 
             {/* Quick Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-6 mb-6 lg:mb-10">
-               <div className="premium-card p-6 flex items-center gap-6 bg-white/60">
+               <div className="premium-card p-6 flex items-center gap-6 bg-white">
                   <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm border border-indigo-100/50">
                      <BookOpenIcon className="w-6 h-6" aria-hidden="true" />
                   </div>
                   <div>
                     <h3 className="text-3xl font-black text-slate-900 leading-none">{synonyms.length}</h3>
-                    <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mt-1">Total Sets</p>
+                    <p className="text-sm font-bold text-slate-600 mt-1 thai-text">ชุดทั้งหมด</p>
                   </div>
                </div>
-               <div className="premium-card p-6 flex items-center gap-6 bg-white/60">
+               <div className="premium-card p-6 flex items-center gap-6 bg-white">
                   <div className="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 shadow-sm border border-emerald-100/50">
                      <SparklesIcon className="w-6 h-6" aria-hidden="true" />
                   </div>
@@ -264,10 +269,10 @@ export default function SynonymsPanel() {
                     <h3 className="text-3xl font-black text-slate-900 leading-none">
                       {synonyms.reduce((acc, s) => acc + (s.terms?.length || 0), 0)}
                     </h3>
-                    <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mt-1">Bound Terms</p>
+                    <p className="text-sm font-bold text-slate-600 mt-1 thai-text">คำทั้งหมด</p>
                   </div>
                </div>
-               <div className="premium-card p-6 flex items-center gap-6 bg-white/60">
+               <div className="premium-card p-6 flex items-center gap-6 bg-white">
                   <div className="w-14 h-14 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-700 shadow-sm border border-amber-100/50">
                      <ShieldCheckIcon className="w-6 h-6" aria-hidden="true" />
                   </div>
@@ -275,13 +280,13 @@ export default function SynonymsPanel() {
                     <h3 className="text-3xl font-black text-slate-900 leading-none">
                       {synonyms.filter(s => s.is_active).length}
                     </h3>
-                    <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mt-1">Active Rules</p>
+                    <p className="text-sm font-bold text-slate-600 mt-1 thai-text">ชุดที่เปิดใช้</p>
                   </div>
                </div>
             </div>
 
             {/* Controls */}
-            <div className="p-2.5 bg-white/40 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm mb-10">
+            <div className="p-2.5 bg-white rounded-3xl border border-slate-200 shadow-sm mb-10">
               <div className="flex flex-col lg:flex-row gap-4 items-center">
                 <div className="relative flex-1 w-full lg:w-auto">
                   <label htmlFor="synonym-search-input" className="sr-only">ค้นหาคำพ้องความหมาย</label>
@@ -292,8 +297,8 @@ export default function SynonymsPanel() {
                     data-testid="search-input"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Search synonym library..."
-                    className={`w-full pl-12 pr-4 py-3 bg-white/70 border border-slate-200 rounded-2xl focus:outline-none focus:bg-white transition-all text-sm font-bold text-slate-800 placeholder:text-slate-500 uppercase tracking-wider ${FOCUS_RING}`}
+                    placeholder="ค้นหาคำพ้อง..."
+                    className={`w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-2xl focus:outline-none focus:bg-white transition-all text-sm font-bold text-slate-800 placeholder:text-slate-500 uppercase tracking-wider ${FOCUS_RING}`}
                   />
                 </div>
                 
@@ -306,7 +311,7 @@ export default function SynonymsPanel() {
                     onChange={(e) => setSelectedCategory(e.target.value)}
                     className={`select-premium min-h-[44px] text-sm font-bold tracking-wider uppercase sm:min-w-[180px] ${FOCUS_RING}`}
                   >
-                    <option value="">All Categories</option>
+                    <option value="">ทุกหมวดหมู่</option>
                     {categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
                   </select>
 
@@ -317,10 +322,10 @@ export default function SynonymsPanel() {
                     onChange={(e) => setSourceFilter(e.target.value)}
                     className={`select-premium min-h-[44px] text-sm font-bold tracking-wider uppercase ${FOCUS_RING}`}
                   >
-                    <option value="">Any Source</option>
-                    <option value="manual">Manual</option>
-                    <option value="ml">AI Suggested</option>
-                    <option value="imported">External</option>
+                    <option value="">ทุกแหล่งที่มา</option>
+                    <option value="manual">เพิ่มเอง</option>
+                    <option value="ml">AI แนะนำ</option>
+                    <option value="imported">นำเข้าจากไฟล์</option>
                   </select>
                 </div>
               </div>
@@ -334,12 +339,12 @@ export default function SynonymsPanel() {
                 <li
                   key={synonym.id}
                   data-testid={`synonym-card-${synonym.id}`}
-                  className="premium-card bg-white/70 border-white p-4"
+                  className="premium-card bg-white border-slate-200 p-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="text-base font-black text-slate-800 thai-text tracking-tight break-words">{synonym.name_th}</div>
-                      <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1 break-all">CODE: {synonym.code}</div>
+                      <div className="text-sm font-bold text-slate-500 mt-1 break-all">รหัส: {synonym.code}</div>
                     </div>
                     <div className="flex shrink-0 gap-2">
                       <button
@@ -368,12 +373,12 @@ export default function SynonymsPanel() {
                         }`}>
                           {term.term}
                           {term.is_verified && (
-                            <CheckCircleIcon className={`w-3.5 h-3.5 shrink-0 ${term.is_primary ? 'text-emerald-200' : 'text-emerald-600'}`} aria-label="Verified" />
+                            <CheckCircleIcon className={`w-3.5 h-3.5 shrink-0 ${term.is_primary ? 'text-emerald-200' : 'text-emerald-600'}`} aria-label="ยืนยันแล้ว" />
                           )}
                         </span>
                       ))}
                       {synonym.terms.length > 4 && (
-                        <span className="text-xs font-bold text-slate-500 p-1">+ {synonym.terms.length - 4} Others</span>
+                        <span className="text-sm font-bold text-slate-500 p-1">+ {synonym.terms.length - 4} คำ</span>
                       )}
                     </div>
                   )}
@@ -381,12 +386,12 @@ export default function SynonymsPanel() {
                     {synonym.category ? (
                       <span className="text-sm font-black text-slate-700 thai-text break-words">{synonym.category.name_th}</span>
                     ) : (
-                      <span className="text-xs font-medium text-slate-500 italic">Unmapped</span>
+                      <span className="text-sm font-medium text-slate-500 thai-text">ยังไม่ผูกหมวด</span>
                     )}
-                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-bold border ${
                       synonym.is_active ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300'
                     }`}>
-                      {synonym.is_active ? 'Active Sync' : 'Offline'}
+                      {synonym.is_active ? 'เปิดใช้' : 'ปิดอยู่'}
                     </span>
                   </div>
                 </li>
@@ -394,17 +399,17 @@ export default function SynonymsPanel() {
             </ul>
 
             {/* Content Table */}
-            <div className="hidden md:block premium-card overflow-hidden bg-white/60 backdrop-blur-xl border-white translate-z-0">
+            <div className="hidden md:block premium-card overflow-hidden bg-white border-slate-200 translate-z-0">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <caption className="sr-only">ตารางกลุ่มคำพ้องความหมาย (Synonyms)</caption>
+                  <caption className="sr-only">ตารางกลุ่มคำพ้องความหมาย</caption>
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/80">
-                      <th scope="col" className="px-10 py-6 text-left text-xs font-bold text-slate-700 uppercase tracking-wider">Synonym Group</th>
-                      <th scope="col" className="px-10 py-6 text-left text-xs font-bold text-slate-700 uppercase tracking-wider">Connected Nodes</th>
-                      <th scope="col" className="px-10 py-6 text-left text-xs font-bold text-slate-700 uppercase tracking-wider">Taxonomy Alignment</th>
-                      <th scope="col" className="px-10 py-6 text-left text-xs font-bold text-slate-700 uppercase tracking-wider">Status</th>
-                      <th scope="col" className="px-10 py-6 text-right text-xs font-bold text-slate-700 uppercase tracking-wider">Management</th>
+                      <th scope="col" className="px-5 py-5 text-left text-sm font-bold text-slate-700 thai-text">ชุดคำพ้อง</th>
+                      <th scope="col" className="px-5 py-5 text-left text-sm font-bold text-slate-700 thai-text">คำในชุด</th>
+                      <th scope="col" className="px-5 py-5 text-left text-sm font-bold text-slate-700 thai-text">หมวดหมู่</th>
+                      <th scope="col" className="px-5 py-5 text-left text-sm font-bold text-slate-700 thai-text">สถานะ</th>
+                      <th scope="col" className="px-5 py-5 text-right text-sm font-bold text-slate-700 thai-text">จัดการ</th>
                     </tr>
                   </thead>
                   <tbody data-testid="synonym-list" className="divide-y divide-slate-100">
@@ -419,18 +424,18 @@ export default function SynonymsPanel() {
                           transition={{ delay: idx * 0.03 }}
                           className="group hover:bg-indigo-50/20 transition-colors"
                         >
-                          <td className="px-10 py-7">
+                          <td className="px-5 py-6">
                             <div className="flex items-center gap-5">
                               <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 border border-indigo-100/50 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
                                 <LayersIcon className="w-6 h-6" aria-hidden="true" />
                               </div>
                               <div>
                                 <div data-testid="synonym-lemma" className="text-base font-black text-slate-800 thai-text tracking-tight">{synonym.name_th}</div>
-                                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">CODE: {synonym.code}</div>
+                                <div className="text-sm font-bold text-slate-500 mt-1">รหัส: {synonym.code}</div>
                               </div>
                             </div>
                           </td>
-                          <td className="px-10 py-7">
+                          <td className="px-5 py-6">
                             <div className="flex flex-wrap gap-2">
                               {synonym.terms?.slice(0, 4).map((term, i) => (
                                 <span key={i} className={`inline-flex items-center gap-1 px-3 py-1 rounded-xl text-sm font-bold uppercase tracking-wider border transition-all ${
@@ -438,16 +443,16 @@ export default function SynonymsPanel() {
                                 }`}>
                                   {term.term}
                                   {term.is_verified && (
-                                    <CheckCircleIcon className={`w-3.5 h-3.5 ${term.is_primary ? 'text-emerald-200' : 'text-emerald-600'}`} aria-label="Verified" />
+                                    <CheckCircleIcon className={`w-3.5 h-3.5 ${term.is_primary ? 'text-emerald-200' : 'text-emerald-600'}`} aria-label="ยืนยันแล้ว" />
                                   )}
                                 </span>
                               ))}
                               {synonym.terms && synonym.terms.length > 4 && (
-                                <span className="text-xs font-bold text-slate-500 p-1">+ {synonym.terms.length - 4} Others</span>
+                                <span className="text-sm font-bold text-slate-500 p-1">+ {synonym.terms.length - 4} คำ</span>
                               )}
                             </div>
                           </td>
-                          <td className="px-10 py-7">
+                          <td className="px-5 py-6">
                             <div className="flex items-center gap-2">
                               {synonym.category ? (
                                 <>
@@ -455,18 +460,18 @@ export default function SynonymsPanel() {
                                   <span data-testid="synonym-category" className="text-sm font-black text-slate-700 thai-text">{synonym.category.name_th}</span>
                                 </>
                               ) : (
-                                <span className="text-xs font-medium text-slate-500 italic">Unmapped</span>
+                                <span className="text-sm font-medium text-slate-500 thai-text">ยังไม่ผูกหมวด</span>
                               )}
                             </div>
                           </td>
-                          <td className="px-10 py-7">
-                             <div className={`inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider border ${
+                          <td className="px-5 py-6">
+                             <div className={`inline-flex items-center px-4 py-1.5 rounded-full text-sm font-bold border ${
                                synonym.is_active ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300'
                              }`}>
-                                {synonym.is_active ? 'Active Sync' : 'Offline'}
+                                {synonym.is_active ? 'เปิดใช้' : 'ปิดอยู่'}
                              </div>
                           </td>
-                          <td className="px-10 py-7 text-right">
+                          <td className="px-5 py-6 text-right">
                             <div className="flex items-center justify-end gap-3 reveal-on-hover transition-all">
                               <button 
                                 type="button"
@@ -503,14 +508,14 @@ export default function SynonymsPanel() {
       <Modal
         isOpen={showForm}
         onClose={() => setShowForm(false)}
-        title={editingSynonym ? 'Configure Synonym' : 'Provision New Group'}
+        title={editingSynonym ? 'แก้ไขชุดคำพ้อง' : 'เพิ่มชุดคำพ้อง'}
         maxWidth="max-w-4xl"
       >
         <form onSubmit={handleFormSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label htmlFor="synonym-code" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Infrastructure Code (Unique)
+              <label htmlFor="synonym-code" className="block text-sm font-bold text-slate-700 thai-text">
+                รหัสชุด (ห้ามซ้ำ)
               </label>
               <input
                 id="synonym-code"
@@ -519,12 +524,12 @@ export default function SynonymsPanel() {
                 value={formData.code}
                 onChange={(e) => setFormData(prev => ({ ...prev, code: e.target.value }))}
                 className={`input-premium w-full text-base font-bold uppercase tracking-wider ${FOCUS_RING}`}
-                placeholder="e.g. SMARTPHONE_001"
+                placeholder="เช่น SMARTPHONE_001"
               />
             </div>
             <div className="space-y-2">
-              <label htmlFor="synonym-name-th" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Identifier Name (TH) <span className="text-rose-600">*</span>
+              <label htmlFor="synonym-name-th" className="block text-sm font-bold text-slate-700 thai-text">
+                ชื่อชุด <span className="text-rose-600">*</span>
               </label>
               <input
                 id="synonym-name-th"
@@ -534,14 +539,14 @@ export default function SynonymsPanel() {
                 value={formData.name_th}
                 onChange={(e) => setFormData(prev => ({ ...prev, name_th: e.target.value }))}
                 className={`input-premium w-full text-base font-bold thai-text ${FOCUS_RING}`}
-                placeholder="e.g. สมาร์ทโฟน"
+                placeholder="เช่น สมาร์ทโฟน"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="synonym-category-select" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Taxonomy Mapping
+            <label htmlFor="synonym-category-select" className="block text-sm font-bold text-slate-700 thai-text">
+              หมวดหมู่ที่ผูก
             </label>
             <select
               id="synonym-category-select"
@@ -550,28 +555,28 @@ export default function SynonymsPanel() {
               onChange={(e) => setFormData(prev => ({ ...prev, category_id: e.target.value }))}
               className={`select-premium w-full text-base font-bold thai-text ${FOCUS_RING}`}
             >
-              <option value="">Select Anchor Category</option>
+              <option value="">เลือกหมวดหมู่</option>
               {categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="synonym-description" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Administrative Note
+            <label htmlFor="synonym-description" className="block text-sm font-bold text-slate-700 thai-text">
+              หมายเหตุ
             </label>
             <textarea
               id="synonym-description"
               value={formData.description}
               onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
               className={`input-premium w-full h-28 text-sm font-medium thai-text resize-none ${FOCUS_RING}`}
-              placeholder="Describe the logic or context for this synonym group..."
+              placeholder="ชุดนี้ใช้กับสินค้าแบบไหน หรือมีเงื่อนไขอะไร..."
             />
           </div>
 
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Expansion Terms (Variations)
+              <label className="text-sm font-bold text-slate-700 thai-text">
+                คำที่มีความหมายเดียวกัน
               </label>
               <button 
                 type="button" 
@@ -580,7 +585,7 @@ export default function SynonymsPanel() {
                 className={`btn-premium-secondary py-2 px-4 text-xs font-bold ${FOCUS_RING}`}
               >
                 <PlusIcon className="w-4 h-4 mr-1.5" aria-hidden="true" />
-                Add Variant
+                เพิ่มคำ
               </button>
             </div>
             
@@ -601,7 +606,7 @@ export default function SynonymsPanel() {
                       newTerms[index].term = e.target.value;
                       setFormData(p => ({ ...p, terms: newTerms }));
                     }}
-                    placeholder="Term Variation"
+                    placeholder="คำที่ใช้เรียก"
                     className={`flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-800 thai-text ${FOCUS_RING}`}
                   />
                   <div className="flex items-center gap-4 pr-1">
@@ -609,7 +614,7 @@ export default function SynonymsPanel() {
                       <input
                         type="checkbox"
                         id={`term-primary-${index}`}
-                        aria-label={`กำหนดให้คำรูปแบบที่ ${index + 1} เป็นคำหลัก (Primary)`}
+                        aria-label={`กำหนดให้คำรูปแบบที่ ${index + 1} เป็นคำหลัก`}
                         checked={term.is_primary}
                         onChange={(e) => {
                           const newTerms = formData.terms.map((t, i) => ({ 
@@ -620,13 +625,13 @@ export default function SynonymsPanel() {
                         }}
                         className={`w-4 h-4 text-indigo-600 rounded border-slate-300 ${FOCUS_RING}`}
                       />
-                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wider group-hover/check:text-indigo-600 transition-colors">Primary</span>
+                      <span className="text-sm font-bold text-slate-600 thai-text group-hover/check:text-indigo-600 transition-colors">คำหลัก</span>
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer group/verify">
                       <input
                         type="checkbox"
                         id={`term-verified-${index}`}
-                        aria-label={`ยืนยันคำรูปแบบที่ ${index + 1} (Verified)`}
+                        aria-label={`ยืนยันคำรูปแบบที่ ${index + 1}`}
                         checked={term.is_verified}
                         onChange={(e) => {
                           const newTerms = formData.terms.map((t, i) => ({
@@ -637,7 +642,7 @@ export default function SynonymsPanel() {
                         }}
                         className={`w-4 h-4 text-emerald-600 rounded border-slate-300 ${FOCUS_RING}`}
                       />
-                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wider group-hover/verify:text-emerald-600 transition-colors">Verified</span>
+                      <span className="text-sm font-bold text-slate-600 thai-text group-hover/verify:text-emerald-600 transition-colors">ยืนยันแล้ว</span>
                     </label>
                     <button 
                       type="button"
@@ -659,7 +664,7 @@ export default function SynonymsPanel() {
               onClick={() => setShowForm(false)} 
               className={`btn-premium-secondary py-3 px-6 ${FOCUS_RING}`}
             >
-              Discard Config
+              ยกเลิก
             </button>
             <button 
               type="submit" 
@@ -667,7 +672,7 @@ export default function SynonymsPanel() {
               className={`btn-premium py-3 px-8 justify-center group ${FOCUS_RING}`}
             >
               <SaveIcon className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" aria-hidden="true" />
-              <span className="thai-text text-base">Commit Infrastructure</span>
+              <span className="thai-text text-base">บันทึก</span>
             </button>
           </div>
         </form>

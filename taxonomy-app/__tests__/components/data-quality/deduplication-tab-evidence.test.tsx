@@ -93,8 +93,8 @@ beforeEach(() => {
 const goToAuditStep4 = async () => {
   render(<DeduplicationTab />)
   fireEvent.click(screen.getByRole('button', { name: /เริ่มการสแกนหาของซ้ำเชิงลึก/ }))
-  await screen.findByText(/Scanning Report/, undefined, { timeout: 5000 })
-  fireEvent.click(screen.getByRole('button', { name: /Proceed to Audit/ }))
+  await screen.findByText(/รายงานการสแกนคลังสินค้า/, undefined, { timeout: 5000 })
+  fireEvent.click(screen.getByRole('button', { name: /เริ่มตรวจทีละคู่/ }))
   await screen.findByText(/1 \/ 1 คู่/)
 }
 

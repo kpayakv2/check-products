@@ -39,32 +39,28 @@ const EMPTY_STATS: DashboardStats = {
 
 const quickActions = [
   {
-    title: 'Structure Taxonomy',
-    description: 'Hierarchical Mapping',
+    description: 'เพิ่ม แก้ ย้ายหมวด และคำพ้อง',
     icon: FolderTreeIcon,
     color: 'bg-indigo-600',
     href: '/taxonomy',
-    thaiTitle: 'จัดการ Taxonomy'
+    thaiTitle: 'จัดการหมวดหมู่'
   },
   {
-    title: 'Review Centre',
-    description: 'Dedup & Category Review',
+    description: 'ตรวจของซ้ำและหมวดที่ AI แนะนำ',
     icon: BookOpenIcon,
     color: 'bg-emerald-600',
     href: '/data-quality',
     thaiTitle: 'ศูนย์ตรวจสอบข้อมูล'
   },
   {
-    title: 'Stock Browser',
-    description: 'Search The Catalogue',
+    description: 'ค้นหาและดูรายละเอียดสินค้า',
     icon: ShoppingBagIcon,
     color: 'bg-violet-600',
     href: '/products',
     thaiTitle: 'ดูสินค้าในสตอก'
   },
   {
-    title: 'Data Ingestion',
-    description: 'Bulk CSV Processing',
+    description: 'อัปโหลดไฟล์ CSV หรือ Excel',
     icon: UploadIcon,
     color: 'bg-amber-600',
     href: '/import',
@@ -88,10 +84,8 @@ function StatCard({ title, value, hint, icon: Icon, color, index, testId }: {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.1 }}
       whileHover={{ y: -8, transition: { duration: 0.3 } }}
-      className="premium-card p-5 md:p-8 flex flex-col justify-between h-full bg-white/40 border-white/80 hover:bg-white/95 group overflow-hidden relative"
+      className="premium-card p-5 md:p-8 flex flex-col justify-between h-full bg-white border-slate-200 group overflow-hidden relative"
     >
-      <div className="absolute top-0 right-0 -mr-4 -mt-4 w-24 h-24 bg-slate-50/50 rounded-full blur-2xl group-hover:bg-indigo-50/50 transition-colors" />
-      
       <div className="flex items-start justify-between mb-4 md:mb-6 relative z-10">
         <div className={`p-3 md:p-4 rounded-3xl ${color} bg-opacity-10 text-opacity-100 shadow-sm border border-white group-hover:scale-110 transition-all duration-500`}>
           <Icon className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true" />
@@ -145,14 +139,13 @@ export default function Dashboard() {
       <div className="flex h-screen bg-white">
         <Sidebar />
         <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden" role="status" aria-label="กำลังโหลดแดชบอร์ด">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-indigo-50/50 rounded-full blur-[100px]" />
           <div className="relative z-10 flex flex-col items-center">
             <div className="w-20 h-20 relative flex items-center justify-center">
                <div className="absolute inset-0 border-4 border-indigo-100 rounded-full" />
                <div className="absolute inset-0 border-4 border-indigo-600 rounded-full border-t-transparent motion-safe:animate-spin" />
                <SparklesIcon className="w-8 h-8 text-indigo-600 motion-safe:animate-pulse" aria-hidden="true" />
             </div>
-            <p className="mt-8 text-xs font-black text-slate-500 uppercase tracking-[0.3em] thai-text" lang="en">Initializing Neural Engine...</p>
+            <p className="mt-8 text-sm font-bold text-slate-500 thai-text">กำลังโหลดข้อมูล…</p>
           </div>
         </div>
       </div>
@@ -172,9 +165,6 @@ export default function Dashboard() {
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden relative">
         {/* Decorative elements */}
-        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-indigo-50/30 rounded-full blur-[120px] -mr-96 -mt-96 pointer-events-none" />
-        <div className="absolute bottom-10 left-10 w-[400px] h-[400px] bg-emerald-50/30 rounded-full blur-[120px] pointer-events-none" />
-        
         <Header />
         
         <main id="main-content" className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-10 relative z-10" tabIndex={-1}>
@@ -196,7 +186,7 @@ export default function Dashboard() {
             </div>
 
             {/* Stats Dashboard */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 lg:gap-6 mb-10 lg:mb-16">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4 lg:gap-6 mb-10 lg:mb-16">
               <StatCard
                 index={0}
                 title="รอตรวจทั้งหมด"
@@ -260,18 +250,12 @@ export default function Dashboard() {
                 animate={{ opacity: 1, y: 0 }}
                 className="premium-card p-12 bg-slate-900 relative overflow-hidden shadow-2xl"
               >
-                <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-[80px] -mr-32 -mt-32" />
-                <div className="absolute bottom-0 left-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-[80px] -ml-32 -mb-32" />
-
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between mb-10 md:mb-16 gap-6 overflow-hidden">
                   <div className="min-w-0">
                     <h2 className="text-xl md:text-3xl font-black text-white tracking-tight uppercase truncate">
-                      เมนูดำเนินการหลัก <span className="hidden md:inline text-xl text-slate-400 font-bold ml-2" lang="en">(Operational Portal)</span>
+                      เมนูหลัก
                     </h2>
-                    <p className="text-slate-400 mt-2 font-bold uppercase tracking-[0.2em] text-xs truncate" lang="en">Primary Administrative Interface</p>
-                  </div>
-                  <div className="flex gap-2 shrink-0">
-                     <div className="px-4 py-1.5 md:px-6 md:py-2 bg-white/5 border border-white/10 rounded-full text-xs font-black text-indigo-400 uppercase tracking-widest motion-safe:animate-pulse whitespace-nowrap" lang="en">Neural Optimized</div>
+                    <p className="text-slate-400 mt-2 font-medium text-sm thai-text">ไปที่งานที่ต้องทำต่อ</p>
                   </div>
                 </div>
 
@@ -285,21 +269,16 @@ export default function Dashboard() {
                       className={`group relative flex flex-col p-6 md:p-10 rounded-[32px] md:rounded-[48px] bg-white/5 border border-white/10 hover:bg-white hover:border-white hover:shadow-2xl transition-all duration-500 text-left overflow-hidden min-h-[280px] md:min-h-[320px] justify-between ${FOCUS_RING}`}
                     >
                       {/* Decorative backdrop for hover state */}
-                      <div className={`absolute top-0 right-0 w-24 h-24 ${action.color} opacity-0 group-hover:opacity-10 blur-2xl group-hover:blur-3xl transition-all duration-500`} />
-                      
                       <div className={`${action.color} w-12 h-12 md:w-16 md:h-16 rounded-2xl md:rounded-3xl shadow-xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 ring-4 ring-white/5 group-hover:ring-indigo-50`}>
                         <action.icon className="h-6 w-6 md:h-8 md:w-8 text-white" aria-hidden="true" />
                       </div>
                       
                       <div className="min-w-0">
-                        <h3 className="text-lg md:text-2xl font-black text-white group-hover:text-slate-900 tracking-tight mb-1 md:mb-2 transition-colors thai-text">
+                        <h3 className="text-lg md:text-2xl font-black text-white group-hover:text-slate-900 tracking-tight mb-1 md:mb-2 transition-colors thai-text break-words">
                           {action.thaiTitle}
                         </h3>
-                        <p className="text-xs font-bold text-slate-400 group-hover:text-indigo-600 uppercase tracking-wider mb-1 transition-colors" lang="en">
-                           {action.title}
-                        </p>
                         <div className="flex items-center gap-2 group-hover:gap-4 transition-all">
-                           <span className="text-xs font-medium text-slate-400 group-hover:text-slate-600 transition-colors" lang="en">{action.description}</span>
+                           <span className="text-sm font-medium text-slate-400 group-hover:text-slate-600 transition-colors thai-text">{action.description}</span>
                            <ChevronRightIcon className="w-4 h-4 md:w-5 md:h-5 text-indigo-500 opacity-0 group-hover:opacity-100 transition-all shrink-0" aria-hidden="true" />
                         </div>
                       </div>

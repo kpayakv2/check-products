@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { toast } from 'react-hot-toast'
 import { supabase } from '@/utils/supabase'
 import {
   FileTextIcon,
@@ -73,7 +74,10 @@ export default function ImportHistory() {
 
   const downloadFile = async (record: ImportRecord) => {
     const path = record.metadata?.storage_path
-    if (!path) return alert('ไม่พบ storage path สำหรับไฟล์นี้')
+    if (!path) {
+      toast.error('ไม่พบไฟล์ต้นฉบับของรายการนี้ในที่เก็บไฟล์')
+      return
+    }
 
     setDownloading(record.id)
     try {
@@ -91,7 +95,7 @@ export default function ImportHistory() {
       a.click()
       URL.revokeObjectURL(url)
     } catch (err: any) {
-      alert(`ดาวน์โหลดไม่สำเร็จ: ${err.message}`)
+      toast.error(`ดาวน์โหลดไม่สำเร็จ: ${err.message}`)
     } finally {
       setDownloading(null)
     }
@@ -227,7 +231,7 @@ export default function ImportHistory() {
                           <p className="text-sm font-bold text-slate-800 thai-text break-all">{displayName}</p>
                         </div>
                         <div className="bg-white rounded-xl p-3 border border-slate-100">
-                          <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Storage Path</p>
+                          <p className="text-sm font-bold text-slate-600 mb-1 thai-text">ที่เก็บไฟล์</p>
                           <p className="text-xs font-mono text-slate-700 break-all">{rec.metadata?.storage_path ?? '-'}</p>
                         </div>
                         <div className="bg-white rounded-xl p-3 border border-slate-100">

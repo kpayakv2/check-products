@@ -17,7 +17,7 @@ test.describe('Dedup scan preview', () => {
     await page.goto('/data-quality')
     await page.waitForLoadState('networkidle')
     await page.getByRole('button', { name: /เริ่มการสแกนหาของซ้ำเชิงลึก/ }).click()
-    await expect(page.getByText(/Scanning Report/)).toBeVisible({ timeout: 150_000 })
+    await expect(page.getByText(/รายงานการสแกนคลังสินค้า/)).toBeVisible({ timeout: 150_000 })
   })
 
   test('บอกว่าแสดงกี่คู่จากทั้งหมด และคัดอะไรออกไปเท่าไร', async ({ page }) => {
@@ -60,7 +60,7 @@ test.describe('Dedup scan บนมือถือ', () => {
     await page.goto('/data-quality')
     await page.waitForLoadState('networkidle')
     await page.getByRole('button', { name: /เริ่มการสแกนหาของซ้ำเชิงลึก/ }).click()
-    await expect(page.getByText(/Scanning Report/)).toBeVisible({ timeout: 150_000 })
+    await expect(page.getByText(/รายงานการสแกนคลังสินค้า/)).toBeVisible({ timeout: 150_000 })
 
     await test.step('หน้าสรุป: การ์ดแทนตาราง', async () => {
       await expect(page.locator('table')).toBeHidden()
@@ -74,7 +74,7 @@ test.describe('Dedup scan บนมือถือ', () => {
     })
 
     await test.step('หน้าตัดสินรายคู่', async () => {
-      await page.getByRole('button', { name: /เริ่มกระบวนการสะสาง/ }).click()
+      await page.getByRole('button', { name: /เริ่มตรวจทีละคู่/ }).click()
       await expect(page.getByText(/\d+ \/ [\d,]+ คู่/)).toBeVisible()
       await page.waitForTimeout(1000)
       expect(await findTouchProblems(page)).toEqual([])

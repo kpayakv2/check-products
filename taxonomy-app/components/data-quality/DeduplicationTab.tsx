@@ -13,7 +13,14 @@ import {
   SlidersIcon,
   Tag,
   Zap,
-  AlertTriangle
+  AlertTriangle,
+  BotIcon,
+  HelpCircleIcon,
+  LightbulbIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ShieldCheckIcon,
+  type LucideIcon
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { toast } from 'react-hot-toast'
@@ -41,17 +48,19 @@ type InternalPair = InternalDuplicatePair & {
 type AgentFilter = 'all' | 'actionable' | 'duplicate' | 'uncertain' | 'different'
 
 // ป้ายผลวินิจฉัยของ AI Agent — ตารางจอกว้างกับการ์ดจอแคบใช้ร่วมกัน
-function agentLabelOf(pair: InternalPair): { text: string; cls: string } | null {
-  if (pair.agent_verdict === 'duplicate') return { text: '🤖 ยืนยันซ้ำ', cls: 'bg-rose-100 text-rose-800 border-rose-300' }
-  if (pair.agent_verdict === 'different') return { text: '✓ คนละสินค้า', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' }
-  if (pair.agent_verdict === 'uncertain') return { text: '🔍 ก้ำกึ่ง', cls: 'bg-amber-100 text-amber-900 border-amber-300' }
+type VerdictLabel = { text: string; cls: string; icon: LucideIcon }
+
+function agentLabelOf(pair: InternalPair): VerdictLabel | null {
+  if (pair.agent_verdict === 'duplicate') return { icon: BotIcon, text: 'ยืนยันซ้ำ', cls: 'bg-rose-100 text-rose-800 border-rose-300' }
+  if (pair.agent_verdict === 'different') return { icon: CheckIcon, text: 'คนละสินค้า', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' }
+  if (pair.agent_verdict === 'uncertain') return { icon: HelpCircleIcon, text: 'ก้ำกึ่ง', cls: 'bg-amber-100 text-amber-900 border-amber-300' }
   return null
 }
 
-function mlLabelOf(pair: InternalPair): { text: string; cls: string } {
+function mlLabelOf(pair: InternalPair): VerdictLabel {
   return pair.ml_prediction === 'similar'
-    ? { text: '⚠️ อาจซ้ำกัน', cls: 'bg-rose-100 text-rose-800 border-rose-300' }
-    : { text: '💡 อาจแตกต่าง', cls: 'bg-amber-100 text-amber-900 border-amber-300' }
+    ? { icon: AlertTriangle, text: 'อาจซ้ำกัน', cls: 'bg-rose-100 text-rose-800 border-rose-300' }
+    : { icon: LightbulbIcon, text: 'อาจแตกต่าง', cls: 'bg-amber-100 text-amber-900 border-amber-300' }
 }
 
 function formatMoney(v?: number | null): string {
@@ -148,11 +157,11 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
 
   const workflowSteps = useMemo<WorkflowStep[]>(() => {
     return [
-      { id: 1, name: 'System Scan', description: 'Scan Database Baseline', status: currentStep > 1 ? 'completed' : currentStep === 1 ? 'processing' : 'pending' },
-      { id: 2, name: 'AI Analyze', description: 'Calculating Similarities', status: currentStep > 2 ? 'completed' : currentStep === 2 ? 'processing' : 'pending' },
-      { id: 3, name: 'Scan Preview', description: 'Overview & Report', status: currentStep > 3 ? 'completed' : currentStep === 3 ? 'processing' : 'pending' },
-      { id: 4, name: 'Database Audit', description: 'Audit & Resolve Pairs', status: currentStep > 4 ? 'completed' : currentStep === 4 ? 'processing' : 'pending' },
-      { id: 5, name: 'Audit Summary', description: 'Results & Catalog Health', status: currentStep === 5 ? 'processing' : 'pending' }
+      { id: 1, name: 'สแกนสตอก', description: 'อ่านสินค้าทั้งหมด', status: currentStep > 1 ? 'completed' : currentStep === 1 ? 'processing' : 'pending' },
+      { id: 2, name: 'AI วิเคราะห์', description: 'หาคู่ที่ชื่อคล้ายกัน', status: currentStep > 2 ? 'completed' : currentStep === 2 ? 'processing' : 'pending' },
+      { id: 3, name: 'ดูผลสแกน', description: 'สรุปภาพรวม', status: currentStep > 3 ? 'completed' : currentStep === 3 ? 'processing' : 'pending' },
+      { id: 4, name: 'ตรวจทีละคู่', description: 'ตัดสินว่าซ้ำหรือไม่', status: currentStep > 4 ? 'completed' : currentStep === 4 ? 'processing' : 'pending' },
+      { id: 5, name: 'สรุปผล', description: 'ผลการตรวจ', status: currentStep === 5 ? 'processing' : 'pending' }
     ]
   }, [currentStep])
 
@@ -398,12 +407,9 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
     <div className="h-full bg-gray-50 font-sans flex flex-col overflow-hidden">
       <div className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8 relative">
         {/* Decorative Background Elements */}
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-50/40 rounded-full blur-[120px] -mr-64 -mt-64 pointer-events-none" />
-        <div className="absolute bottom-10 left-10 w-[400px] h-[400px] bg-emerald-50/40 rounded-full blur-[120px] pointer-events-none" />
-
         <div className="max-w-7xl mx-auto relative z-10">
           {/* Workflow Stepper */}
-          <div className="premium-card p-4 sm:p-6 lg:p-10 mb-6 lg:mb-12 bg-white/40 border-white/80 overflow-hidden">
+          <div className="premium-card p-4 sm:p-6 lg:p-10 mb-6 lg:mb-12 bg-white border-slate-200 overflow-hidden">
              <div className="relative flex items-center justify-between">
                 <div className="absolute top-5 sm:top-6 left-0 right-0 h-1 bg-slate-100 rounded-full overflow-hidden">
                    <motion.div 
@@ -422,10 +428,10 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                          {currentStep > step.id ? <CheckCircle className="w-6 h-6" /> : <span className="text-lg font-black">{step.id}</span>}
                       </div>
                       <div className="mt-4 text-center hidden sm:block">
-                         <h4 className={`text-sm font-black uppercase tracking-[0.15em] mb-1 transition-colors ${currentStep >= step.id ? 'text-slate-900' : 'text-slate-300'}`}>
+                         <h4 className={`text-sm font-black thai-text mb-1 transition-colors ${currentStep >= step.id ? 'text-slate-900' : 'text-slate-300'}`}>
                             {step.name}
                          </h4>
-                         <p className="text-sm font-bold text-slate-600 uppercase tracking-widest">
+                         <p className="text-sm font-bold text-slate-600 thai-text">
                             {step.description}
                          </p>
                       </div>
@@ -453,7 +459,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
             {currentStep === 1 && (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                  {/* Left Settings Panel */}
-                 <div className="premium-card p-8 bg-white/60 border-white h-fit">
+                 <div className="premium-card p-8 bg-white border-slate-200 h-fit">
                     <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
                        <SlidersIcon className="w-5 h-5 text-indigo-600" />
                        <h3 className="text-base font-black text-slate-900 uppercase tracking-wider">เกณฑ์ความคล่องตัว</h3>
@@ -463,7 +469,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                        {/* Threshold slider */}
                        <div className="space-y-2">
                           <div className="flex justify-between items-baseline">
-                             <label htmlFor="dedup-threshold-slider" className="text-sm font-bold text-slate-700 uppercase tracking-wider">Similarity Threshold</label>
+                             <label htmlFor="dedup-threshold-slider" className="text-sm font-bold text-slate-700 thai-text">เกณฑ์ความเหมือน</label>
                              <span className="text-sm font-black text-indigo-600">{(scanThreshold * 100).toFixed(0)}%</span>
                           </div>
                           <input 
@@ -488,7 +494,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                        {/* Limit Input */}
                        <div className="space-y-2">
                           <div className="flex justify-between items-baseline">
-                             <label htmlFor="dedup-limit-slider" className="text-sm font-bold text-slate-700 uppercase tracking-wider">Audit Limit</label>
+                             <label htmlFor="dedup-limit-slider" className="text-sm font-bold text-slate-700 thai-text">จำนวนคู่สูงสุด</label>
                              <span className="text-sm font-black text-indigo-600">{scanLimit} คู่</span>
                           </div>
                           <input 
@@ -513,13 +519,13 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                  </div>
 
                  {/* Right Scan Action Panel */}
-                 <div className="lg:col-span-2 premium-card p-12 bg-white/40 border-white text-center flex flex-col items-center justify-center">
+                 <div className="lg:col-span-2 premium-card p-12 bg-white border-slate-200 text-center flex flex-col items-center justify-center">
                     <div className="w-20 h-20 rounded-3xl bg-indigo-600 text-white flex items-center justify-center mb-8 shadow-2xl shadow-indigo-100">
                        <ScaleIcon className="w-10 h-10 motion-safe:animate-pulse" aria-hidden="true" />
                     </div>
                     <h3 className="text-2xl font-black text-slate-900 mb-3 uppercase tracking-tight thai-text">เริ่มสแกนตรวจสอบความซ้ำซ้อนภายในคลังสินค้า</h3>
-                    <p className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-10 leading-relaxed max-w-md">
-                       ระบบจะคำนวณเวกเตอร์ความคล้ายคลึงเชิงความหมายแบบคู่ขนานบน NumPy กับสินค้าทุกรายการในสตอก
+                    <p className="text-sm font-bold text-slate-600 thai-text mb-10 leading-relaxed max-w-md">
+                       ระบบจะเทียบความหมายของชื่อสินค้าทุกรายการในสตอก แล้วหาคู่ที่น่าจะเป็นของชิ้นเดียวกัน
                     </p>
 
                     <button 
@@ -537,7 +543,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                       className={`btn-premium-secondary w-full max-w-sm px-10 py-4 text-sm group h-auto bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 hover:border-emerald-400 ${FOCUS_RING}`}
                     >
                        <SparklesIcon className="w-4 h-4 mr-2 group-hover:rotate-12 transition-transform" aria-hidden="true" />
-                       <span className="thai-text uppercase tracking-widest font-black">เริ่มสอน AI จากประวัติ (Retrain Model)</span>
+                       <span className="thai-text font-black">สอน AI ใหม่จากผลตัดสินที่ผ่านมา</span>
                     </button>
                  </div>
               </div>
@@ -547,7 +553,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
               <div 
                 aria-live="polite"
                 aria-atomic="true"
-                className="premium-card p-24 text-center flex flex-col items-center justify-center bg-white/40 border-white"
+                className="premium-card p-24 text-center flex flex-col items-center justify-center bg-white border-slate-200"
               >
                 <div className="w-24 h-24 relative flex items-center justify-center mb-8">
                   <div className="absolute inset-0 border-4 border-indigo-100 rounded-full motion-safe:animate-pulse" />
@@ -569,7 +575,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                   className="w-full max-w-md bg-slate-200 rounded-full h-4 overflow-hidden p-0.5 border border-slate-300 shadow-inner mb-3"
                 >
                   <div 
-                    className="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 h-full rounded-full transition-all duration-500 ease-out shadow-lg"
+                    className="bg-indigo-600 h-full rounded-full transition-all duration-500 ease-out shadow-lg"
                     style={{ width: `${scanProgress}%` }}
                   />
                 </div>
@@ -588,19 +594,17 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                 className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
               >
                  <div className="bg-white rounded-3xl p-8 max-w-lg w-full shadow-2xl border border-amber-200 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl -mr-16 -mt-16 pointer-events-none" />
-                    
                     <div className="w-16 h-16 bg-amber-100 rounded-2xl flex items-center justify-center mb-6 border border-amber-200">
                        <AlertCircle className="w-8 h-8 text-amber-700" aria-hidden="true" />
                     </div>
                     
                     <h3 id="fallback-modal-title" className="text-2xl font-black text-slate-900 mb-2 thai-text uppercase tracking-tight">ระบบ AI ไม่พร้อมใช้งาน</h3>
                     <p className="text-slate-700 thai-text text-sm mb-4 leading-relaxed font-medium">
-                       ระบบพบปัญหาในการเชื่อมต่อกับ Machine Learning Model หลัก (Batch Inference) หรือโมเดลยังไม่ได้รับการเทรน
+                       เชื่อมต่อโมเดลตรวจซ้ำหลักไม่ได้ หรือโมเดลยังไม่ได้ถูกสอน
                     </p>
                     
                     <div className="bg-amber-50 rounded-xl p-4 mb-8 border border-amber-200">
-                       <p className="text-sm font-black text-amber-900 uppercase tracking-wider mb-2">ข้อความจากระบบ (System Warning):</p>
+                       <p className="text-sm font-black text-amber-900 mb-2 thai-text">ข้อความจากระบบ:</p>
                        <ul className="list-disc list-inside text-sm text-amber-800 thai-text">
                           {fallbackWarning.messages.map((msg, i) => (
                              <li key={i}>{msg}</li>
@@ -609,7 +613,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                     </div>
                     
                     <p className="text-sm font-bold text-slate-800 thai-text mb-8 text-center bg-slate-50 p-4 rounded-xl border border-slate-200">
-                       ระบบเปลี่ยนไปใช้ <strong>ระบบสำรอง (Cosine Similarity พื้นฐาน)</strong> อัตโนมัติ ผลลัพธ์อาจมีความแม่นยำลดลงเล็กน้อย คุณต้องการดำเนินการตรวจสอบต่อไปหรือไม่?
+                       ระบบเปลี่ยนไปใช้ <strong>ระบบสำรอง (เทียบความหมายอย่างเดียว)</strong> อัตโนมัติ ผลลัพธ์อาจมีความแม่นยำลดลงเล็กน้อย คุณต้องการดำเนินการตรวจสอบต่อไปหรือไม่?
                     </p>
                     
                     <div className="flex gap-4">
@@ -637,7 +641,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
               <div className="space-y-8 animate-in fade-in slide-in-from-bottom-12 duration-700">
                 <div className="flex items-center justify-between">
                    <div>
-                      <h3 className="text-2xl font-black text-slate-900 tracking-tight uppercase thai-text">รายงานการสแกนคลังสินค้า (Scanning Report)</h3>
+                      <h3 className="text-2xl font-black text-slate-900 tracking-tight thai-text">รายงานการสแกนคลังสินค้า</h3>
                       <p className="text-indigo-500 text-sm font-black uppercase tracking-[0.2em] mt-1">ผลลัพธ์การคัดกรองคู่สินค้าซ้ำด้วยอัลกอริทึม</p>
                    </div>
                 </div>
@@ -685,7 +689,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                          <li>ML เดาว่าคนละชิ้น {scanSummary.ml_different_count.toLocaleString()} คู่ (ยังให้คนตรวจ — ติดป้าย ML เท่านั้น ไม่ผลักลงท้ายคิว)</li>
                       </ul>
                       <p className="text-sm font-bold text-indigo-800 thai-text">
-                         AI Agent คัดกรองแล้ว: ยืนยันซ้ำ {(scanSummary.agent_duplicate_count ?? 0).toLocaleString()} คู่ • ก้ำกึ่งต้องให้คนดู {(scanSummary.agent_uncertain_count ?? 0).toLocaleString()} คู่ • คนละสินค้า {(scanSummary.agent_different_count ?? 0).toLocaleString()} คู่
+                         AI ผู้ตรวจคัดกรองแล้ว: ยืนยันซ้ำ {(scanSummary.agent_duplicate_count ?? 0).toLocaleString()} คู่ • ก้ำกึ่งต้องให้คนดู {(scanSummary.agent_uncertain_count ?? 0).toLocaleString()} คู่ • คนละสินค้า {(scanSummary.agent_different_count ?? 0).toLocaleString()} คู่
                       </p>
                       <div className="flex flex-wrap gap-2 pt-1">
                          {[
@@ -725,8 +729,8 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                 {/* Table of Duplicates */}
                 <div className="premium-card p-0 overflow-hidden bg-white border-slate-100 shadow-xl">
                    <div className="px-4 sm:px-8 py-5 bg-slate-900 border-b border-slate-800 flex flex-wrap gap-2 justify-between items-center">
-                      <span className="text-sm font-black text-white uppercase tracking-wider thai-text">ตารางสรุปคู่ซ้ำจากการตรวจของระบบ (Algorithm Output)</span>
-                      <span className="text-sm font-medium text-slate-300 thai-text">ML &amp; AI Agent ติดป้ายเท่านั้น ไม่ซ่อนคู่</span>
+                      <span className="text-sm font-black text-white thai-text">ตารางสรุปคู่ที่ระบบเจอ</span>
+                      <span className="text-sm font-medium text-slate-300 thai-text">ML และ AI ผู้ตรวจแค่ติดป้าย ไม่ซ่อนคู่ไหน</span>
                    </div>
                    {/* จอกว้าง: ตาราง 5 คอลัมน์ */}
                    <div className="hidden md:block overflow-x-auto">
@@ -738,7 +742,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                                <th scope="col" className="px-8 py-4 text-sm font-bold text-slate-700 uppercase tracking-wider w-[28%]">สินค้าฝั่ง B</th>
                                <th scope="col" className="px-6 py-4 text-sm font-bold text-slate-700 uppercase tracking-wider text-center w-[10%]">ความคล้ายเวกเตอร์</th>
                                <th scope="col" className="px-6 py-4 text-sm font-bold text-slate-700 uppercase tracking-wider text-center w-[12%]">ML ประเมิน</th>
-                               <th scope="col" className="px-6 py-4 text-sm font-bold text-slate-700 uppercase tracking-wider text-left w-[22%]">AI Agent วินิจฉัย</th>
+                               <th scope="col" className="px-6 py-4 text-sm font-bold text-slate-700 thai-text text-left w-[22%]">AI ผู้ตรวจว่าไง</th>
                             </tr>
                          </thead>
                          <tbody className="divide-y divide-slate-100">
@@ -761,7 +765,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                                      <td className="px-6 py-4 text-center">
                                         <div className="flex flex-col items-center gap-1">
                                            <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-bold uppercase tracking-wide border ${mlLabel.cls}`}>
-                                              {mlLabel.text}
+                                              <mlLabel.icon className="w-3.5 h-3.5 mr-1 shrink-0" aria-hidden="true" />{mlLabel.text}
                                            </span>
                                            {pair.confidence && (
                                               <span className="text-sm text-slate-600 font-medium">มั่นใจ {(pair.confidence * 100).toFixed(0)}%</span>
@@ -773,7 +777,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                                           <div className="space-y-1">
                                             <div className="flex flex-wrap items-center gap-1.5">
                                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-bold border thai-text ${agentLabel.cls}`}>
-                                                {agentLabel.text}
+                                                <agentLabel.icon className="w-3.5 h-3.5 mr-1 shrink-0" aria-hidden="true" />{agentLabel.text}
                                               </span>
                                               {pair.agent_confidence != null && (
                                                 <span className="text-sm text-slate-600 font-medium">
@@ -808,7 +812,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                                      ความคล้าย <span className="font-black text-slate-800 font-mono">{(pair.similarity * 100).toFixed(1)}%</span>
                                   </span>
                                   <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-bold border thai-text ${mlLabel.cls}`}>
-                                     {mlLabel.text}
+                                     <mlLabel.icon className="w-3.5 h-3.5 mr-1 shrink-0" aria-hidden="true" />{mlLabel.text}
                                      {pair.confidence ? ` · ${(pair.confidence * 100).toFixed(0)}%` : ''}
                                   </span>
                                </div>
@@ -823,7 +827,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                                {agentLabel ? (
                                   <div className="space-y-1">
                                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-bold border thai-text ${agentLabel.cls}`}>
-                                        {agentLabel.text}
+                                        <agentLabel.icon className="w-3.5 h-3.5 mr-1 shrink-0" aria-hidden="true" />{agentLabel.text}
                                         {pair.agent_confidence != null ? ` · ${(pair.agent_confidence * 100).toFixed(0)}%` : ''}
                                      </span>
                                      {pair.agent_reason && (
@@ -831,7 +835,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                                      )}
                                   </div>
                                ) : (
-                                  <p className="text-sm text-slate-400 thai-text">AI Agent ยังไม่ตรวจ</p>
+                                  <p className="text-sm text-slate-400 thai-text">AI ผู้ตรวจยังไม่ได้ดู</p>
                                )}
                             </li>
                          );
@@ -854,7 +858,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                       className={`btn-premium px-10 py-4 text-sm group ${FOCUS_RING}`}
                    >
                       <SparklesIcon className="w-4 h-4 mr-2 motion-safe:group-hover:animate-bounce" aria-hidden="true" />
-                      <span className="thai-text uppercase tracking-widest font-black">เริ่มกระบวนการสะสางข้อมูลรายคู่ (Proceed to Audit)</span>
+                      <span className="thai-text font-black">เริ่มตรวจทีละคู่</span>
                    </button>
                 </div>
               </div>
@@ -865,7 +869,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
               <div className="space-y-12 animate-in fade-in slide-in-from-bottom-12 duration-700">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                    <div>
-                      <h3 className="text-2xl font-black text-slate-900 tracking-tight uppercase">Audit Database Duplicates</h3>
+                      <h3 className="text-2xl font-black text-slate-900 tracking-tight thai-text">ตรวจสินค้าซ้ำในสตอก</h3>
                       <p className="text-indigo-600 text-sm font-bold uppercase tracking-wider mt-1">คลังข้อมูลสินค้าซ้ำในฐานข้อมูลหลัก</p>
                    </div>
                    <div className="px-6 py-2 bg-indigo-500 rounded-2xl text-white font-black text-sm shadow-lg shadow-indigo-100 tracking-tighter italic whitespace-nowrap">
@@ -904,7 +908,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                        side: 'b' as const
                      }
                    ].map((item, i) => (
-                     <div key={i} className={`premium-card p-0 overflow-hidden bg-white/80 border-slate-100 hover:border-indigo-50 hover:shadow-xl transition-all duration-300`}>
+                     <div key={i} className={`premium-card p-0 overflow-hidden bg-white border-slate-100 hover:border-indigo-50 hover:shadow-xl transition-all duration-300`}>
                         <div className={`px-6 py-3 bg-${i === 0 ? 'indigo-600' : 'emerald-600'} text-white flex justify-between items-center`}>
                            <span className="text-sm font-black uppercase tracking-[0.2em]">{item.type}</span>
                            <span className="text-sm font-black bg-white/20 px-3 py-1 rounded-lg">SKU: {item.sku}</span>
@@ -950,19 +954,17 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
 
                 {/* Symmetric Control Center below the cards */}
                 <div className="bg-slate-950 p-10 rounded-[48px] text-center shadow-2xl relative overflow-hidden">
-                   <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-[80px] -mr-32 -mt-32 pointer-events-none" />
-                   
                    <div className="flex flex-col items-center gap-4 mb-8">
                       <div className="inline-flex gap-2 items-center bg-white/5 border border-white/10 px-6 py-2 rounded-full">
-                         <span className="text-sm font-bold text-indigo-400 uppercase tracking-wider">Semantic Match:</span>
-                         <span className="text-sm font-black text-white italic tracking-wider">{(auditList[internalCurrentIndex].similarity * 100).toFixed(1)}% Match</span>
+                         <span className="text-sm font-bold text-indigo-300 thai-text">ความหมายใกล้กัน</span>
+                         <span className="text-sm font-black text-white">{(auditList[internalCurrentIndex].similarity * 100).toFixed(1)}%</span>
                       </div>
 
                       {auditList[internalCurrentIndex].reason && (
                          <div className="max-w-xl w-full bg-white/5 border border-white/10 rounded-2xl p-4 text-left">
                             <div className="flex items-center gap-2 mb-1">
                                <span className={`w-2 h-2 rounded-full ${auditList[internalCurrentIndex].ml_prediction === 'similar' ? 'bg-rose-500 motion-safe:animate-ping' : 'bg-amber-500 motion-safe:animate-pulse'}`} aria-hidden="true" />
-                               <span className="text-sm font-medium text-slate-300 uppercase tracking-wider">ผลการประเมินวิเคราะห์โดยระบบ (AI Reason)</span>
+                               <span className="text-sm font-medium text-slate-300 thai-text">เหตุผลที่ระบบให้</span>
                             </div>
                             <p className="text-sm font-bold text-slate-200 thai-text leading-relaxed">
                                {auditList[internalCurrentIndex].reason}
@@ -973,14 +975,15 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                       {(auditList[internalCurrentIndex].agent_verdict || auditList[internalCurrentIndex].agent_reason) && (
                          <div className="max-w-xl w-full bg-indigo-950/60 border border-indigo-400/30 rounded-2xl p-4 text-left space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                               <span className="text-sm font-bold text-indigo-300 thai-text">AI Agent วินิจฉัย:</span>
-                               <span className="text-sm font-black text-white thai-text">
-                                 {auditList[internalCurrentIndex].agent_verdict === 'duplicate'
-                                   ? '🤖 ยืนยันซ้ำ'
-                                   : auditList[internalCurrentIndex].agent_verdict === 'different'
-                                     ? '✓ คนละสินค้า'
-                                     : '🔍 ก้ำกึ่ง'}
-                               </span>
+                               <span className="text-sm font-bold text-indigo-300 thai-text">AI ผู้ตรวจว่า:</span>
+                               {(() => {
+                                 const label = agentLabelOf(auditList[internalCurrentIndex]) ?? { icon: HelpCircleIcon, text: 'ก้ำกึ่ง' }
+                                 return (
+                                   <span className="inline-flex items-center text-sm font-black text-white thai-text">
+                                     <label.icon className="w-4 h-4 mr-1 shrink-0" aria-hidden="true" />{label.text}
+                                   </span>
+                                 )
+                               })()}
                                {auditList[internalCurrentIndex].agent_confidence != null && (
                                  <span className="text-sm text-indigo-200 font-medium">
                                    (มั่นใจ {(auditList[internalCurrentIndex].agent_confidence! * 100).toFixed(0)}%)
@@ -1031,7 +1034,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                             <span>/</span>
                             <span>←</span>
                          </div>
-                         <span className="thai-text uppercase font-black tracking-wide">👈 ยุบรวม: เก็บฝั่งซ้าย (A)</span>
+                         <span className="thai-text uppercase font-black tracking-wide"><ArrowLeftIcon className="inline w-4 h-4 mr-1 -mt-0.5" aria-hidden="true" />ยุบรวม: เก็บฝั่งซ้าย (A)</span>
                       </button>
 
                       {/* Keep Both / Different */}
@@ -1047,7 +1050,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                             <span>/</span>
                             <span>↓</span>
                          </div>
-                         <span className="thai-text uppercase font-black tracking-wide">🛡️ เป็นคนละสินค้า (Keep Both)</span>
+                         <span className="thai-text font-black"><ShieldCheckIcon className="inline w-4 h-4 mr-1 -mt-0.5" aria-hidden="true" />เป็นคนละสินค้า เก็บทั้งคู่</span>
                       </button>
 
                       {/* Merge B (Keep Right) */}
@@ -1063,7 +1066,7 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
                             <span>/</span>
                             <span>→</span>
                          </div>
-                         <span className="thai-text uppercase font-black tracking-wide">👉 ยุบรวม: เก็บฝั่งขวา (B)</span>
+                         <span className="thai-text uppercase font-black tracking-wide"><ArrowRightIcon className="inline w-4 h-4 mr-1 -mt-0.5" aria-hidden="true" />ยุบรวม: เก็บฝั่งขวา (B)</span>
                       </button>
                    </div>
                 </div>
@@ -1136,24 +1139,24 @@ export default function DeduplicationTab({ onComplete }: { onComplete?: () => vo
 
              {/* Step 5: Audit Complete Summary */}
              {currentStep === 5 && (
-               <div className="premium-card p-16 bg-white/40 border-white text-center flex flex-col items-center justify-center animate-in fade-in zoom-in duration-500">
+               <div className="premium-card p-16 bg-white border-slate-200 text-center flex flex-col items-center justify-center animate-in fade-in zoom-in duration-500">
                   <div className="w-20 h-20 rounded-full bg-emerald-100 border-4 border-emerald-500 flex items-center justify-center mb-8 shadow-xl shadow-emerald-100">
                      <CheckIcon className="w-10 h-10 text-emerald-600" aria-hidden="true" />
                   </div>
 
                   <h3 className="text-3xl font-black text-slate-900 mb-2 uppercase tracking-tight thai-text">เสร็จสิ้นภารกิจตรวจสอบคุณภาพ!</h3>
-                  <p className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-10 leading-relaxed max-w-md">
-                     คุณได้ทำการสะสางความซ้ำซ้อนของข้อมูลคลังสอนระบบ baseline ปัจจุบันเรียบร้อยแล้ว
+                  <p className="text-sm font-bold text-slate-600 thai-text mb-10 leading-relaxed max-w-md">
+                     ตรวจคู่ที่สแกนเจอรอบนี้ครบแล้ว
                   </p>
 
                   <div className="grid grid-cols-2 gap-8 w-full max-w-md mb-12 p-6 bg-white rounded-3xl border border-slate-200 shadow-sm">
                      <div className="text-center">
                         <p className="text-sm font-black text-indigo-600">{resolvedCount.merged} รายการ</p>
-                        <p className="text-sm font-bold text-slate-600 uppercase tracking-wider mt-1">สินค้าที่กดยุบรวม (Merged)</p>
+                        <p className="text-sm font-bold text-slate-600 mt-1 thai-text">ยุบรวมแล้ว</p>
                      </div>
                      <div className="text-center">
                         <p className="text-sm font-black text-emerald-600">{resolvedCount.kept} คู่</p>
-                        <p className="text-sm font-bold text-slate-600 uppercase tracking-wider mt-1">คู่อลุ่มอล่วย (Kept Both)</p>
+                        <p className="text-sm font-bold text-slate-600 mt-1 thai-text">เก็บทั้งคู่</p>
                      </div>
                   </div>
 

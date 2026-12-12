@@ -91,7 +91,7 @@ export default function StorageImport({ onFileSelect }: StorageImportProps) {
   const selectRecord = async (rec: ImportRecord) => {
     if (!onFileSelect) return
     const storagePath = (rec.metadata as { storage_path?: string } | null)?.storage_path
-    if (!storagePath) { toast.error('ไม่พบไฟล์ใน Storage'); return }
+    if (!storagePath) { toast.error('ไม่พบไฟล์ในที่เก็บไฟล์'); return }
 
     setDownloading(true)
     try {
@@ -106,7 +106,7 @@ export default function StorageImport({ onFileSelect }: StorageImportProps) {
       const originalName = rec.file_name || rec.name || 'import.csv'
       const file = new File([data], originalName, { type: 'text/csv' })
 
-      toast.success(`✅ เลือกไฟล์: ${originalName}`)
+      toast.success(`เลือกไฟล์: ${originalName}`)
       onFileSelect(file, originalName)
     } catch (err: any) {
       console.error('Download error:', err)
@@ -129,7 +129,7 @@ export default function StorageImport({ onFileSelect }: StorageImportProps) {
         <div>
           <h2 className="text-xl font-black text-slate-800 thai-text flex items-center gap-2">
             <FolderOpenIcon className="w-5 h-5 text-amber-500" aria-hidden="true" />
-            เลือกไฟล์จาก Storage
+            เลือกไฟล์ที่เคยอัปโหลด
           </h2>
           <p className="text-sm text-slate-600 thai-text mt-1">
             ไฟล์ที่เคยอัปโหลดแล้ว — ชื่อต้นฉบับภาษาไทยถูกเก็บไว้ครบถ้วน
@@ -252,7 +252,7 @@ export default function StorageImport({ onFileSelect }: StorageImportProps) {
                       >
                         <div className="px-4 pb-4 flex items-center justify-between gap-4 border-t border-indigo-100 pt-3">
                           <p className="text-xs text-indigo-900 thai-text font-medium break-all">
-                            📂 {rec.metadata?.storage_path}
+                            {rec.metadata?.storage_path}
                           </p>
                           <button
                             onClick={(e) => { e.stopPropagation(); selectRecord(rec) }}
@@ -276,7 +276,7 @@ export default function StorageImport({ onFileSelect }: StorageImportProps) {
       )}
 
       <p className="text-center text-xs text-slate-600 font-medium">
-        แสดง {filtered.length} / {records.length} รายการที่มีไฟล์ใน Storage
+        แสดง {filtered.length} / {records.length} รายการที่มีไฟล์เก็บไว้
       </p>
     </div>
   )
