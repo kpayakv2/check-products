@@ -18,6 +18,12 @@
 
 ---
 
+## ✅ Session 12 ธ.ค. 2569 — ปิดบอทรีวิว Gemini ที่แดงทุก PR (branch `ci/gemini-bot-off`)
+
+- **CI `python` บน main เขียวแล้ว** ตั้งแต่ merge PR #32 (11 ธ.ค.) · 348 ผ่าน 2 ข้าม เท่ากับจำนวนข้ามก่อนหน้า PR #33 ก็ผ่าน
+- **ต้นเหตุ check `review / review` แดง (ที่บันทึกรอบสี่เดาว่าเป็นคีย์/โควตา):** ใน log ของรัน PR #33 ค่า `GEMINI_API_KEY` และ `GOOGLE_API_KEY` ว่าง Gemini CLI หยุดด้วย error code 41 "Please set an Auth method" ก่อนเรียก API · ในประวัติรันของ Gemini Dispatch ไม่มีรอบที่สำเร็จเลย · อีเมล Google AI Studio 8 ธ.ค. แจ้งว่า Gemini API ถูกหยุดเพราะชนเพดานค่าใช้จ่าย จึงจะติดต่อแม้ใส่คีย์แล้ว
+- **แก้:** job `dispatch` ใน `gemini-dispatch.yml` และ job `triage` ใน `gemini-scheduled-triage.yml` รันเฉพาะเมื่อ repo variable `GEMINI_ENABLED` เป็น `'true'` · ไม่ได้ตั้งไว้ จึงข้ามทั้งชุดและไม่ขึ้นแดง · Codex ยังรีวิวทุก PR ตามเดิม · จะเปิดกลับ: ใส่ secret `GEMINI_API_KEY` ปลดเพดานใน AI Studio แล้วตั้ง `GEMINI_ENABLED=true`
+
 ## ✅ Session 11 ธ.ค. 2569 (รอบสี่) — CI python กลับมาเขียว + ด่านตรวจใช้ด้วยนิ้วได้ (หลัง PR #31)
 
 - **CI `python` แดงตั้งแต่ merge PR #30:** `tests/utils/api_helpers.py` import `requests` แต่ไม่มีใน `requirements.txt` — เคยติดมากับ `huggingface_hub` ซึ่งรุ่น 2.x ย้ายไปใช้ `httpx` pytest จึงพังตอนโหลด `tests.fixtures` ก่อนรันข้อแรก (ในเครื่องยังมีเพราะ `pyiceberg` ดึงมา) · เพิ่ม `requests>=2.28.0` · ไล่ import ของ third-party ทุกตัวที่ CI โหลดแล้ว ไม่ขาดตัวอื่น (`psutil` ห่อ try/except อยู่แล้ว)
