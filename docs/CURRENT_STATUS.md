@@ -18,6 +18,12 @@
 
 ---
 
+## ✅ Session 12 ธ.ค. 2569 — ปิดบอทรีวิว Gemini ที่แดงทุก PR (branch `ci/gemini-bot-off`)
+
+- **CI `python` บน main เขียวแล้ว** ตั้งแต่ merge PR #32 (11 ธ.ค.) · 348 ผ่าน 2 ข้าม เท่ากับจำนวนข้ามก่อนหน้า PR #33 ก็ผ่าน
+- **ต้นเหตุ check `review / review` แดง (ที่บันทึกรอบสี่เดาว่าเป็นคีย์/โควตา):** ใน log ของรัน PR #33 ค่า `GEMINI_API_KEY` และ `GOOGLE_API_KEY` ว่าง Gemini CLI หยุดด้วย error code 41 "Please set an Auth method" ก่อนเรียก API · ในประวัติรันของ Gemini Dispatch ไม่มีรอบที่สำเร็จเลย · อีเมล Google AI Studio 8 ธ.ค. แจ้งว่า Gemini API ถูกหยุดเพราะชนเพดานค่าใช้จ่าย จึงจะติดต่อแม้ใส่คีย์แล้ว
+- **แก้:** job `dispatch` ใน `gemini-dispatch.yml` และ job `triage` ใน `gemini-scheduled-triage.yml` รันเฉพาะเมื่อ repo variable `GEMINI_ENABLED` เป็น `'true'` · ไม่ได้ตั้งไว้ จึงข้ามทั้งชุดและไม่ขึ้นแดง · Codex ยังรีวิวทุก PR ตามเดิม · จะเปิดกลับ: ใส่ secret `GEMINI_API_KEY` ปลดเพดานใน AI Studio แล้วตั้ง `GEMINI_ENABLED=true`
+
 ## ✅ Session 11 ธ.ค. 2569 (รอบห้า) — ศูนย์ตรวจข้อมูลคืนจอให้เนื้อหาบนมือถือ (branch `ui/data-quality-header-scroll`)
 
 - **วัดก่อนแก้ที่ 375×812:** แถบหัว 89px + แท็บ 5 อันขึ้น 3 แถว เนื้อหาเริ่มที่ y=271 เหลือที่ทำงาน 541px (ส่วนหัวกิน 33% ของจอ) ทุกแท็บเหมือนกัน
