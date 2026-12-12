@@ -168,13 +168,13 @@ export default function ImportHistory() {
                   <p className="font-bold text-slate-900 text-sm thai-text truncate" title={displayName}>
                     {displayName}
                   </p>
-                  <p className="text-xs text-slate-600 font-medium mt-0.5">
+                  <p className="text-sm text-slate-600 font-medium mt-0.5">
                     {formatDate(rec.created_at ?? '')} · {formatBytes(rec.file_size ?? null)}
                   </p>
                 </div>
 
                 {/* Status badge */}
-                <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold ${cfg.color} ${cfg.bg} ${cfg.border} flex-shrink-0`}>
+                <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-sm font-bold ${cfg.color} ${cfg.bg} ${cfg.border} flex-shrink-0`}>
                   <StatusIcon className="w-3.5 h-3.5" aria-hidden="true" />
                   {cfg.label}
                 </div>
@@ -223,21 +223,21 @@ export default function ImportHistory() {
                     <div className="px-4 pb-4 pt-0 border-t border-slate-100 bg-slate-50/50">
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
                         <div className="bg-white rounded-xl p-3 border border-slate-100">
-                          <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">ชื่อไฟล์ต้นฉบับ</p>
-                          <p className="text-xs font-bold text-slate-800 thai-text break-all">{displayName}</p>
+                          <p className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-1">ชื่อไฟล์ต้นฉบับ</p>
+                          <p className="text-sm font-bold text-slate-800 thai-text break-all">{displayName}</p>
                         </div>
                         <div className="bg-white rounded-xl p-3 border border-slate-100">
                           <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Storage Path</p>
                           <p className="text-xs font-mono text-slate-700 break-all">{rec.metadata?.storage_path ?? '-'}</p>
                         </div>
                         <div className="bg-white rounded-xl p-3 border border-slate-100">
-                          <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">สำเร็จ / ทั้งหมด</p>
+                          <p className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-1">สำเร็จ / ทั้งหมด</p>
                           <p className="text-sm font-black text-emerald-800">{rec.success_records ?? 0}
                             <span className="text-slate-600 font-medium text-xs"> / {rec.total_records}</span>
                           </p>
                         </div>
                         <div className="bg-white rounded-xl p-3 border border-slate-100">
-                          <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">ข้อผิดพลาด</p>
+                          <p className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-1">ข้อผิดพลาด</p>
                           <p className={`text-sm font-black ${(rec.error_records ?? 0) > 0 ? 'text-rose-800' : 'text-slate-500'}`}>
                             {rec.error_records ?? 0} รายการ
                           </p>

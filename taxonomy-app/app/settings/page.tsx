@@ -424,7 +424,7 @@ export default function SettingsPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.3 }}
-                    className="premium-card p-10 bg-white/60 backdrop-blur-xl border border-white focus:outline-none"
+                    className="premium-card p-4 sm:p-10 bg-white/60 backdrop-blur-xl border border-white focus:outline-none"
                   >
                     {/* Regex Rules Tab */}
                     {activeTab === 'regex' && (
@@ -453,44 +453,44 @@ export default function SettingsPage() {
                           {regexRules.map((rule) => (
                             <div 
                               key={rule.id}
-                              className="bg-white/80 rounded-[32px] p-8 border border-slate-100 group hover:border-indigo-100 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-indigo-100/10"
+                              className="bg-white/80 rounded-[32px] p-4 sm:p-8 border border-slate-100 group hover:border-indigo-100 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-indigo-100/10"
                             >
-                              <div className="flex items-start justify-between gap-6">
-                                <div className="flex-1">
-                                  <div className="flex items-center space-x-4 mb-3">
+                              <div className="flex items-start justify-between gap-3 sm:gap-6">
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3">
                                     <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 border border-indigo-100/50 group-hover:scale-110 transition-transform">
                                       <SearchIcon className="w-5 h-5" aria-hidden="true" />
                                     </div>
-                                    <h3 className="text-xl font-extrabold text-slate-800 tracking-tight">{rule.name}</h3>
+                                    <h3 className="text-base sm:text-xl font-extrabold text-slate-800 tracking-tight break-words min-w-0">{rule.name}</h3>
                                     <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${
                                       rule.is_active ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300'
                                     }`}>
                                       {rule.is_active ? 'Production Ready' : 'DRAFT'}
                                     </span>
                                   </div>
-                                  <p className="text-sm font-medium text-slate-600 thai-text leading-relaxed mb-6">{rule.description}</p>
+                                  <p className="text-sm font-medium text-slate-600 thai-text leading-relaxed mb-4 sm:mb-6 break-words">{rule.description}</p>
                                   
                                   <div className="flex flex-wrap gap-4 items-center">
-                                    <div className="px-4 py-2 bg-slate-900 rounded-2xl flex items-center gap-3 border border-white/10 shadow-lg">
+                                    <div className="px-4 py-2 bg-slate-900 rounded-2xl flex items-center gap-3 border border-white/10 shadow-lg max-w-full min-w-0">
                                       <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider border-r border-white/10 pr-3">Pattern</span>
-                                      <code className="text-xs font-mono font-bold text-indigo-100">{rule.pattern}</code>
+                                      <code className="text-sm font-mono font-bold text-indigo-100 break-all min-w-0">{rule.pattern}</code>
                                     </div>
                                   </div>
                                 </div>
                                 
-                                <div className="flex flex-col gap-2 reveal-on-hover transition-all">
+                                <div className="flex flex-col shrink-0 gap-2 reveal-on-hover transition-all">
                                   <button 
                                     type="button"
                                     aria-label={`แก้ไขกฎ Regex ${rule.name}`}
                                     onClick={() => { setSelectedRule(rule); setShowRuleEditor(true); }} 
-                                    className={`p-3 bg-white rounded-xl text-slate-600 hover:text-indigo-600 border border-slate-200 hover:border-indigo-200 transition-all ${FOCUS_RING}`}
+                                    className={`w-11 h-11 flex items-center justify-center bg-white rounded-xl text-slate-600 hover:text-indigo-600 border border-slate-200 hover:border-indigo-200 transition-all ${FOCUS_RING}`}
                                   >
                                     <EditIcon className="w-4 h-4" aria-hidden="true" />
                                   </button>
                                   <button 
                                     type="button"
                                     aria-label={`ลบกฎ Regex ${rule.name}`}
-                                    className={`p-3 bg-white rounded-xl text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-all ${FOCUS_RING}`}
+                                    className={`w-11 h-11 flex items-center justify-center bg-white rounded-xl text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-all ${FOCUS_RING}`}
                                   >
                                     <Trash2Icon className="w-4 h-4" aria-hidden="true" />
                                   </button>
@@ -529,42 +529,42 @@ export default function SettingsPage() {
                           {keywordRules.map((rule) => (
                             <div 
                               key={rule.id}
-                              className="bg-white/80 rounded-[32px] p-8 border border-slate-100 group hover:border-indigo-100 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-indigo-100/10"
+                              className="bg-white/80 rounded-[32px] p-4 sm:p-8 border border-slate-100 group hover:border-indigo-100 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-indigo-100/10"
                             >
-                              <div className="flex items-start justify-between gap-6">
-                                <div className="flex-1">
-                                  <div className="flex items-center space-x-4 mb-3">
+                              <div className="flex items-start justify-between gap-3 sm:gap-6">
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3">
                                     <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 border border-emerald-100/50 group-hover:scale-110 transition-transform">
                                       <CodeIcon className="w-5 h-5" aria-hidden="true" />
                                     </div>
-                                    <h3 className="text-xl font-extrabold text-slate-800 tracking-tight">{rule.name}</h3>
+                                    <h3 className="text-base sm:text-xl font-extrabold text-slate-800 tracking-tight break-words min-w-0">{rule.name}</h3>
                                     <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-100 text-indigo-900 border border-indigo-300">
                                       {rule.match_type} MATCH
                                     </span>
                                   </div>
-                                  <p className="text-sm font-medium text-slate-600 thai-text leading-relaxed mb-6">{rule.description}</p>
+                                  <p className="text-sm font-medium text-slate-600 thai-text leading-relaxed mb-4 sm:mb-6 break-words">{rule.description}</p>
                                   
                                   <div className="flex flex-wrap gap-2">
                                     {rule.keywords.slice(0, 10).map((k, i) => (
-                                      <span key={i} className="px-3 py-1 bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700">{k}</span>
+                                      <span key={i} className="px-3 py-1 bg-slate-100 border border-slate-300 rounded-lg text-sm font-bold text-slate-700">{k}</span>
                                     ))}
                                     {rule.keywords.length > 10 && (
                                       <span className="text-xs font-bold text-slate-500">+{rule.keywords.length - 10} more</span>
                                     )}
                                   </div>
                                 </div>
-                                <div className="flex flex-col gap-2 reveal-on-hover transition-all">
+                                <div className="flex flex-col shrink-0 gap-2 reveal-on-hover transition-all">
                                   <button 
                                     type="button"
                                     aria-label={`แก้ไขกฎ Keyword ${rule.name}`}
-                                    className={`p-3 bg-white rounded-xl text-slate-600 hover:text-indigo-600 border border-slate-200 hover:border-indigo-200 transition-all ${FOCUS_RING}`}
+                                    className={`w-11 h-11 flex items-center justify-center bg-white rounded-xl text-slate-600 hover:text-indigo-600 border border-slate-200 hover:border-indigo-200 transition-all ${FOCUS_RING}`}
                                   >
                                     <EditIcon className="w-4 h-4" aria-hidden="true" />
                                   </button>
                                   <button 
                                     type="button"
                                     aria-label={`ลบกฎ Keyword ${rule.name}`}
-                                    className={`p-3 bg-white rounded-xl text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-all ${FOCUS_RING}`}
+                                    className={`w-11 h-11 flex items-center justify-center bg-white rounded-xl text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-all ${FOCUS_RING}`}
                                   >
                                     <Trash2Icon className="w-4 h-4" aria-hidden="true" />
                                   </button>
@@ -685,7 +685,7 @@ export default function SettingsPage() {
                                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 px-1">
                                   Preference Provider
                                 </label>
-                                <div role="radiogroup" aria-label="Preference Provider" className="grid grid-cols-3 gap-2">
+                                <div role="radiogroup" aria-label="Preference Provider" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                   {['openai', 'huggingface', 'local'].map((provider) => (
                                     <button
                                       key={provider}
@@ -696,7 +696,7 @@ export default function SettingsPage() {
                                         ...prev,
                                         ai: { ...prev.ai, apiProvider: provider as any }
                                       }))}
-                                      className={`px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all ${FOCUS_RING} ${
+                                      className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-wider border transition-all ${FOCUS_RING} ${
                                         systemSettings.ai.apiProvider === provider 
                                           ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20' 
                                           : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-200 hover:text-slate-900'
@@ -849,7 +849,7 @@ export default function SettingsPage() {
                          <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm border border-slate-100 mb-6">
                             <ActivityIcon className="w-8 h-8 text-indigo-500" aria-hidden="true" />
                          </div>
-                         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider leading-relaxed px-10">
+                         <p className="text-sm font-bold text-slate-500 uppercase tracking-wider leading-relaxed px-4 sm:px-10">
                             ไม่มีกฎที่จับคู่กันได้ (Miss)<br/>กรุณาเพิ่มความเข้มข้นของ Keywords หรือปรับปรุง Regex Pattern
                          </p>
                       </div>

@@ -128,14 +128,14 @@ export default function ProductsPage() {
     switch (status) {
       case 'pending_review_dedup':
         return (
-          <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 shadow-sm thai-text">
+          <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 shadow-sm thai-text">
             <ClockIcon className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             รอตรวจของซ้ำ
           </span>
         )
       case 'pending_review_category':
         return (
-          <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-100 text-sky-900 border border-sky-300 shadow-sm thai-text">
+          <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-bold uppercase tracking-wider bg-sky-100 text-sky-900 border border-sky-300 shadow-sm thai-text">
             <ClockIcon className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             รอตรวจหมวดหมู่
           </span>
@@ -155,7 +155,7 @@ export default function ProductsPage() {
           </span>
         )
       default:
-        return <span className="text-slate-600 text-xs font-medium">ไม่ทราบสถานะ</span>
+        return <span className="text-slate-600 text-sm font-medium">ไม่ทราบสถานะ</span>
     }
   }
 
@@ -260,15 +260,45 @@ export default function ProductsPage() {
                    <p className="text-slate-400 uppercase text-xs font-black tracking-widest mt-2">Adjust your audit filters</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto custom-scrollbar">
+                <>
+                {/* จอ < 768px: การ์ดแทนตาราง 5 คอลัมน์ที่ต้องปัดแนวนอน ข้อมูลชุดเดียวกัน ทั้งใบกดดูรายละเอียด
+                    ไม่ใส่แอนิเมชันเข้าทีละแถว — แถวที่ยังเล่นไม่จบโปร่งใส */}
+                <ul className="md:hidden divide-y divide-slate-100 relative" aria-label="รายการสินค้า">
+                  {products.map((product) => (
+                    <li key={product.id}>
+                      <button
+                        type="button"
+                        data-testid={`product-card-${product.id}`}
+                        aria-label={`ดูรายละเอียด ${product.name_th}`}
+                        onClick={() => handleProductSelect(product)}
+                        className={`w-full text-left p-4 flex items-start gap-3 hover:bg-indigo-50/40 transition-colors ${FOCUS_RING}`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="text-base font-bold text-slate-900 thai-text break-words">{product.name_th}</div>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-sm text-slate-600">
+                            <span className="uppercase break-all">{product.brand || 'No Brand'}</span>
+                            <span className="text-indigo-600 break-all">{product.sku || 'No SKU'}</span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-2">
+                            <span className="text-sm font-semibold text-slate-800 thai-text break-words">{product.category?.name_th || 'ไม่ได้ระบุหมวดหมู่'}</span>
+                            <span className="text-base font-bold text-slate-900">฿{product.price?.toLocaleString() || '0.00'}</span>
+                          </div>
+                          <div className="mt-2">{getStatusBadge(product.status)}</div>
+                        </div>
+                        <ChevronRightIcon className="w-5 h-5 shrink-0 mt-1 text-slate-400" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden md:block overflow-x-auto custom-scrollbar">
                   <table className="w-full text-left border-collapse">
                     <caption className="sr-only">รายการสินค้าในสตอกและสถานะการตรวจสอบ</caption>
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50/50">
-                        <th scope="col" className="px-8 py-5 text-xs font-bold text-slate-700 uppercase tracking-wider thai-text">ข้อมูลสินค้า</th>
-                        <th scope="col" className="px-8 py-5 text-xs font-bold text-slate-700 uppercase tracking-wider thai-text">หมวดหมู่</th>
-                        <th scope="col" className="px-8 py-5 text-xs font-bold text-slate-700 uppercase tracking-wider thai-text">ราคา</th>
-                        <th scope="col" className="px-8 py-5 text-xs font-bold text-slate-700 uppercase tracking-wider thai-text">สถานะ</th>
+                        <th scope="col" className="px-8 py-5 text-sm font-bold text-slate-700 uppercase tracking-wider thai-text">ข้อมูลสินค้า</th>
+                        <th scope="col" className="px-8 py-5 text-sm font-bold text-slate-700 uppercase tracking-wider thai-text">หมวดหมู่</th>
+                        <th scope="col" className="px-8 py-5 text-sm font-bold text-slate-700 uppercase tracking-wider thai-text">ราคา</th>
+                        <th scope="col" className="px-8 py-5 text-sm font-bold text-slate-700 uppercase tracking-wider thai-text">สถานะ</th>
                         <th scope="col" className="px-8 py-5 text-right text-xs font-bold text-slate-700 uppercase tracking-wider">จัดการ</th>
                       </tr>
                     </thead>
@@ -309,13 +339,13 @@ export default function ProductsPage() {
                           <td className="px-8 py-6">
                              <div className="flex flex-col">
                                 <span className="text-sm font-semibold text-slate-800 thai-text">{product.category?.name_th || 'ไม่ได้ระบุหมวดหมู่'}</span>
-                                <span className="text-xs text-slate-500 mt-0.5">หมวดหมู่ระบบ</span>
+                                <span className="text-sm text-slate-500 mt-0.5">หมวดหมู่ระบบ</span>
                              </div>
                           </td>
                           <td className="px-8 py-6">
                              <div className="flex flex-col">
                                 <span className="text-lg font-bold text-slate-900">฿{product.price?.toLocaleString() || '0.00'}</span>
-                                <span className="text-xs text-slate-500 mt-0.5">ราคาลงทะเบียน</span>
+                                <span className="text-sm text-slate-500 mt-0.5">ราคาลงทะเบียน</span>
                              </div>
                           </td>
                           <td className="px-8 py-6">
@@ -329,7 +359,7 @@ export default function ProductsPage() {
                                  e.stopPropagation()
                                  handleProductSelect(product)
                                }}
-                               className={`w-10 h-10 bg-white border border-slate-200 text-slate-500 rounded-xl inline-flex items-center justify-center hover:bg-slate-50 hover:text-indigo-600 hover:border-indigo-300 hover:shadow-sm transition-all ${FOCUS_RING}`}
+                               className={`w-11 h-11 bg-white border border-slate-200 text-slate-500 rounded-xl inline-flex items-center justify-center hover:bg-slate-50 hover:text-indigo-600 hover:border-indigo-300 hover:shadow-sm transition-all ${FOCUS_RING}`}
                              >
                                 <ChevronRightIcon className="w-4 h-4" aria-hidden="true" />
                              </button>
@@ -339,12 +369,13 @@ export default function ProductsPage() {
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </div>
 
             {/* แบ่งหน้า — สตอกมีหลายพันแถว หน้านี้จึงโหลดทีละหน้าจากฐานข้อมูล */}
-            <div className="flex items-center justify-between gap-6 mt-10 px-4">
-               <p data-testid="result-range" className="text-xs font-semibold text-slate-600 tracking-wide">
+            <div className="flex flex-wrap items-center justify-between gap-4 sm:gap-6 mt-6 sm:mt-10 px-0 sm:px-4">
+               <p data-testid="result-range" className="text-sm font-semibold text-slate-600 tracking-wide">
                  {total === 0
                    ? 'ไม่พบรายการ'
                    : `${(offset + 1).toLocaleString()}–${Math.min(offset + PAGE_SIZE, total).toLocaleString()} จาก ${total.toLocaleString()}`}
@@ -355,7 +386,7 @@ export default function ProductsPage() {
                     type="button"
                     onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
                     disabled={offset === 0}
-                    className={`px-8 py-3.5 bg-white border border-slate-200 rounded-full text-xs font-bold text-slate-700 uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 hover:shadow-sm transition-all ${FOCUS_RING}`}
+                    className={`px-5 sm:px-8 py-3 min-h-[44px] bg-white border border-slate-200 rounded-full text-sm font-bold text-slate-700 uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 hover:shadow-sm transition-all ${FOCUS_RING}`}
                   >
                     ก่อนหน้า
                   </button>
@@ -364,7 +395,7 @@ export default function ProductsPage() {
                     type="button"
                     onClick={() => setOffset(offset + PAGE_SIZE)}
                     disabled={offset + PAGE_SIZE >= total}
-                    className={`px-8 py-3.5 bg-slate-900 text-white rounded-full text-xs font-bold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed hover:bg-indigo-600 transition-all ${FOCUS_RING}`}
+                    className={`px-5 sm:px-8 py-3 min-h-[44px] bg-slate-900 text-white rounded-full text-sm font-bold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed hover:bg-indigo-600 transition-all ${FOCUS_RING}`}
                   >
                     ถัดไป
                   </button>

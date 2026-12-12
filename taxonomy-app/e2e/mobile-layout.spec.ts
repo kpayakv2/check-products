@@ -198,3 +198,32 @@ test.describe('ต้นไม้หมวดหมู่ใช้ด้วย�
     expect(problems).toEqual([])
   })
 })
+
+/**
+ * หน้าอื่นนอกศูนย์ตรวจสอบข้อมูลต้องใช้ด้วยนิ้วได้เหมือนกัน (งานข้อ 3, 12 ธ.ค. 2569)
+ * วัดก่อนแก้: /settings กฎ Keyword 1,188 ปัญหา (ปุ่มแก้ไข/ลบหลุดจอทุกแถว), /taxonomy คำพ้อง 448,
+ * /products 412 (ตารางโดนตัด), /, /ai-brain, /import ตัวอักษรไทย 12px
+ * อ่านอย่างเดียว: เปิดหน้าและสลับแท็บเท่านั้น
+ */
+test.describe('ทุกหน้าใช้ด้วยนิ้วได้ที่ 375px', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
+
+  for (const route of ['/', '/products', '/taxonomy', '/ai-brain', '/import', '/settings']) {
+    test(route, async ({ page }) => {
+      test.setTimeout(120000)
+      await page.goto(route)
+      await page.waitForLoadState('networkidle')
+      await page.locator('main').first().waitFor({ timeout: 30000 })
+
+      const views = await viewOpeners(page)
+      const problems: string[] = []
+      for (const view of views.length ? views : [{ label: '', open: async () => {} }]) {
+        await view.open()
+        // การ์ด/แถวหลายหน้าเลื่อนเข้ามาด้วย framer-motion รอให้จบก่อนวัด
+        await page.waitForTimeout(1500)
+        problems.push(...(await findTouchProblems(page)).map((p) => `${view.label}: ${p}`))
+      }
+      expect(problems).toEqual([])
+    })
+  }
+})

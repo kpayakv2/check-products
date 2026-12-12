@@ -87,7 +87,7 @@ export default function ImportPage() {
                 </div>
                 <div>
                    <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-1">Local Storage</h4>
-                   <p className="text-xs font-medium text-slate-600 thai-text leading-tight">จัดการไฟล์ที่เคยอัปโหลดไว้แล้ว</p>
+                   <p className="text-sm font-medium text-slate-600 thai-text leading-tight">จัดการไฟล์ที่เคยอัปโหลดไว้แล้ว</p>
                 </div>
               </div>
 
@@ -97,7 +97,7 @@ export default function ImportPage() {
                 </div>
                 <div>
                    <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-1">CSV Template</h4>
-                   <p className="text-xs font-medium text-slate-600 thai-text leading-relaxed">ดาวน์โหลดเทมเพลตมาตรฐาน</p>
+                   <p className="text-sm font-medium text-slate-600 thai-text leading-relaxed">ดาวน์โหลดเทมเพลตมาตรฐาน</p>
                 </div>
               </div>
 
@@ -107,7 +107,7 @@ export default function ImportPage() {
                 </div>
                 <div>
                    <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-1">Fast Track</h4>
-                   <p className="text-xs font-medium text-slate-600 thai-text leading-relaxed">อัปโหลดแบบข้ามขั้นตอนรีวิว</p>
+                   <p className="text-sm font-medium text-slate-600 thai-text leading-relaxed">อัปโหลดแบบข้ามขั้นตอนรีวิว</p>
                 </div>
               </div>
             </div>
@@ -121,7 +121,7 @@ export default function ImportPage() {
                   </div>
                   <div>
                     <h2 className="text-xl font-black text-slate-900 thai-text tracking-tight">ประวัติการนำเข้า</h2>
-                    <p className="text-xs text-slate-600 font-medium thai-text">ไฟล์ล่าสุด 20 รายการ · คลิกแถวเพื่อดูรายละเอียด</p>
+                    <p className="text-sm text-slate-600 font-medium thai-text">ไฟล์ล่าสุด 20 รายการ · คลิกแถวเพื่อดูรายละเอียด</p>
                   </div>
                 </div>
               </div>

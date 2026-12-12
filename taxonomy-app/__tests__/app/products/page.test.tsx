@@ -6,7 +6,7 @@
  * - การค้นและแบ่งหน้าเกิดที่ฐานข้อมูล ไม่ใช่ดึง 50 แถวมากรองในเบราว์เซอร์
  *   (สตอกจริงมี 3,103 แถว การกรองในหน่วยความจำจึงค้นไม่เจอของส่วนใหญ่)
  */
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import type { Product } from '@/utils/supabase'
 
 const products: Product[] = [
@@ -62,7 +62,16 @@ describe('หน้าดูสตอก /products', () => {
   it('เปิดมาแล้วเห็นสินค้าในสตอก ไม่ใช่หน้าว่าง', async () => {
     render(<ProductsPage />)
 
-    expect(await screen.findByText('ปากกาลูกลื่น')).toBeInTheDocument()
+    // jsdom ไม่อ่าน CSS: ตาราง (จอ ≥768px) กับการ์ด (จอแคบ) อยู่ใน DOM ทั้งคู่ ข้อมูลชุดเดียวกัน
+    expect(await within(await screen.findByRole('table')).findByText('ปากกาลูกลื่น')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'รายการสินค้า' })).getByText('ปากกาลูกลื่น')).toBeInTheDocument()
+  })
+
+  it('จอแคบกดการ์ดแล้วเปิดรายละเอียดสินค้า', async () => {
+    render(<ProductsPage />)
+    fireEvent.click(await screen.findByTestId('product-card-p-1'))
+
+    expect(await screen.findByTestId('product-detail')).toBeInTheDocument()
   })
 
   it('ตัวนับงานค้างนับจากทั้งฐานข้อมูล ไม่ใช่เฉพาะหน้าที่โหลดมา', async () => {
@@ -74,7 +83,7 @@ describe('หน้าดูสตอก /products', () => {
 
   it('ไม่มีปุ่มอนุมัติหรือปฏิเสธในหน้านี้แล้ว', async () => {
     render(<ProductsPage />)
-    fireEvent.click(await screen.findByText('ยาสีฟัน'))
+    fireEvent.click(await within(await screen.findByRole('table')).findByText('ยาสีฟัน'))
 
     await screen.findByTestId('product-detail')
     expect(screen.queryByRole('button', { name: /อนุมัติ|approval|approve/i })).not.toBeInTheDocument()
@@ -83,7 +92,7 @@ describe('หน้าดูสตอก /products', () => {
 
   it('พิมพ์คำค้นแล้วไปค้นที่ฐานข้อมูล', async () => {
     render(<ProductsPage />)
-    await screen.findByText('ปากกาลูกลื่น')
+    await within(await screen.findByRole('table')).findByText('ปากกาลูกลื่น')
 
     fireEvent.change(screen.getByTestId('product-search'), { target: { value: 'ยาสีฟัน' } })
 
@@ -94,7 +103,7 @@ describe('หน้าดูสตอก /products', () => {
 
   it('กดหน้าถัดไปแล้วขอข้อมูลชุดใหม่ด้วย offset', async () => {
     render(<ProductsPage />)
-    await screen.findByText('ปากกาลูกลื่น')
+    await within(await screen.findByRole('table')).findByText('ปากกาลูกลื่น')
 
     fireEvent.click(screen.getByTestId('next-page'))
 

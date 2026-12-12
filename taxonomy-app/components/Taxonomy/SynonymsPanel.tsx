@@ -297,14 +297,14 @@ export default function SynonymsPanel() {
                   />
                 </div>
                 
-                <div className="flex gap-4 w-full lg:w-auto overflow-x-auto pb-1 lg:pb-0">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full lg:w-auto">
                   <label htmlFor="synonym-category-filter" className="sr-only">กรองตามหมวดหมู่</label>
                   <select
                     id="synonym-category-filter"
                     value={selectedCategory}
                     data-testid="category-filter"
                     onChange={(e) => setSelectedCategory(e.target.value)}
-                    className={`select-premium text-xs font-bold tracking-wider uppercase min-w-[180px] ${FOCUS_RING}`}
+                    className={`select-premium min-h-[44px] text-sm font-bold tracking-wider uppercase sm:min-w-[180px] ${FOCUS_RING}`}
                   >
                     <option value="">All Categories</option>
                     {categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
@@ -315,7 +315,7 @@ export default function SynonymsPanel() {
                     id="synonym-source-filter"
                     value={sourceFilter}
                     onChange={(e) => setSourceFilter(e.target.value)}
-                    className={`select-premium text-xs font-bold tracking-wider uppercase ${FOCUS_RING}`}
+                    className={`select-premium min-h-[44px] text-sm font-bold tracking-wider uppercase ${FOCUS_RING}`}
                   >
                     <option value="">Any Source</option>
                     <option value="manual">Manual</option>
@@ -326,8 +326,75 @@ export default function SynonymsPanel() {
               </div>
             </div>
 
+            {/* จอ < 768px: การ์ดแทนตาราง 5 คอลัมน์ที่ต้องปัดแนวนอน ข้อมูลชุดเดียวกัน
+                ไม่ใส่แอนิเมชันเข้าทีละแถว — แถวที่ยังเล่นไม่จบโปร่งใส ปุ่มแก้ไข/ลบกดไม่ได้
+                testid ไม่ขึ้นต้นด้วย synonym-item-/edit-synonym- เพราะเทสต์จับแถวตารางด้วย prefix นั้น */}
+            <ul className="md:hidden space-y-3" aria-label="กลุ่มคำพ้องความหมาย">
+              {filteredSynonyms.map((synonym) => (
+                <li
+                  key={synonym.id}
+                  data-testid={`synonym-card-${synonym.id}`}
+                  className="premium-card bg-white/70 border-white p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-base font-black text-slate-800 thai-text tracking-tight break-words">{synonym.name_th}</div>
+                      <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1 break-all">CODE: {synonym.code}</div>
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      <button
+                        type="button"
+                        aria-label={`แก้ไขคำพ้อง ${synonym.name_th}`}
+                        onClick={() => handleSynonymEdit(synonym)}
+                        className={`w-11 h-11 flex items-center justify-center bg-white rounded-xl text-slate-600 border border-slate-200 ${FOCUS_RING}`}
+                      >
+                        <EditIcon className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`ลบคำพ้อง ${synonym.name_th}`}
+                        onClick={() => handleSynonymDelete(synonym)}
+                        className={`w-11 h-11 flex items-center justify-center bg-white rounded-xl text-slate-600 border border-slate-200 ${FOCUS_RING}`}
+                      >
+                        <TrashIcon className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  {synonym.terms && synonym.terms.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      {synonym.terms.slice(0, 4).map((term, i) => (
+                        <span key={i} className={`inline-flex items-center gap-1 px-3 py-1 rounded-xl text-sm font-bold border break-all ${
+                          term.is_primary ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-100 text-slate-700 border-slate-300'
+                        }`}>
+                          {term.term}
+                          {term.is_verified && (
+                            <CheckCircleIcon className={`w-3.5 h-3.5 shrink-0 ${term.is_primary ? 'text-emerald-200' : 'text-emerald-600'}`} aria-label="Verified" />
+                          )}
+                        </span>
+                      ))}
+                      {synonym.terms.length > 4 && (
+                        <span className="text-xs font-bold text-slate-500 p-1">+ {synonym.terms.length - 4} Others</span>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2 mt-3">
+                    {synonym.category ? (
+                      <span className="text-sm font-black text-slate-700 thai-text break-words">{synonym.category.name_th}</span>
+                    ) : (
+                      <span className="text-xs font-medium text-slate-500 italic">Unmapped</span>
+                    )}
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${
+                      synonym.is_active ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300'
+                    }`}>
+                      {synonym.is_active ? 'Active Sync' : 'Offline'}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
             {/* Content Table */}
-            <div className="premium-card overflow-hidden bg-white/60 backdrop-blur-xl border-white translate-z-0">
+            <div className="hidden md:block premium-card overflow-hidden bg-white/60 backdrop-blur-xl border-white translate-z-0">
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <caption className="sr-only">ตารางกลุ่มคำพ้องความหมาย (Synonyms)</caption>
@@ -366,7 +433,7 @@ export default function SynonymsPanel() {
                           <td className="px-10 py-7">
                             <div className="flex flex-wrap gap-2">
                               {synonym.terms?.slice(0, 4).map((term, i) => (
-                                <span key={i} className={`inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all ${
+                                <span key={i} className={`inline-flex items-center gap-1 px-3 py-1 rounded-xl text-sm font-bold uppercase tracking-wider border transition-all ${
                                   term.is_primary ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-200' : 'bg-slate-100 text-slate-700 border-slate-300 group-hover:border-indigo-200'
                                 }`}>
                                   {term.term}
@@ -385,7 +452,7 @@ export default function SynonymsPanel() {
                               {synonym.category ? (
                                 <>
                                   <div className="w-2 h-2 bg-indigo-500 rounded-full motion-safe:animate-pulse" aria-hidden="true" />
-                                  <span data-testid="synonym-category" className="text-xs font-black text-slate-700 thai-text">{synonym.category.name_th}</span>
+                                  <span data-testid="synonym-category" className="text-sm font-black text-slate-700 thai-text">{synonym.category.name_th}</span>
                                 </>
                               ) : (
                                 <span className="text-xs font-medium text-slate-500 italic">Unmapped</span>

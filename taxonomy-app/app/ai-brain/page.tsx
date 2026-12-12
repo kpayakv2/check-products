@@ -391,15 +391,15 @@ export default function AIBrainDashboard() {
                     transition={{ delay: 0.4 }}
                     className="bg-white dark:bg-slate-800 rounded-[2rem] p-6 shadow-xl border border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-4"
                   >
-                    <div className="bg-emerald-50 dark:bg-emerald-900/20 p-5 rounded-2xl border border-emerald-100 dark:border-emerald-800/30">
+                    <div className="bg-emerald-50 dark:bg-emerald-900/20 p-4 sm:p-5 rounded-2xl border border-emerald-100 dark:border-emerald-800/30">
                       <TargetIcon className="w-6 h-6 text-emerald-600 dark:text-emerald-400 mb-2" />
                       <div className="text-sm text-emerald-700 dark:text-emerald-500 thai-text font-medium mb-1">ความแม่นยำสูง</div>
-                      <div className="text-3xl font-black text-emerald-700 dark:text-emerald-400">{status?.accuracy || 0}%</div>
+                      <div className="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400">{status?.accuracy || 0}%</div>
                     </div>
-                    <div className="bg-blue-50 dark:bg-blue-900/20 p-5 rounded-2xl border border-blue-100 dark:border-blue-800/30">
+                    <div className="bg-blue-50 dark:bg-blue-900/20 p-4 sm:p-5 rounded-2xl border border-blue-100 dark:border-blue-800/30">
                       <DatabaseIcon className="w-6 h-6 text-blue-600 dark:text-blue-400 mb-2" />
                       <div className="text-sm text-blue-700 dark:text-blue-500 thai-text font-medium mb-1">ประสบการณ์คู่</div>
-                      <div className="text-3xl font-black text-blue-700 dark:text-blue-400">{status?.total_samples || 0}</div>
+                      <div className="text-2xl sm:text-3xl font-black text-blue-700 dark:text-blue-400">{status?.total_samples || 0}</div>
                     </div>
                     {/* ซ่อนไปเลยถ้าโมเดลยังไม่มีค่านี้ (เทรนไว้ก่อนจะเริ่มเก็บ) ดีกว่าโชว์ 0% หรือเลขเดา */}
                     {status?.average_confidence != null && (
@@ -445,7 +445,7 @@ export default function AIBrainDashboard() {
                                 <p className="font-bold text-slate-700 dark:text-slate-300 text-sm thai-text">
                                   {new Date(session.training_date).toLocaleDateString('th-TH', { month: 'short', day: 'numeric' })}
                                 </p>
-                                <p className="text-xs text-slate-500 dark:text-slate-500 thai-text mt-1">
+                                <p className="text-sm text-slate-500 dark:text-slate-500 thai-text mt-1">
                                   {session.total_samples} คู่
                                 </p>
                               </div>
