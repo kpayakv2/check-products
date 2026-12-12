@@ -23,7 +23,7 @@ const request = (path: string, init?: { method?: string; cookie?: string }) => {
 describe('middleware — /api/* gate (F-001)', () => {
   it.each([
     '/api/products',
-    '/api/settings',
+    '/api/keyword-rules',
     '/api/import/history',
     '/api/pos-export',
     '/api/recheck',
@@ -36,7 +36,7 @@ describe('middleware — /api/* gate (F-001)', () => {
 
   it.each([
     '/api/products',
-    '/api/settings',
+    '/api/keyword-rules',
     '/api/supabase/rest/v1/products',
     '/api/fastapi/api/v1/health',
   ])('ยอมให้ GET %s ผ่านเมื่อมี good-cookie', async (path) => {

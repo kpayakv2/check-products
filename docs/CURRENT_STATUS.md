@@ -1,5 +1,5 @@
 # 📊 Current Project Status (Compact Context)
-*Last Updated: 2026-12-10*
+*Last Updated: 2026-12-12*
 
 ## 🎯 Current Focus
 - **งานจริงของระบบ:** รับไฟล์รายการสินค้าใหม่ → เทียบกับสินค้าในสตอก 3,103 รายการ → **เอาเฉพาะตัวที่ยังไม่เคยมี**
@@ -17,6 +17,15 @@
 > ⚠️ ตัวเลข "72%" ที่เคยอ้างในเอกสารเก่า**ไม่เคยถูกวัดจริง** มาจาก `tests/benchmark_similarity.py` ที่ print ค่า hardcode (ลบไฟล์นั้นแล้ว) ตัวเลขข้างบนมาจาก `tests/integration/test_classification_accuracy.py` ที่วัดของจริง
 
 ---
+
+## ✅ Session 12 ธ.ค. 2569 (รอบเก้า) — เอาปุ่มที่กดได้แต่ไม่มีผลออก (branch `claude/dead-controls-2-87ef9d`)
+
+- **แท็บ "ค่าระบบ" ใน /settings — ลบทั้งแท็บพร้อม `GET/PUT /api/settings`:** บันทึกลงแถว JSONB แถวเดียวใน `system_settings` (`setting_key IS NULL`) ได้จริง แต่ไม่มีใครอ่านกลับ — grep ทั้ง `src/`, `scripts/`, `app/api`, `utils`, Edge Functions เจอแค่ route นี้กับหน้า settings · โมเดลจริงมาจาก `EMBEDDING_MODEL_PATH` (fine-tuned `minilm-thai-products-v1`) ค่าเริ่มต้นบนจอจึงผิดอยู่แล้ว และตัวเลือก "Multilingual E5 Large" เป็น 1024 มิติ ขัดกฎ 384 · ลบ `readSettingsRow`/`writeSettingsRow` ใน `utils/admin-db.ts` และ interface `SystemSettings` · ไฟล์ส่งออก JSON ไม่มี `systemSettings` แล้ว · **ไม่ได้แตะแถวในฐานข้อมูล** (`SystemSettingRow` ที่ gen มายังอยู่เพราะตารางยังอยู่)
+- **หน้า /import:** การ์ด "ไฟล์ที่เคยอัปโหลด" เป็นปุ่มที่เปิด wizard โหมด "ใช้ไฟล์ที่เคยอัปโหลดไว้" (`WizardTab` รับ `initialMode`) · ลบการ์ด "แม่แบบไฟล์ CSV" (ไม่มีไฟล์แม่แบบที่ไหน — `public/sample/` มีแค่รายชื่อสินค้าอิเล็กทรอนิกส์ตัวอย่างไม่มี header และไม่มีโค้ดใช้) และ "นำเข้าแบบเร็ว" (ไม่มีทางข้ามขั้นรีวิว และขัดมติที่ให้คนดูรายการที่เครื่องไม่แน่ใจ)
+- **`components/Search/HybridSearch.tsx` ลบแล้ว:** ไม่มีใครเรียก ไม่ได้ fetch อะไร (รอบก่อนเก็บไว้เพราะรอตัวตั้งค่า `hybridSearchEnabled` ซึ่งลบไปพร้อมแท็บค่าระบบ) · เอาออกจาก `SKIP_FILES` ของ `thai-copy.test.ts` (ลบ `SKIP_FILES` ทิ้งทั้งก้อน) และตัดคำที่ไม่มีบนจอแล้วออกจาก allowlist (OpenAI, Hugging Face, E5, MiniLM, Ada, V2, Gemini…) · เอกสาร 3 ไฟล์ที่ลิสต์ไว้แก้ตาม
+- **เอกสาร:** `api-reference.md` + `app/README.md` ลบแถว `/api/settings` · `API_ARCHITECTURE.md` บรรทัด Route Guard ยังอ้าง `GATED_READ_PATHS` ที่ไม่มีแล้ว → แก้เป็น "ทุก `/api/*` ทั้ง GET และ non-GET"
+- **เทสต์ (เขียนก่อน ล้มก่อนแก้ 6 ข้อ):** `__tests__/app/import.test.tsx` (การ์ดเปิด wizard โหมดถูก + ไม่มีการ์ดหลอก) · `WizardTab.test.tsx` (`initialMode`) · `settings-and-synonyms.test.tsx` (ไม่มีแท็บค่าระบบ ไม่เรียก `/api/settings` และไม่มีไฟล์ route ค้าง) · `thai-copy.test.ts` ล้มที่ HybridSearch 8 บรรทัดจนลบไฟล์ · e2e ใหม่ `e2e/import-dashboard.spec.ts` (อ่านอย่างเดียว) · jest 397/397 (3 suite `integration/` ล้มตามเดิม) · tsc ผ่าน · Playwright `settings-rules` + `mobile-layout` + `import-to-pos` + `import-category-auto-approve` + `import-review-feedback` + `accessibility` + `design-system` + `recheck-legacy` 79/79 + `import-dashboard` 2/2 · ไม่มีแถว `E2E%` ค้างใน products / keyword_rules / imports
+- **รัน jest ใน worktree นี้:** path มี `check-products\.claude` ซึ่ง jest บน Windows อ่าน `\.` เป็น escape ของ glob → `testMatch` ไม่เจอไฟล์เลย ต้องรัน `npx jest --ci --testMatch '**/__tests__/**/*.test.{ts,tsx}'` · e2e ต้องใช้ dev server ของ worktree เอง (พอร์ต 3000 เป็นของ checkout อื่น) จึงรันผ่าน config ชั่วคราวบนพอร์ต 3005 ที่ไม่ได้ commit
 
 ## ✅ Session 12 ธ.ค. 2569 (รอบแปด) — ข้อความบนจอเป็นภาษาไทย (branch `ui/in-app-confirm`)
 

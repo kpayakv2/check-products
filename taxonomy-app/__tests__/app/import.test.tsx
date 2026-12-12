@@ -4,11 +4,14 @@
  * /api/import/process ที่ไม่มี UI เรียกแล้ว (เป็นของ ProcessingStep ที่ถูกลบไป)
  * ในฐานข้อมูลจริงจึงมี 0 แถวตลอดกาล
  */
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 
 jest.mock('@/components/Layout/Sidebar', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/components/Layout/Header', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/components/Import/WizardTab', () => ({ __esModule: true, default: () => <div>wizard</div> }))
+jest.mock('@/components/Import/WizardTab', () => ({
+  __esModule: true,
+  default: ({ initialMode }: { initialMode?: string }) => <div>wizard:{initialMode ?? 'upload'}</div>
+}))
 jest.mock('@/components/Import/ImportHistory', () => ({
   __esModule: true,
   default: () => <div>ตารางประวัติ</div>
@@ -43,5 +46,29 @@ describe('หน้า /import', () => {
     render(<ImportPage />)
 
     expect(await screen.findByText('ตารางประวัติ')).toBeInTheDocument()
+  })
+
+  it('การ์ดไฟล์ที่เคยอัปโหลดเปิด wizard ที่โหมดเลือกไฟล์เดิมเลย', async () => {
+    render(<ImportPage />)
+
+    fireEvent.click(screen.getByRole('button', { name: /ไฟล์ที่เคยอัปโหลด/ }))
+
+    expect(await screen.findByText('wizard:storage')).toBeInTheDocument()
+  })
+
+  it('การ์ดนำเข้าไฟล์ใหม่เปิด wizard ที่โหมดอัปโหลด', async () => {
+    render(<ImportPage />)
+
+    fireEvent.click(screen.getByTestId('new-import-card'))
+
+    expect(await screen.findByText('wizard:upload')).toBeInTheDocument()
+  })
+
+  it('ไม่มีการ์ดที่ไม่มีของจริงรองรับ (แม่แบบ CSV, นำเข้าแบบเร็ว)', () => {
+    render(<ImportPage />)
+
+    expect(screen.queryByText('แม่แบบไฟล์ CSV')).not.toBeInTheDocument()
+    expect(screen.queryByText('นำเข้าแบบเร็ว')).not.toBeInTheDocument()
+    expect(screen.queryByText(/ข้ามขั้นตอนรีวิว/)).not.toBeInTheDocument()
   })
 })

@@ -73,9 +73,16 @@ const newRunId = () =>
   globalThis.crypto?.randomUUID?.() ??
   `${Date.now()}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}`
 
-export default function WizardTab() {
+export type ImportMode = 'upload' | 'storage'
+
+interface WizardTabProps {
+  /** โหมดของขั้นแรก — การ์ด "ไฟล์ที่เคยอัปโหลด" บนหน้า /import ส่ง 'storage' มา */
+  initialMode?: ImportMode
+}
+
+export default function WizardTab({ initialMode = 'upload' }: WizardTabProps = {}) {
   const [currentStep, setCurrentStep] = useState(0)
-  const [importMode, setImportMode] = useState<'upload' | 'storage'>('upload')
+  const [importMode, setImportMode] = useState<ImportMode>(initialMode)
   const [file, setFile] = useState<File | null>(null)
   const [columnMapping, setColumnMapping] = useState<any | null>(null)
   

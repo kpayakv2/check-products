@@ -43,7 +43,6 @@
 
 *   **`components/Import/`** : ชิ้นส่วนสำหรับทำหน้าต่างนำเข้า (Wizard) เช่น `DataCleaningStep`, `CategorizationStep`
 *   **`components/Taxonomy/`** : ชิ้นส่วนกราฟิกต้นไม้ เช่น `EnhancedTaxonomyTree`
-*   **`components/Search/`** : ชิ้นส่วนกล่องค้นหาแบบ Hybrid (Keyword + AI) เช่น `HybridSearch`
 *   **`components/Product/`** : ชิ้นส่วนสำหรับรีวิวสินค้าแต่ละชิ้น เช่น `EnhancedProductReview`
 *   **`components/Layout/`** : ชิ้นส่วนโครงเว็บ (แถบเมนูข้าง, แถบด้านบน) เช่น `Sidebar`, `Header`
 

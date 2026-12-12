@@ -6,10 +6,8 @@ import { toast } from 'react-hot-toast'
 import Sidebar from '@/components/Layout/Sidebar'
 import Header from '@/components/Layout/Header'
 import { 
-  SettingsIcon,
   CodeIcon,
   SearchIcon,
-  SaveIcon,
   AlertCircleIcon,
   CheckCircleIcon,
   Trash2Icon,
@@ -21,9 +19,7 @@ import {
 import { DatabaseService } from '@/utils/supabase'
 import { FOCUS_RING } from '@/components/ui/Modal'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
-import type { KeywordRule, RegexRuleRow, SystemSettings } from '@/types'
-
-const AI_PROVIDER_LABELS = { openai: 'OpenAI', huggingface: 'Hugging Face', local: 'ในเครื่อง' } as const
+import type { KeywordRule, RegexRuleRow } from '@/types'
 
 // match_type ที่มีจริงใน keyword_rules: contains, auto_learned, mined_legacy
 const MATCH_TYPE_LABELS: Record<string, string> = {
@@ -35,38 +31,9 @@ const MATCH_TYPE_LABELS: Record<string, string> = {
 
 export default function SettingsPage() {
   const { ask, dialog: confirmDialog } = useConfirm()
-  const [activeTab, setActiveTab] = useState<'regex' | 'keywords' | 'system' | 'export'>('regex')
+  const [activeTab, setActiveTab] = useState<'regex' | 'keywords' | 'export'>('regex')
   const [regexRules, setRegexRules] = useState<RegexRuleRow[]>([])
   const [keywordRules, setKeywordRules] = useState<KeywordRule[]>([])
-  const [systemSettings, setSystemSettings] = useState<SystemSettings>({
-    search: {
-      vectorSearchEnabled: true,
-      textSearchEnabled: true,
-      hybridSearchEnabled: true,
-      defaultSearchType: 'hybrid',
-      maxResults: 50,
-      confidenceThreshold: 0.5
-    },
-    processing: {
-      batchSize: 100,
-      maxConcurrentJobs: 5,
-      retryAttempts: 3,
-      timeoutSeconds: 30
-    },
-    ai: {
-      embeddingModel: 'paraphrase-multilingual-MiniLM-L12-v2',
-      apiProvider: 'local',
-      maxTokens: 4000,
-      temperature: 0.1
-    },
-    ui: {
-      theme: 'light',
-      language: 'th',
-      itemsPerPage: 20,
-      enableAnimations: true
-    }
-  })
-
   const [deletingRuleId, setDeletingRuleId] = useState<string | null>(null)
   const [testInput, setTestInput] = useState('')
   const [testResults, setTestResults] = useState<any[]>([])
@@ -75,7 +42,6 @@ export default function SettingsPage() {
   // Load data on mount
   useEffect(() => {
     loadRules()
-    loadSystemSettings()
   }, [])
 
   const loadRules = async () => {
@@ -93,40 +59,6 @@ export default function SettingsPage() {
       console.error(error)
     } finally {
       setIsLoading(false)
-    }
-  }
-
-  const loadSystemSettings = async () => {
-    try {
-      // ผ่าน API route ที่ใช้ service role — anon key อ่านตารางนี้ไม่ได้ (RLS)
-      const response = await fetch('/api/settings')
-      if (response.status === 401) {
-        // เส้นทางนี้อ่านผ่าน service role ข้าม RLS จึงต้องปลดล็อกก่อน
-        throw new Error('ยังไม่ได้ปลดล็อกระบบ — เปิดหน้า /unlock แล้วใส่รหัสก่อนจึงจะโหลดค่าตั้งค่าได้')
-      }
-      if (!response.ok) throw new Error(`โหลดค่าตั้งค่าไม่สำเร็จ (${response.status})`)
-      const body = await response.json()
-      if (body.data) {
-        setSystemSettings(body.data)
-      }
-    } catch (error) {
-      console.error('Failed to load system settings:', error)
-      toast.error(error instanceof Error ? error.message : 'โหลดค่าตั้งค่าไม่สำเร็จ')
-    }
-  }
-
-  const saveSystemSettings = async () => {
-    try {
-      const response = await fetch('/api/settings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(systemSettings)
-      })
-      if (!response.ok) throw new Error(`บันทึกไม่สำเร็จ (${response.status})`)
-      toast.success('บันทึกค่าระบบแล้ว')
-    } catch (error) {
-      toast.error('บันทึกค่าระบบไม่สำเร็จ')
-      console.error(error)
     }
   }
 
@@ -241,7 +173,6 @@ export default function SettingsPage() {
     const data = {
       regexRules,
       keywordRules,
-      systemSettings,
       exportedAt: new Date().toISOString()
     }
 
@@ -286,7 +217,6 @@ export default function SettingsPage() {
   const tabs = [
     { id: 'regex', name: 'กฎ Regex', icon: SearchIcon },
     { id: 'keywords', name: 'กฎคำสำคัญ', icon: CodeIcon },
-    { id: 'system', name: 'ค่าระบบ', icon: SettingsIcon },
     { id: 'export', name: 'ส่งออก', icon: DownloadIcon }
   ]
 
@@ -495,149 +425,12 @@ export default function SettingsPage() {
                       </div>
                     )}
 
-                    {/* System Settings Tab */}
-                    {activeTab === 'system' && (
-                      <div className="space-y-12">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h2 className="text-2xl font-black text-slate-800 tracking-tight thai-text">ค่าระบบ</h2>
-                            <p className="text-sm font-medium text-slate-600 thai-text">ค่าการค้นหาและโมเดล AI ที่ใช้ทั้งระบบ</p>
-                          </div>
-                          <button onClick={saveSystemSettings} className={`btn-premium px-10 ${FOCUS_RING}`}>
-                            <SaveIcon className="w-4 h-4 mr-2" aria-hidden="true" />
-                            บันทึก
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                          <section className="space-y-6">
-                            <div className="flex items-center gap-3">
-                               <div className="p-2 bg-indigo-50 rounded-xl text-indigo-600 border border-indigo-100/50">
-                                  <SearchIcon className="w-5 h-5" aria-hidden="true" />
-                               </div>
-                               <h3 className="text-lg font-black text-slate-900 tracking-tight thai-text">การค้นหา</h3>
-                            </div>
-                            
-                            <div className="space-y-4">
-                              <div>
-                                <label htmlFor="setting-default-search-strategy" className="block text-sm font-bold text-slate-700 thai-text mb-2 px-1">
-                                  วิธีค้นหาเริ่มต้น
-                                </label>
-                                <select
-                                  id="setting-default-search-strategy"
-                                  value={systemSettings.search.defaultSearchType}
-                                  onChange={(e) => setSystemSettings(prev => ({
-                                    ...prev,
-                                    search: { ...prev.search, defaultSearchType: e.target.value as any }
-                                  }))}
-                                  className={`select-premium w-full text-sm font-bold ${FOCUS_RING}`}
-                                >
-                                  <option value="vector">เทียบความหมาย</option>
-                                  <option value="text">เทียบตัวอักษร</option>
-                                  <option value="hybrid">ผสมทั้งสองแบบ (แนะนำ)</option>
-                                </select>
-                              </div>
-                              
-                              <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                  <label htmlFor="setting-max-results" className="block text-sm font-bold text-slate-700 thai-text mb-2 px-1">
-                                    จำนวนผลลัพธ์สูงสุด
-                                  </label>
-                                  <input
-                                    id="setting-max-results"
-                                    type="number"
-                                    value={systemSettings.search.maxResults}
-                                    onChange={(e) => setSystemSettings(prev => ({
-                                      ...prev,
-                                      search: { ...prev.search, maxResults: parseInt(e.target.value) || 0 }
-                                    }))}
-                                    className={`input-premium w-full text-sm font-bold ${FOCUS_RING}`}
-                                  />
-                                </div>
-                                <div>
-                                  <label htmlFor="setting-confidence-threshold" className="block text-sm font-bold text-slate-700 thai-text mb-2 px-1">
-                                    ความมั่นใจขั้นต่ำ
-                                  </label>
-                                  <input
-                                    id="setting-confidence-threshold"
-                                    type="number" step="0.05"
-                                    value={systemSettings.search.confidenceThreshold}
-                                    onChange={(e) => setSystemSettings(prev => ({
-                                      ...prev,
-                                      search: { ...prev.search, confidenceThreshold: parseFloat(e.target.value) || 0 }
-                                    }))}
-                                    className={`input-premium w-full text-sm font-bold ${FOCUS_RING}`}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          </section>
-
-                          <section className="space-y-6">
-                            <div className="flex items-center gap-3">
-                               <div className="p-2 bg-emerald-50 rounded-xl text-emerald-600 border border-emerald-100/50">
-                                  <ZapIcon className="w-5 h-5" aria-hidden="true" />
-                               </div>
-                               <h3 className="text-lg font-black text-slate-900 tracking-tight thai-text">โมเดล AI</h3>
-                            </div>
-
-                            <div className="space-y-4">
-                              <div>
-                                <label htmlFor="setting-active-model" className="block text-sm font-bold text-slate-700 thai-text mb-2 px-1">
-                                  โมเดลที่ใช้
-                                </label>
-                                <select
-                                  id="setting-active-model"
-                                  value={systemSettings.ai.embeddingModel}
-                                  onChange={(e) => setSystemSettings(prev => ({
-                                    ...prev,
-                                    ai: { ...prev.ai, embeddingModel: e.target.value }
-                                  }))}
-                                  className={`select-premium w-full text-sm font-bold ${FOCUS_RING}`}
-                                >
-                                  <option value="paraphrase-multilingual-MiniLM-L12-v2">MiniLM หลายภาษา (384 มิติ)</option>
-                                  <option value="multilingual-e5-large">Multilingual E5 Large</option>
-                                </select>
-                              </div>
-                              
-                              <div>
-                                <label className="block text-sm font-bold text-slate-700 thai-text mb-2 px-1">
-                                  ผู้ให้บริการ
-                                </label>
-                                <div role="radiogroup" aria-label="ผู้ให้บริการ" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                  {(['openai', 'huggingface', 'local'] as const).map((provider) => (
-                                    <button
-                                      key={provider}
-                                      type="button"
-                                      role="radio"
-                                      aria-checked={systemSettings.ai.apiProvider === provider}
-                                      onClick={() => setSystemSettings(prev => ({
-                                        ...prev,
-                                        ai: { ...prev.ai, apiProvider: provider }
-                                      }))}
-                                      className={`px-3 py-2 min-h-[44px] rounded-xl text-sm font-bold border transition-all ${FOCUS_RING} ${
-                                        systemSettings.ai.apiProvider === provider 
-                                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20' 
-                                          : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-200 hover:text-slate-900'
-                                      }`}
-                                    >
-                                      {AI_PROVIDER_LABELS[provider]}
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-                            </div>
-                          </section>
-                        </div>
-                      </div>
-                    )}
-
                     {/* Import/Export Tab */}
                     {activeTab === 'export' && (
                       <div className="space-y-12">
                         <div>
                           <h2 className="text-2xl font-black text-slate-800 tracking-tight thai-text mb-2">ส่งออก</h2>
-                          <p className="text-sm font-medium text-slate-600 thai-text">ดาวน์โหลดกฎและค่าตั้งค่าทั้งหมดเป็นไฟล์ JSON เก็บไว้เป็นสำเนา</p>
+                          <p className="text-sm font-medium text-slate-600 thai-text">ดาวน์โหลดกฎทั้งหมดเป็นไฟล์ JSON เก็บไว้เป็นสำเนา</p>
                         </div>
                         
                         <div className="max-w-md">
