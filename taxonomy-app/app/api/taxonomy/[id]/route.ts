@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { deleteRow, updateRow } from '@/utils/admin-db'
-import { withErrorHandling } from '@/utils/error-handler'
+import { countCategoryBlockers, deleteRow, updateRow } from '@/utils/admin-db'
+import { isStillReferenced, withErrorHandling } from '@/utils/error-handler'
 
 const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
 const ParamIdSchema = z.string().regex(UUID_REGEX, 'id ต้องเป็น UUID ที่ถูกต้อง')
@@ -18,6 +18,36 @@ const UpdateTaxonomySchema = z.object({
   is_active: z.boolean().optional(),
   sort_order: z.number().optional(),
 }).passthrough()
+
+const isForeignKeyBlock = (error: unknown): boolean =>
+  (error as { code?: string } | null)?.code === '23503' && isStillReferenced(error)
+
+const BLOCKED_FALLBACK = 'ลบหมวดนี้ไม่ได้ เพราะยังมีข้อมูลอื่นอ้างถึงหมวดนี้หรือหมวดย่อยอยู่'
+
+/**
+ * Postgres บอกแค่ FK ตัวแรกที่ชน และชี้ไปที่หมวดย่อยตัวไหนก็ได้ที่ cascade ไปถึง
+ * จึงนับเองทั้งต้นไม้ย่อยหลังจากถูกปฏิเสธแล้ว (ไม่ใช่เช็กก่อนลบ ซึ่งจะแข่งกับคนที่ย้ายสินค้าเข้ามาพอดี)
+ * ถ้านับไม่ได้ก็ยังตอบ 409 ด้วยข้อความกลาง ๆ — การลบถูกปฏิเสธแน่นอนแล้ว
+ */
+async function blockedDeleteMessage(id: string): Promise<string> {
+  try {
+    const blockers = await countCategoryBlockers(id)
+    const parts: string[] = []
+    if (blockers.products > 0) {
+      parts.push(`หมวดนี้ยังมีสินค้า ${blockers.products} รายการ (รวมหมวดย่อย) ย้ายสินค้าออกก่อนจึงจะลบได้`)
+    }
+    if (blockers.regex_rules > 0) {
+      parts.push(`หมวดนี้ยังมีกฎ regex ${blockers.regex_rules} ข้อผูกอยู่ (รวมหมวดย่อย) ให้ผู้ดูแลระบบย้ายหรือลบกฎออกก่อนจึงจะลบได้`)
+    }
+    if (blockers.review_history > 0) {
+      parts.push(`หมวดนี้ยังถูกอ้างถึงในประวัติการตรวจสินค้า ${blockers.review_history} รายการ (รวมหมวดย่อย) จึงลบไม่ได้ ติดต่อผู้ดูแลระบบ`)
+    }
+    return parts.length > 0 ? parts.join(' · ') : BLOCKED_FALLBACK
+  } catch (error) {
+    console.error('Counting category blockers failed', error)
+    return BLOCKED_FALLBACK
+  }
+}
 
 /**
  * PUT/DELETE /api/taxonomy/[id]
@@ -86,7 +116,16 @@ export async function DELETE(
       )
     }
 
-    const deleted = await deleteRow('taxonomy_nodes', params.id)
+    let deleted: boolean
+    try {
+      deleted = await deleteRow('taxonomy_nodes', params.id)
+    } catch (error) {
+      if (!isForeignKeyBlock(error)) throw error
+      return NextResponse.json(
+        { success: false, error: await blockedDeleteMessage(params.id) },
+        { status: 409 }
+      )
+    }
 
     if (!deleted) {
       return NextResponse.json(
