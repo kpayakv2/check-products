@@ -97,7 +97,7 @@ def _run_import_dedup(monkeypatch, policy, p_different):
     )
     monkeypatch.setattr(internal_match, "get_ml_learning_system", lambda: SimpleNamespace(model=model))
     req = ImportDeduplicationRequest(products=["กาวตราช้าง สีพิเศษ"], threshold=0.75)
-    [match] = asyncio.run(internal_match.deduplicate_imports(req))
+    [match] = asyncio.run(internal_match.deduplicate_imports(req)).results
     return match
 
 

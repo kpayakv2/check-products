@@ -1,5 +1,5 @@
 # 📊 Current Project Status (Compact Context)
-*Last Updated: 2026-12-12*
+*Last Updated: 2026-12-13*
 
 ## 🎯 Current Focus
 - **งานจริงของระบบ:** รับไฟล์รายการสินค้าใหม่ → เทียบกับสินค้าในสตอก 3,103 รายการ → **เอาเฉพาะตัวที่ยังไม่เคยมี**
@@ -17,6 +17,17 @@
 > ⚠️ ตัวเลข "72%" ที่เคยอ้างในเอกสารเก่า**ไม่เคยถูกวัดจริง** มาจาก `tests/benchmark_similarity.py` ที่ print ค่า hardcode (ลบไฟล์นั้นแล้ว) ตัวเลขข้างบนมาจาก `tests/integration/test_classification_accuracy.py` ที่วัดของจริง
 
 ---
+
+## ✅ Session 13 ธ.ค. 2569 (รอบสิบสอง) — `/import-dedup` บอกว่าใช้ระบบสำรองแทน ML + แถบเตือนใน Import Wizard (branch `claude/import-dedup-fallback-flag-f25043`)
+
+- **ก่อนแก้:** `/import-dedup` คืน `List[ProductMatchResult]` เปล่า ไม่มีที่ใส่ธง ถ้าโมเดล ML ตรวจซ้ำไม่พร้อม (ยังไม่เทรน / โหลดไม่ขึ้น / พังตอนประเมิน) ทุกคู่ได้คะแนนจากความคล้ายของชื่ออย่างเดียว แต่ wizard ไม่รู้ และคนก็ไม่รู้ (ปิดข้อ "ยังเปิด" ของรอบเก้า) · `/scan-internal` ใส่ `str(e)` ลง `system_warnings` ตอน ML พัง ซึ่งขัด API Contract
+- **รูปแบบใหม่:** `{results, fallback_active, system_warnings}` (`ImportDeduplicationResponse`) แบบเดียวกับ `ScanInternalResponse` · เลือกห่อแทน header หรือฟิลด์ต่อคู่ เพราะผู้เรียกมีแค่ `DeduplicationStep.tsx` กับเทสต์ในรีโป (`scripts/` ไม่มีใครเรียก) แก้ได้ครบใน change เดียว และธงต้องอยู่ใน OpenAPI ให้ `gen:types` เห็น · ธงบอกสถานะโมเดล จึงเป็น `true` แม้ทุกรายการจับคู่ด้วยบาร์โค้ดจนไม่มีคู่ให้ ML ดู
+- **ข้อความ:** `ML_NOT_READY_WARNING` / `ML_CRASH_WARNING` + `ml_not_ready_warnings()` ใน `internal_match.py` ใช้ร่วมสองเส้น (ข้อความไม่พร้อมของ `/scan-internal` เปลี่ยนจาก "AI Model ยังไม่พร้อมใช้งาน … (Cosine Similarity)" เป็นภาษาไทยทั้งประโยค) · เหตุจริงอยู่ใน `logger.exception`
+- **Wizard:** `DeduplicationStep.tsx` อ่านซองใหม่ (`parseDedupResponse` — ผลที่ไม่มี `results` เป็น list ถือว่าพัง ไม่เดา) และแสดงแถบเตือน `role="alert"` "ตรวจซ้ำรอบนี้ไม่ได้ใช้โมเดล ML" พร้อมรายการ `system_warnings` บนหน้า ไม่ใช่ toast · ส่วนที่แตะเลิกใช้ `any` (`ProductMatchResult` จาก `types/`) · `ImportDeduplicationResponse` ใน `types/index.ts` · `fastapi.types.ts` gen ใหม่ (DB pillar ไม่เปลี่ยน)
+- **เทสต์ (เขียนก่อน ล้มก่อนแก้):** `tests/unit/test_import_dedup_fallback_flag.py` 7 ข้อ (ไม่เทรน / มี `load_error` / ไม่มี ML system / ML พังแล้วไม่หลุด exception text / โมเดลพร้อม = `false` / ผลว่างได้ซองเดียวกัน / `/scan-internal` ไม่หลุด `str(e)`) · เทสต์เดิม 5 ไฟล์อ่าน `.results` · jest `DeduplicationStep.test.tsx` +3 (แถบเตือนพร้อมเหตุผล / โมเดลพร้อมไม่มีแถบ / รูปแบบเก่าขึ้นว่าระบบไม่พร้อม — ล้ม 10/16 ก่อนแก้)
+- **ผล:** pytest 388 ผ่าน / 2 skip · accuracy 89.2% / 94.5% / 91.9% เท่า baseline · jest 417/417 (3 suite `integration/` ล้มตามเดิม) · tsc ผ่าน · e2e `import-*.spec.ts` 6/6 (`import-category-auto-approve` ล้มรอบแรกตอนรอช่องอัปโหลดบนหน้าที่เพิ่งคอมไพล์ รันซ้ำผ่าน) · ยิงสดด้วยโมเดลจริง: `fallback_active: false`, `system_warnings: []` · ดูแถบเตือนด้วย spec ชั่วคราวที่ mock เฉพาะ `/import-dedup` (ไม่ commit): ไม่ล้นที่ 375px ไม่มี console error สระไทยไม่ขาด · ไม่มีแถว `E2E%` ค้าง
+- **รันใน worktree:** pytest integration ฮาร์ดโค้ด `:8000` ซึ่งเป็นโค้ดของ checkout อื่น จึงเปิด FastAPI ของ worktree ที่ `:8010` แล้วชี้เทสต์ไปชั่วคราว (คืนค่าแล้ว) · `gen:types` ฮาร์ดโค้ด `:8000` เหมือนกัน รัน `openapi-typescript` ตรงไปที่ `:8010` แทน · e2e ใช้ `next dev -p 3200` + `FASTAPI_URL=http://127.0.0.1:8010`
+- **เจอระหว่างทาง (ยังไม่แก้):** `/scan-internal` ตั้ง `fallback_active=true` เมื่อโมเดลพร้อมแต่ไม่มีคู่ให้ประเมิน (`else` ครอบทั้งกรณี "ไม่มีโมเดล" และ "ไม่มีคู่") หน้าตรวจซ้ำจึงอาจขึ้นกล่อง "ระบบ AI ไม่พร้อมใช้งาน" ผิดๆ ตอนสแกนไม่เจออะไร
 
 ## ✅ Session 12 ธ.ค. 2569 (รอบสิบเอ็ด) — เอาปุ่มที่กดได้แต่ไม่มีผลออก (branch `claude/dead-controls-2-87ef9d`)
 
@@ -40,7 +51,7 @@
 - **ตรวจซ้ำว่าโมเดลยังพังเงียบไหม (บันทึก 10 ธ.ค. ว่า pickle ขาด `_word_processor`):** ไม่พังแล้ว — `3a3e1665` (10 ธ.ค.) เลิกเก็บ `FeatureExtractor` ทั้งก้อนและเทรนใหม่แล้ว · โหลด `model_cache/feedback_model.joblib` แบบเซิร์ฟเวอร์: `feature_version` 2 = โค้ด, ไม่มี `InconsistentVersionWarning` (sklearn 1.9.0), ทายคู่จริงได้ · `/api/v1/health` `ml_dedup_model: operational` · `/api/v1/learn/status` is_trained=true (332 ตัวอย่าง) · สแกนสด `/api/v1/match/scan-internal` ที่ 0.90: 3,058 สินค้า, 317 คู่, **`fallback_active: false`**, `system_warnings: []`, ML ติดป้าย "อาจแตกต่าง" 266 คู่
 - **ช่องเงียบที่ยังเหลือ (แก้แล้ว):** ถ้า `joblib.load` พังเอง (ไฟล์เสีย / sklearn คนละรุ่น) `ContinuousLearningSystem` แค่ log warning แล้ว `load_error` เป็น `None` → `/health` บอกแค่ "ยังไม่ได้เทรน" · ตอนนี้ตั้ง `load_error = "โหลดไฟล์โมเดลไม่ขึ้น (<ชนิด error>) ต้องเทรนใหม่"` + `logger.exception` · สแกนที่ตกไประบบสำรองใส่ `load_error` ลง `system_warnings` (กล่อง "ระบบ AI ไม่พร้อมใช้งาน" บอกเหตุ) และ log warning · `/import-dedup` ที่ไม่มี ML เปลี่ยนจาก log info เป็น warning พร้อมเหตุ
 - **เทสต์:** `tests/unit/test_dedup_model_load_failure_is_loud.py` (2 ข้อ ล้มก่อนแก้) · pytest เต็ม ก่อน 376 ผ่าน / 1 ล้ม → หลัง 378 ผ่าน / 1 ล้ม — ข้อที่ล้มคือ `tests/performance/test_model_cache.py` เพราะ worktree ไม่มี `model_cache/` (ล้มเหมือนกันก่อนแก้) · accuracy 89.2% / 94.5% / 91.9% เท่า baseline
-- **ยังเปิด:** `/import-dedup` ไม่มีธงระดับ response ว่าตกไประบบสำรอง (คืน `List[ProductMatchResult]`) — ปลอดภัยเพราะ `mlAutoNew` เป็น false เสมอเมื่อไม่มี ML แต่ wizard ไม่รู้ว่า ML ไม่ได้ทำงาน ต้องเปลี่ยนรูป response จึงไม่ได้ทำรอบนี้
+- **ยังเปิด (ปิดแล้วในรอบสิบสอง):** `/import-dedup` ไม่มีธงระดับ response ว่าตกไประบบสำรอง (คืน `List[ProductMatchResult]`) — ปลอดภัยเพราะ `mlAutoNew` เป็น false เสมอเมื่อไม่มี ML แต่ wizard ไม่รู้ว่า ML ไม่ได้ทำงาน ต้องเปลี่ยนรูป response จึงไม่ได้ทำรอบนี้
 
 ## ✅ Session 12 ธ.ค. 2569 (รอบแปด) — ข้อความบนจอเป็นภาษาไทย (branch `ui/in-app-confirm`)
 

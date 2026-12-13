@@ -17,10 +17,17 @@ jest.mock('lucide-react', () => new Proxy({}, {
  * โซนรีวิวคือรายการที่คะแนนก้ำกึ่ง 0.80-0.94 — ทำ backend ปลอมให้คืนคะแนนในช่วงนั้น
  * เพื่อให้ทุกตัวตกลงมาอยู่ในโซนที่ต้องให้คนตัดสิน
  */
-const mockBackend = (pairs: unknown[]) => {
+const mockBackend = (
+  pairs: unknown[],
+  flags: { fallback_active?: boolean; system_warnings?: string[] } = {}
+) => {
   global.fetch = jest.fn().mockResolvedValue({
     ok: true,
-    json: async () => pairs
+    json: async () => ({
+      results: pairs,
+      fallback_active: flags.fallback_active ?? false,
+      system_warnings: flags.system_warnings ?? []
+    })
   }) as unknown as typeof fetch
 }
 
@@ -245,3 +252,40 @@ describe('DeduplicationStep — โซนรีวิวตัดสินได
   })
 })
 
+describe('DeduplicationStep — บอกให้คนเห็นเมื่อโมเดล ML ตรวจซ้ำไม่ได้ทำงาน', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it('ระบบสำรองทำงานอยู่ → แสดงแถบเตือนบนหน้าพร้อมเหตุผลจากระบบ และยังตรวจรายการต่อได้', async () => {
+    mockBackend(reviewPairs, {
+      fallback_active: true,
+      system_warnings: ['โมเดล ML ตรวจซ้ำยังไม่พร้อมใช้งาน', 'โหลดไฟล์โมเดลไม่ขึ้น (EOFError) ต้องเทรนใหม่']
+    })
+    await renderStep()
+
+    const banner = screen.getByRole('alert', { name: /ไม่ได้ใช้โมเดล ML/ })
+    expect(banner).toHaveTextContent('โหลดไฟล์โมเดลไม่ขึ้น (EOFError) ต้องเทรนใหม่')
+    expect(banner).toHaveTextContent('โมเดล ML ตรวจซ้ำยังไม่พร้อมใช้งาน')
+    // ข้อมูลยังมาจากระบบจริง ไม่ใช่ข้อมูลจำลอง
+    expect(screen.queryByText('ระบบประมวลผลอัจฉริยะไม่พร้อมใช้งาน')).not.toBeInTheDocument()
+    expect(screen.getByText('1 / 2')).toBeInTheDocument()
+  })
+
+  it('โมเดลพร้อม → ไม่มีแถบเตือน', async () => {
+    mockBackend(reviewPairs)
+    await renderStep()
+
+    expect(screen.queryByRole('alert', { name: /ไม่ได้ใช้โมเดล ML/ })).not.toBeInTheDocument()
+  })
+
+  it('ผลจาก backend ไม่ใช่รูปแบบที่ตกลงไว้ → ไม่เดาเอา ขึ้นว่าระบบไม่พร้อม', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => reviewPairs // รูปแบบเก่า: list เปล่า ไม่มีธง
+    }) as unknown as typeof fetch
+    render(<DeduplicationStep cleanedData={cleanedData} onComplete={jest.fn()} onBack={jest.fn()} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('ระบบประมวลผลอัจฉริยะไม่พร้อมใช้งาน')).toBeInTheDocument()
+    })
+  })
+})

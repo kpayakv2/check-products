@@ -250,6 +250,13 @@ class ProductMatchResult(BaseModel):
         self.identity_verdict = value
 
 
+class ImportDeduplicationResponse(BaseModel):
+    """ผลตรวจซ้ำตอนนำเข้า — ห่อเหมือน ScanInternalResponse เพื่อให้ wizard รู้ว่าใช้ระบบสำรองแทน ML อยู่หรือไม่"""
+    results: List[ProductMatchResult]
+    fallback_active: bool = False
+    system_warnings: List[str] = Field(default_factory=list)
+
+
 class ImportDeduplicationRequest(BaseModel):
     """Request schema for batch product deduplication against database."""
     products: List[str] = Field(..., description="List of product names to deduplicate")

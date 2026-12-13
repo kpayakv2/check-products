@@ -260,6 +260,10 @@ export interface paths {
          * Deduplicate Imports
          * @description Deduplicate a list of imported product names against the existing approved database products
          *     using dedicated dedup embeddings coupled with numeric-identity top-K selection and ML badges.
+         *
+         *     `fallback_active` is true when the dedup ML model was not used (not trained, failed to load,
+         *     or crashed during inference) — every pair then carries cosine-only scores, and
+         *     `system_warnings` says why in Thai. The wizard shows it as a banner.
          */
         post: operations["deduplicate_imports_api_v1_match_import_dedup_post"];
         delete?: never;
@@ -625,6 +629,21 @@ export interface components {
              * @default 0.75
              */
             threshold: number | null;
+        };
+        /**
+         * ImportDeduplicationResponse
+         * @description ผลตรวจซ้ำตอนนำเข้า — ห่อเหมือน ScanInternalResponse เพื่อให้ wizard รู้ว่าใช้ระบบสำรองแทน ML อยู่หรือไม่
+         */
+        ImportDeduplicationResponse: {
+            /** Results */
+            results: components["schemas"]["ProductMatchResult"][];
+            /**
+             * Fallback Active
+             * @default false
+             */
+            fallback_active: boolean;
+            /** System Warnings */
+            system_warnings?: string[];
         };
         /**
          * InternalDuplicatePair
@@ -1242,7 +1261,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProductMatchResult"][];
+                    "application/json": components["schemas"]["ImportDeduplicationResponse"];
                 };
             };
             /** @description Validation Error */

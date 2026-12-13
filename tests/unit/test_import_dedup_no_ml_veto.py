@@ -61,7 +61,7 @@ def dedup(monkeypatch):
     def run(ml):
         monkeypatch.setattr(internal_match, "get_ml_learning_system", lambda: ml)
         request = ImportDeduplicationRequest(products=[NEW], threshold=0.75)
-        return asyncio.run(internal_match.deduplicate_imports(request))
+        return asyncio.run(internal_match.deduplicate_imports(request)).results
 
     return run
 
@@ -105,7 +105,7 @@ def test_topk_skips_numeric_mismatch_argmax_and_picks_true_match(monkeypatch):
     monkeypatch.setattr(internal_match, "get_ml_learning_system", lambda: None)
 
     req = ImportDeduplicationRequest(products=["ถาดกลมเลส32cm lh 4413 tlh"], threshold=0.75)
-    [match] = asyncio.run(internal_match.deduplicate_imports(req))
+    [match] = asyncio.run(internal_match.deduplicate_imports(req)).results
     assert match.old_product_id == "s-32"
     assert match.identity_verdict == "duplicate"
 
