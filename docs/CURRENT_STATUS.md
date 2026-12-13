@@ -18,12 +18,19 @@
 
 ---
 
-## ✅ Session 12 ธ.ค. 2569 (รอบเก้า) — ลบหมวดที่ยังมีสินค้าตอบ 409 พร้อมจำนวน (branch `claude/taxonomy-delete-409-87ebad`)
+## ✅ Session 12 ธ.ค. 2569 (รอบสิบ) — ลบหมวดที่ยังมีสินค้าตอบ 409 พร้อมจำนวน (branch `claude/taxonomy-delete-409-87ebad`)
 
 - **ก่อนแก้:** ลบหมวดที่ยังมีสินค้า (ในหมวดนั้นหรือหมวดย่อยที่ cascade ไปถึง) ได้ 500 "Database constraint violation" ซึ่งคนในออฟฟิศทำอะไรต่อไม่ได้ · FK แบบ NO ACTION บน `taxonomy_nodes` มีสามตัว: `products.category_id`, `regex_rules.category_id`, `review_history.{old,new}_category_id` (ตรวจจาก `pg_constraint` วันนี้)
 - **แก้:** `DELETE /api/taxonomy/[id]` จับ 23503 แล้วนับแถวที่ขวางทั้งต้นไม้ย่อย (`countCategoryBlockers` / `categorySubtreeIds` ใน `utils/admin-db.ts`) ตอบ 409 "หมวดนี้ยังมีสินค้า N รายการ (รวมหมวดย่อย) ย้ายสินค้าออกก่อนจึงจะลบได้" (+ ข้อความของ regex_rules / review_history) — นับหลังถูกปฏิเสธ ไม่เช็กก่อน จึงไม่แข่งกับคนที่ย้ายสินค้าเข้ามา · `withErrorHandling` แปลง 23503 ทั่วไปเป็น 409 (ยังถูกอ้างถึง) / 400 (ชี้ไปหาสิ่งที่ไม่มี) แทน 500 · หน้า `/taxonomy` แสดง `error` เป็น toast อยู่แล้ว ไม่ต้องแก้หน้า
 - **เทสต์:** `__tests__/api/taxonomy/delete-conflict.test.ts` (6) + `__tests__/utils/error-handler.test.ts` (3) — ล้ม 7/9 ก่อนแก้ (ได้ 500) · jest 413/413 (เหลือ 3 integration suite ที่รู้อยู่แล้ว) · tsc ผ่าน · e2e `taxonomy-tree.spec.ts` 2/2 บนเซิร์ฟเวอร์ของ worktree (spec ใหม่ seed หมวดแม่+หมวดย่อย+สินค้า `E2E_TMP_` ลบแล้วได้ toast) — spec เดียวกันยิงใส่เซิร์ฟเวอร์ที่ยังไม่มีการแก้ได้ 500 ตามคาด · ไม่มีแถว `E2E%` ค้าง
 - **กับดัก worktree:** path ที่มีโฟลเดอร์ `.claude` ทำให้ jest หาเทสต์ไม่เจอเลย (`replacePathSepForGlob` เก็บ `\` หน้า `.` ไว้เป็น escape) — รันด้วย `--testMatch "**/__tests__/**/*.{js,jsx,ts,tsx}"` และ `--testPathIgnorePatterns "[\\/]e2e[\\/]" ...` แทน
+
+## ✅ Session 12 ธ.ค. 2569 (รอบเก้า) — โมเดล ML ตรวจซ้ำใช้งานได้จริง + ปิดช่องพังเงียบที่เหลือ (branch `claude/dedup-ml-model-01bf57`)
+
+- **ตรวจซ้ำว่าโมเดลยังพังเงียบไหม (บันทึก 10 ธ.ค. ว่า pickle ขาด `_word_processor`):** ไม่พังแล้ว — `3a3e1665` (10 ธ.ค.) เลิกเก็บ `FeatureExtractor` ทั้งก้อนและเทรนใหม่แล้ว · โหลด `model_cache/feedback_model.joblib` แบบเซิร์ฟเวอร์: `feature_version` 2 = โค้ด, ไม่มี `InconsistentVersionWarning` (sklearn 1.9.0), ทายคู่จริงได้ · `/api/v1/health` `ml_dedup_model: operational` · `/api/v1/learn/status` is_trained=true (332 ตัวอย่าง) · สแกนสด `/api/v1/match/scan-internal` ที่ 0.90: 3,058 สินค้า, 317 คู่, **`fallback_active: false`**, `system_warnings: []`, ML ติดป้าย "อาจแตกต่าง" 266 คู่
+- **ช่องเงียบที่ยังเหลือ (แก้แล้ว):** ถ้า `joblib.load` พังเอง (ไฟล์เสีย / sklearn คนละรุ่น) `ContinuousLearningSystem` แค่ log warning แล้ว `load_error` เป็น `None` → `/health` บอกแค่ "ยังไม่ได้เทรน" · ตอนนี้ตั้ง `load_error = "โหลดไฟล์โมเดลไม่ขึ้น (<ชนิด error>) ต้องเทรนใหม่"` + `logger.exception` · สแกนที่ตกไประบบสำรองใส่ `load_error` ลง `system_warnings` (กล่อง "ระบบ AI ไม่พร้อมใช้งาน" บอกเหตุ) และ log warning · `/import-dedup` ที่ไม่มี ML เปลี่ยนจาก log info เป็น warning พร้อมเหตุ
+- **เทสต์:** `tests/unit/test_dedup_model_load_failure_is_loud.py` (2 ข้อ ล้มก่อนแก้) · pytest เต็ม ก่อน 376 ผ่าน / 1 ล้ม → หลัง 378 ผ่าน / 1 ล้ม — ข้อที่ล้มคือ `tests/performance/test_model_cache.py` เพราะ worktree ไม่มี `model_cache/` (ล้มเหมือนกันก่อนแก้) · accuracy 89.2% / 94.5% / 91.9% เท่า baseline
+- **ยังเปิด:** `/import-dedup` ไม่มีธงระดับ response ว่าตกไประบบสำรอง (คืน `List[ProductMatchResult]`) — ปลอดภัยเพราะ `mlAutoNew` เป็น false เสมอเมื่อไม่มี ML แต่ wizard ไม่รู้ว่า ML ไม่ได้ทำงาน ต้องเปลี่ยนรูป response จึงไม่ได้ทำรอบนี้
 
 ## ✅ Session 12 ธ.ค. 2569 (รอบแปด) — ข้อความบนจอเป็นภาษาไทย (branch `ui/in-app-confirm`)
 
