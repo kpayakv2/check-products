@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import Sidebar from '@/components/Layout/Sidebar'
 import Header from '@/components/Layout/Header'
-import WizardTab from '@/components/Import/WizardTab'
+import WizardTab, { type ImportMode } from '@/components/Import/WizardTab'
 import ImportHistory from '@/components/Import/ImportHistory'
 import { FOCUS_RING } from '@/components/ui/Modal'
 import { 
@@ -13,7 +13,6 @@ import {
   CheckCircleIcon,
   ArrowRightIcon,
   FolderIcon,
-  FileSpreadsheetIcon,
   ChevronRightIcon,
   ZapIcon,
   ShieldCheckIcon,
@@ -24,6 +23,12 @@ import {
 
 export default function ImportPage() {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'wizard'>('dashboard')
+  const [wizardMode, setWizardMode] = useState<ImportMode>('upload')
+
+  const openWizard = (mode: ImportMode) => {
+    setWizardMode(mode)
+    setActiveTab('wizard')
+  }
 
   return (
     <div className="flex h-screen bg-gray-50 font-sans">
@@ -33,7 +38,7 @@ export default function ImportPage() {
         
         {activeTab === 'wizard' && (
           <div className="flex-1 overflow-hidden">
-             <WizardTab />
+             <WizardTab initialMode={wizardMode} />
           </div>
         )}
 
@@ -50,7 +55,7 @@ export default function ImportPage() {
               >
                 <button
                   type="button"
-                  onClick={() => setActiveTab('wizard')}
+                  onClick={() => openWizard('upload')}
                   data-testid="new-import-card"
                   className={`block group text-left w-full rounded-[48px] ${FOCUS_RING}`}
                 >
@@ -76,37 +81,22 @@ export default function ImportPage() {
 
             </div>
 
-            {/* Advanced Utility Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-              <div className="bg-white p-8 rounded-[40px] border border-slate-100 flex items-center gap-6 group hover:border-indigo-100 transition-colors">
-                <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors">
+            {/* ทางลัดไปโหมดเลือกไฟล์เดิมในขั้นแรกของ wizard */}
+            <div className="mb-16 max-w-md">
+              <button
+                type="button"
+                onClick={() => openWizard('storage')}
+                data-testid="storage-import-card"
+                className={`w-full text-left bg-white p-8 rounded-[40px] border border-slate-100 flex items-center gap-6 group hover:border-indigo-100 transition-colors cursor-pointer ${FOCUS_RING}`}
+              >
+                <div className="w-14 h-14 shrink-0 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors">
                   <FolderIcon className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <div>
+                <div className="min-w-0">
                    <h4 className="text-base font-black text-slate-900 mb-1 thai-text">ไฟล์ที่เคยอัปโหลด</h4>
-                   <p className="text-sm font-medium text-slate-600 thai-text leading-tight">จัดการไฟล์ที่เคยอัปโหลดไว้แล้ว</p>
+                   <p className="text-sm font-medium text-slate-600 thai-text leading-tight">เลือกไฟล์ที่เคยอัปโหลดไว้แล้วมานำเข้าอีกครั้ง</p>
                 </div>
-              </div>
-
-              <div className="bg-white p-8 rounded-[40px] border border-slate-100 flex items-center gap-6 group hover:border-indigo-100 transition-colors">
-                <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors">
-                  <FileSpreadsheetIcon className="w-6 h-6" aria-hidden="true" />
-                </div>
-                <div>
-                   <h4 className="text-base font-black text-slate-900 mb-1 thai-text">แม่แบบไฟล์ CSV</h4>
-                   <p className="text-sm font-medium text-slate-600 thai-text leading-relaxed">ดาวน์โหลดเทมเพลตมาตรฐาน</p>
-                </div>
-              </div>
-
-              <div className="bg-white p-8 rounded-[40px] border border-slate-100 flex items-center gap-6 group hover:border-indigo-100 transition-colors">
-                <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors">
-                  <ZapIcon className="w-6 h-6" aria-hidden="true" />
-                </div>
-                <div>
-                   <h4 className="text-base font-black text-slate-900 mb-1 thai-text">นำเข้าแบบเร็ว</h4>
-                   <p className="text-sm font-medium text-slate-600 thai-text leading-relaxed">อัปโหลดแบบข้ามขั้นตอนรีวิว</p>
-                </div>
-              </div>
+              </button>
             </div>
 
             {/* ====== Import History Section ====== */}

@@ -36,8 +36,11 @@ let mockCategorized: WizardItem[] = defaultCategorized
 //
 // ตัวแปรที่ขึ้นต้นด้วย mock อ้างใน factory ได้ (jest อนุญาตไว้) และค่าถูกอ่านตอนคลิก
 // ไม่ใช่ตอนสร้าง factory จึงพ้นช่วง TDZ ไปแล้วเสมอ
-jest.mock('@/components/Import/UploadAndMappingStep', () => ({ onComplete }: any) => (
-  <button onClick={() => onComplete({ product_name: 'name' }, { headers: ['name'], rows: [{ name: 'ปากกาลูกลื่น' }] })}>
+jest.mock('@/components/Import/UploadAndMappingStep', () => ({ onComplete, importMode }: any) => (
+  <button
+    data-import-mode={importMode}
+    onClick={() => onComplete({ product_name: 'name' }, { headers: ['name'], rows: [{ name: 'ปากกาลูกลื่น' }] })}
+  >
     stub-upload
   </button>
 ))
@@ -302,5 +305,17 @@ describe('WizardTab — กันบันทึกซ้ำและราย�
 
     fireEvent.click(await screen.findByRole('button', { name: /ดูสรุปผลการนำเข้า/ }))
     expect(await screen.findByTestId('save-batch')).toHaveTextContent('44444444')
+  })
+})
+
+describe('WizardTab — โหมดเริ่มต้น', () => {
+  it('เริ่มที่โหมดอัปโหลดถ้าไม่ได้บอก', () => {
+    render(<WizardTab />)
+    expect(screen.getByText('stub-upload')).toHaveAttribute('data-import-mode', 'upload')
+  })
+
+  it('เริ่มที่โหมดเลือกไฟล์เดิมเมื่อหน้า /import ส่ง initialMode มา', () => {
+    render(<WizardTab initialMode="storage" />)
+    expect(screen.getByText('stub-upload')).toHaveAttribute('data-import-mode', 'storage')
   })
 })

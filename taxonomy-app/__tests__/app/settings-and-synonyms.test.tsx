@@ -1,8 +1,7 @@
 /**
- * สองหน้านี้เขียน/อ่านตารางที่ RLS ปิดไว้สำหรับ anon key
- * - /settings: `system_settings` ตอบ 406 ตอนโหลด และบันทึกไม่ลงเลย
- * - SynonymsPanel: `synonym_lemmas` / `synonym_terms` เขียนไม่ได้
- * ทั้งคู่ต้องผ่าน API route ที่ใช้ service role
+ * - /settings: ปุ่มที่ดูเหมือนกดได้ต้องทำงานจริง ไม่งั้นต้องไม่มี
+ * - SynonymsPanel: `synonym_lemmas` / `synonym_terms` ที่ RLS ปิดไว้สำหรับ anon key
+ *   ต้องเขียนผ่าน API route ที่ใช้ service role
  */
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
@@ -56,26 +55,25 @@ beforeEach(() => {
 const requestsTo = (fragment: string) =>
   fetchMock.mock.calls.filter(call => String(call[0]).includes(fragment))
 
-describe('หน้าตั้งค่า', () => {
-  it('อ่านค่าตั้งค่าผ่าน API route ไม่ใช่คุยกับ Supabase ตรงด้วย anon key', async () => {
+describe('หน้าตั้งค่า — ไม่มีแท็บค่าระบบ', () => {
+  // แท็บ "ค่าระบบ" บันทึกลง system_settings ได้จริง แต่ไม่มีโค้ดส่วนไหนอ่านค่ากลับไปใช้เลย
+  // (ทั้ง FastAPI สคริปต์ route อื่น และ Edge Function) โมเดลจริงมาจาก EMBEDDING_MODEL_PATH
+  // จึงเอาออกทั้งแท็บพร้อม /api/settings
+  it('ไม่มีแท็บค่าระบบ และไม่เรียก /api/settings', async () => {
     render(<SettingsPage />)
 
-    await waitFor(() => expect(requestsTo('/api/settings').length).toBeGreaterThan(0))
+    await screen.findByRole('tab', { name: /กฎคำสำคัญ/ })
+    expect(screen.queryByRole('tab', { name: /ค่าระบบ/ })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/โมเดลที่ใช้/)).not.toBeInTheDocument()
+    expect(requestsTo('/api/settings')).toHaveLength(0)
   })
 
-  it('บอกให้ไปปลดล็อกเมื่อ route ตอบ 401 แทนที่จะโชว์ค่าเริ่มต้นเงียบๆ', async () => {
-    // เส้นทางนี้อ่านผ่าน service role ข้าม RLS จึงถูก middleware กั้นไว้ด้วย
-    fetchMock = jest.fn(async () => ({
-      ok: false,
-      status: 401,
-      json: async () => ({ success: false, error: 'Unauthorized' })
-    }))
-    global.fetch = fetchMock as unknown as typeof fetch
-
-    render(<SettingsPage />)
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalled())
-    expect(String((toast.error as jest.Mock).mock.calls[0][0])).toContain('ปลดล็อก')
+  it('ไม่มี route /api/settings ค้างอยู่โดยไม่มีคนเรียก', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const fs = require('fs') as typeof import('fs')
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const path = require('path') as typeof import('path')
+    expect(fs.existsSync(path.join(__dirname, '..', '..', 'app', 'api', 'settings', 'route.ts'))).toBe(false)
   })
 })
 

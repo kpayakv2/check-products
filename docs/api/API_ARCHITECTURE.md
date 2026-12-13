@@ -101,5 +101,5 @@ graph TD
 ## 🔐 สรุปนโยบายความปลอดภัย (Security Model)
 
 - **Authentication:** โครงการใช้ Single Shared Office Unlock Token ที่สร้างจาก `sha256(INTERNAL_API_SECRET)` ผ่านหน้า `/unlock` (ไม่มีระบบบัญชีผู้ใช้รายบุคคล — `auth.users` มี 0 แถว)
-- **Route Guard (`middleware.ts`):** บังคับ cookie สำหรับหน้าเว็บ (ยกเว้น `/unlock`), ทุก non-GET `/api/*` (ยกเว้น `/api/unlock` และ `/api/lock`), และเฉพาะ GET ที่อ่านผ่าน service role ใน `GATED_READ_PATHS` (`/api/settings`, `/api/import/history`, `/api/pos-export`, `/api/recheck`)
+- **Route Guard (`middleware.ts`):** บังคับ cookie สำหรับหน้าเว็บ (ยกเว้น `/unlock`) และทุก `/api/*` ทั้ง GET และ non-GET (ยกเว้น `/api/unlock` และ `/api/lock`)
 - **Known Security Posture (`F-001` & `F-002`):** `GET /api/supabase/*` และ `GET /api/fastapi/*` ผ่าน `middleware.ts` ได้โดยไม่ต้องมี cookie (`F-001`, เปิดอยู่ตามการยอมรับของเจ้าของงานเมื่อใช้ Tunnel) และ FastAPI `:8000` bind `0.0.0.0` โดยไม่มี auth ของตัวเอง (`F-002`) ส่วน RLS policies ใน `public` 42 จาก 56 ข้อที่อ้าง `auth.role()`/`auth.uid()` ไม่สามารถเป็นจริงได้ การเขียนทั้งหมดจึงทำผ่าน Service Role Route ใน Next.js เท่านั้น

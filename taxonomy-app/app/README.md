@@ -196,14 +196,15 @@ const [taxonomyData, synonymData, productData] = await Promise.all([
 ---
 
 ### **7. Settings (`/settings`)**
-**การตั้งค่าระบบ**
+**กฎที่ตัวจัดหมวดใช้**
 
 **Features:**
-- ⚙️ System Configuration
-- 🔑 API Keys Management
-- 🎨 UI Preferences
-- 📊 Import/Export Settings
-- 🔔 Notification Settings
+- 🔍 กฎ Regex — ดูได้อย่างเดียว (ยังไม่ได้ใช้ตอนจัดหมวด)
+- 🔑 กฎคำสำคัญ — ดูและลบ (ผ่าน `/api/keyword-rules/[id]`)
+- 📦 ส่งออกกฎทั้งหมดเป็น JSON
+- 🧪 ลองกฎกับชื่อสินค้าโดยไม่บันทึกอะไร
+
+ไม่มีแท็บ "ค่าระบบ" แล้ว — เคยบันทึกลง `system_settings` แต่ไม่มีโค้ดไหนอ่านค่ากลับไปใช้ โมเดลจริงมาจาก `EMBEDDING_MODEL_PATH`
 
 ---
 
@@ -226,7 +227,6 @@ const [taxonomyData, synonymData, productData] = await Promise.all([
 | `/api/recheck` | GET, POST | ดึงคู่สินค้าสำหรับตรวจซ้ำ (Recheck) และบันทึกผลการยืนยัน |
 | `/api/verify` | POST | ยืนยันหมวดหมู่สินค้าและส่ง auto-learning feedback ให้ AI |
 | `/api/pos-export` | POST | Export สินค้าที่อนุมัติแล้วในรูปแบบ POS พร้อมบันทึกประวัติ |
-| `/api/settings` | GET, POST | อ่านและบันทึกการตั้งค่าระบบ (`system_settings`) |
 
 ---
 

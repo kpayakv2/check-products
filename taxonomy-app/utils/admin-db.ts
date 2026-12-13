@@ -2,8 +2,8 @@
  * งานเขียนข้อมูลที่ต้องใช้ service role
  *
  * `utils/supabase.ts` สร้าง client ด้วย anon key เสมอ (ทั้งฝั่งเบราว์เซอร์และฝั่ง server)
- * แต่ policy ของ `taxonomy_nodes`, `synonym_lemmas`, `synonym_terms` และ
- * `system_settings` ให้เขียนได้เฉพาะ role `taxonomy_editor` / `taxonomy_admin`
+ * แต่ policy ของ `taxonomy_nodes`, `synonym_lemmas` และ `synonym_terms`
+ * ให้เขียนได้เฉพาะ role `taxonomy_editor` / `taxonomy_admin`
  * ผลคือ insert ถูกปฏิเสธ (42501) ส่วน update/delete "สำเร็จ" แบบไม่แตะข้อมูลเลย
  * เพราะ RLS กรองแถวทิ้งก่อน — เงียบสนิท ไม่มี error ให้จับ
  *
@@ -62,47 +62,6 @@ export async function insertRows<T = Row>(table: string, rows: Row[]): Promise<T
 
   if (error) throw error
   return (data as T[]) ?? []
-}
-
-/**
- * แถวคอนฟิกของระบบ
- *
- * `system_settings` ปนสองแบบอยู่ในตารางเดียว: แถวคอนฟิกที่เก็บเป็น JSONB
- * (`setting_key` เป็น null) กับแถว key/value อย่าง taxonomy_version /
- * total_categories / last_updated — ตอนนี้มี 4 แถวในฐานข้อมูลจริง
- * ถ้าอ่านแบบ `limit(1)` เฉย ๆ Postgres ไม่การันตีว่าจะได้แถวไหน
- */
-export async function readSettingsRow<T = Row>(): Promise<T | null> {
-  const { data, error } = await supabaseAdmin
-    .from('system_settings')
-    .select('*')
-    .is('setting_key', null)
-    .order('updated_at', { ascending: true })
-    .limit(1)
-    .maybeSingle()
-
-  if (error) throw error
-  return (data as T) ?? null
-}
-
-/** เขียนทับแถวคอนฟิกเดิมเสมอ สร้างใหม่เฉพาะตอนที่ยังไม่มีแถวนั้นจริง ๆ */
-export async function writeSettingsRow<T = Row>(input: Row): Promise<T> {
-  const current = await readSettingsRow<{ id?: string }>()
-  const payload = { ...input, updated_at: new Date().toISOString() }
-
-  if (!current?.id) {
-    return createRow<T>('system_settings', payload)
-  }
-
-  const { data, error } = await supabaseAdmin
-    .from('system_settings')
-    .update(payload)
-    .eq('id', current.id)
-    .select()
-    .single()
-
-  if (error) throw error
-  return data as T
 }
 
 /** อ่านแถวเดียวด้วย id ผ่าน service role (ใช้ในเส้นทางเขียน เพื่อไม่ปนกับ client ของ anon) */

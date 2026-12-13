@@ -18,11 +18,8 @@ const ALLOWED_WORDS = new Set([
   'Stationery', 'SMARTPHONE',
   'SKU', 'POS', 'AI', 'ML', 'CSV', 'TXT', 'TSV', 'XLSX', 'JSON', 'Excel', 'Regex', 'VAT', 'THB', 'MB', 'KB', 'ms',
   'EAN', 'ID', 'URL', 'Enter', 'Esc', 'Tab', 'Shift', 'Space',
-  'OpenAI', 'Hugging', 'Face', 'Multilingual', 'Large', 'Ada', 'V2', 'E5', 'MiniLM', 'Gemini', 'Supabase', 'FastAPI'
+  'Supabase', 'FastAPI'
 ].map(w => w.toLowerCase()))
-
-// ไฟล์ที่ไม่มีหน้าไหนเรียกใช้ — ไม่โชว์บนจอ
-const SKIP_FILES = new Set([path.join('components', 'Search', 'HybridSearch.tsx')])
 
 const VISIBLE_PROPS = new Set(['title', 'placeholder', 'aria-label', 'label', 'alt', 'subtitle', 'description', 'thaiTitle', 'hint', 'message', 'confirmLabel', 'cancelLabel'])
 
@@ -71,7 +68,6 @@ function visibleStrings(file: string): { line: number; text: string }[] {
 it('ข้อความที่โชว์บนจอไม่มีภาษาอังกฤษนอกคำที่อนุญาต', () => {
   const offenders = ['app', 'components']
     .flatMap(dir => walk(path.join(APP_ROOT, dir)))
-    .filter(file => !SKIP_FILES.has(path.relative(APP_ROOT, file)))
     .flatMap(file =>
       visibleStrings(file)
         .filter(({ text }) => englishWords(text).length > 0)
@@ -83,7 +79,6 @@ it('ข้อความที่โชว์บนจอไม่มีภา�
 it('ข้อความบนจอไม่เรียกชื่อใครเป็นการส่วนตัว และไม่ลงท้ายครับ/ค่ะ — หลายคนในออฟฟิศใช้ร่วมกัน', () => {
   const offenders = ['app', 'components']
     .flatMap(dir => walk(path.join(APP_ROOT, dir)))
-    .filter(file => !SKIP_FILES.has(path.relative(APP_ROOT, file)))
     .flatMap(file =>
       visibleStrings(file)
         .filter(({ text }) => /พี่|ครับ|ค่ะ|คะ(?![\u0E00-\u0E7F])/.test(text))

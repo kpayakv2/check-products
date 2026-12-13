@@ -114,12 +114,9 @@ taxonomy-app/components/
 │   ├── SynonymManager.tsx            # Basic manager
 │   └── EnhancedSynonymManager.tsx    # Enhanced (CSV import)
 │
-├── Product/
-│   ├── ProductReview.tsx             # Basic review
-│   └── EnhancedProductReview.tsx     # Enhanced (Keyboard shortcuts)
-│
-└── Search/
-    └── HybridSearch.tsx              # Vector + Text search
+└── Product/
+    ├── ProductReview.tsx             # Basic review
+    └── EnhancedProductReview.tsx     # Enhanced (Keyboard shortcuts)
 ```
 
 ### **API Routes**

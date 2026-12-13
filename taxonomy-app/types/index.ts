@@ -252,36 +252,6 @@ export interface ReviewHistory {
   new_category?: TaxonomyNode | null
 }
 
-// Shape of the four jsonb columns of system_settings, as /api/settings returns them
-export interface SystemSettings {
-  search: {
-    vectorSearchEnabled: boolean
-    textSearchEnabled: boolean
-    hybridSearchEnabled: boolean
-    defaultSearchType: 'vector' | 'text' | 'hybrid'
-    maxResults: number
-    confidenceThreshold: number
-  }
-  processing: {
-    batchSize: number
-    maxConcurrentJobs: number
-    retryAttempts: number
-    timeoutSeconds: number
-  }
-  ai: {
-    embeddingModel: string
-    apiProvider: 'openai' | 'huggingface' | 'local'
-    maxTokens: number
-    temperature: number
-  }
-  ui: {
-    theme: 'light' | 'dark' | 'auto'
-    language: 'th' | 'en' | 'auto'
-    itemsPerPage: number
-    enableAnimations: boolean
-  }
-}
-
 export interface DashboardStats {
   totalCategories: number
   totalSynonyms: number
