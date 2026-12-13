@@ -553,7 +553,14 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
         skipped_resolved = len(i_indices) - len(open_candidates)
 
         # --- STAGE 2: Batch ML Inference ---
-        if ml_system and ml_system.model.is_trained and open_candidates:
+        # fallback_active หมายถึงโมเดลใช้ไม่ได้เท่านั้น — โมเดลพร้อมแต่ไม่มีคู่ให้ประเมินไม่ใช่ระบบสำรอง
+        # (เดิม else ก้อนเดียวรับทั้งสองกรณี สแกนที่ไม่เจออะไรจึงขึ้นกล่อง "ระบบ AI ไม่พร้อมใช้งาน" ผิดๆ)
+        ml_ready = bool(ml_system and ml_system.model.is_trained)
+        if not open_candidates:
+            if not ml_ready:
+                fallback_active = True
+                system_warnings.extend(ml_not_ready_warnings(ml_system))
+        elif ml_ready:
             try:
                 comparisons = [
                     ProductComparison(
@@ -614,8 +621,7 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
             fallback_active = True
             system_warnings.extend(ml_not_ready_warnings(ml_system))
             load_error = getattr(getattr(ml_system, "model", None), "load_error", None)
-            if open_candidates:
-                logger.warning(f"สแกนตรวจซ้ำใช้ระบบสำรอง: {load_error or 'โมเดล ML ยังไม่ได้เทรน'}")
+            logger.warning(f"สแกนตรวจซ้ำใช้ระบบสำรอง: {load_error or 'โมเดล ML ยังไม่ได้เทรน'}")
             duplicate_pairs = [
                 _build_internal_pair_dict(
                     valid_products,
