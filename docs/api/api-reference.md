@@ -232,7 +232,7 @@
   "error": null
 }
 ```
-- **`fallback_active: true`** = โมเดล ML ตรวจซ้ำใช้ไม่ได้ ผลเป็น cosine ล้วน · `system_warnings` บอกเหตุ (รวม `load_error` ของไฟล์โมเดล เช่น เวอร์ชันฟีเจอร์ไม่ตรง หรือโหลดไฟล์ไม่ขึ้น — ค่าเดียวกับ `/health` `ml_dedup_model`) และหน้าตรวจซ้ำแสดงเป็นกล่อง "ระบบ AI ไม่พร้อมใช้งาน"
+- **`fallback_active: true`** = โมเดล ML ตรวจซ้ำใช้ไม่ได้ ผลเป็น cosine ล้วน · `system_warnings` บอกเหตุ (รวม `load_error` ของไฟล์โมเดล เช่น เวอร์ชันฟีเจอร์ไม่ตรง หรือโหลดไฟล์ไม่ขึ้น — ค่าเดียวกับ `/health` `ml_dedup_model`) และหน้าตรวจซ้ำแสดงเป็นกล่อง "ระบบ AI ไม่พร้อมใช้งาน" · ML พังระหว่างประเมินได้ข้อความทั่วไป ไม่มี `str(e)` (แก้ 2026-12-13 — เดิมส่งข้อความ exception ดิบถึงจอ)
 - `result` เป็น `ScanInternalResponse` (Pydantic) — ชั้นของคิว: `candidates_found` (คะแนน ≥ threshold) → ตัด `skipped_resolved` (คนตัดสินแล้ว หรือกฎตัวเลขว่าคนละสินค้า) → `pairs_found` (เหลือให้คนดู) → ตัดที่ `limit` → `results`
 - **ML ไม่ซ่อนคู่และไม่ผลักคู่ตกเพดาน** (ตั๋ว 02 + ตั๋ว 06, 2026-12-06): คู่ที่ ML เดาว่าคนละชิ้นยังอยู่ใน `results` นับไว้ใน `ml_different_count` และติดป้ายข้อมูลเท่านั้น โดยเรียงคู่ที่กฎตัวเลขยืนยันว่า `DUPLICATE` ขึ้นก่อน แล้วเรียงตาม `similarity` จากมากไปน้อย
 - **AI Agent Judge (`metadata.agent_judge`):** ดึงข้อมูล `similarity_matches` แบบแบ่งหน้า (`.order("id").range(...)` ไม่ติดเพดาน PostgREST 1,000 แถว) แนบ `agent_verdict` (`duplicate` | `different` | `uncertain`), `agent_confidence`, และเหตุผลภาษาไทย `agent_reason` พร้อมตัวนับสรุป `agent_duplicate_count` / `agent_different_count` / `agent_uncertain_count` โดยคง `reviewed = false` ไว้ให้คนตัดสินจริงผ่าน UI
@@ -254,7 +254,18 @@
 }
 ```
 - **Behavior Additions (2026-12-07):** รองรับ `barcodes` ขนานกับ `products` เพื่อจับคู่บาร์โค้ด EAN-13 ตรงเป๊ะ (`matchedBy: "barcode_exact"`) ก่อนเปรียบเทียบด้วยเวกเตอร์ (`matchedBy: "embedding"`) และส่งคืน `oldPrice`, `oldCost`, `oldBarcode`, `warnings` สำหรับแสดงหลักฐานใน Import Wizard
-- **Response (200 OK):** List of `ProductMatchResult` (พร้อมฟิลด์ `identity_verdict`, `oldCost`, `oldBarcode`, `matchedBy`)
+- **Response (200 OK):** `ImportDeduplicationResponse` (เปลี่ยนจาก list เปล่าเมื่อ 2026-12-13 — ผู้เรียกในรีโปมีแค่ `DeduplicationStep.tsx` กับเทสต์ ไม่มีใน `scripts/`)
+```json
+{
+  "results": [{ "newProduct": "...", "oldProduct": "...", "similarity": 0.88, "mlPrediction": "similar", "identityVerdict": "needs_judgment", "...": "ฟิลด์อื่นของ ProductMatchResult" }],
+  "fallback_active": false,
+  "system_warnings": []
+}
+```
+  - `results`: `ProductMatchResult[]` (ฟิลด์ภายในยังเป็น camelCase เหมือนเดิม: `identityVerdict`, `oldCost`, `oldBarcode`, `matchedBy` …) · ซองนอกเป็น `snake_case` แบบเดียวกับ `ScanInternalResponse`
+  - `fallback_active: true` เมื่อไม่ได้ใช้โมเดล ML ตรวจซ้ำ (ยังไม่เทรน, โหลดไม่ขึ้น หรือพังระหว่างประเมิน) — ทุกคู่ได้คะแนนจากความคล้ายของชื่ออย่างเดียว และ `mlAutoNew` เป็น `false` ทุกคู่ · ธงบอกสถานะโมเดล จึงเป็น `true` ได้แม้ไม่มีคู่ให้ประเมิน · ผลว่าง (ไม่มีสินค้าเข้า / สตอกว่าง) ตอบ `false`
+  - `system_warnings`: ข้อความไทยให้คนอ่าน รวม `load_error` ของโมเดลถ้ามี · **ไม่มี `str(e)`** — เหตุจริงอยู่ใน `logger.exception` ฝั่งเซิร์ฟเวอร์ (กฎ API Contract) · Import Wizard แสดงเป็นแถบเตือน "ตรวจซ้ำรอบนี้ไม่ได้ใช้โมเดล ML" บนขั้นตรวจซ้ำ
+- **Error Responses:** `422` (`barcodes` ยาวไม่เท่า `products`), `503` (ต่อ Supabase ไม่ได้), `500` ข้อความทั่วไป
 
 ---
 

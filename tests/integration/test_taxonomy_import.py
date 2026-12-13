@@ -182,7 +182,7 @@ def run_product_matching():
         )
         
         if response.status_code == 200:
-            matches = response.json()
+            matches = response.json()["results"]
             print(f"✅ Product matching successful!")
             print(f"   Query products: {len(payload['products'])}")
             print(f"   Matches found: {len(matches)}")

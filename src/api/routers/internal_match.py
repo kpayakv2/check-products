@@ -9,7 +9,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from src.api.models import (
     ScanInternalRequest, ScanInternalResponse, InternalDuplicatePair,
-    ProductMatchResult, ImportDeduplicationRequest
+    ProductMatchResult, ImportDeduplicationRequest, ImportDeduplicationResponse
 )
 from src.api.dependencies import (
     get_taxonomy_service,
@@ -435,6 +435,19 @@ class ScanTaskStatusResponse(BaseModel):
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/match", tags=["Matching"])
 
+# คำเตือนที่ส่งถึงคน — ห้ามใส่ str(e) (API Contract ใน AGENTS.md) รายละเอียดอยู่ใน logger.exception ฝั่งเซิร์ฟเวอร์
+ML_NOT_READY_WARNING = "โมเดล ML ตรวจซ้ำยังไม่พร้อมใช้งาน กำลังใช้ระบบสำรอง (เทียบความคล้ายของชื่ออย่างเดียว)"
+ML_CRASH_WARNING = "โมเดล ML ตรวจซ้ำขัดข้องระหว่างประเมิน จึงใช้ระบบสำรอง (เทียบความคล้ายของชื่ออย่างเดียว) แทน"
+
+
+def ml_not_ready_warnings(ml_system) -> List[str]:
+    """คำเตือนเมื่อโมเดล ML ตรวจซ้ำไม่พร้อม พร้อมเหตุผลจาก load_error ถ้ามี (ข้อความที่เราเขียนเอง ไม่ใช่ str(e))"""
+    warnings = [ML_NOT_READY_WARNING]
+    load_error = getattr(getattr(ml_system, "model", None), "load_error", None)
+    if load_error:
+        warnings.append(load_error)
+    return warnings
+
 def run_scan_task_background(task_id: str, threshold: float, limit: int):
     """Execute scan_internal_duplicates logic in the background and update SCAN_TASKS."""
     start_time = time.time()
@@ -579,10 +592,10 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                                 reason_str,
                             )
                         )
-            except Exception as e:
+            except Exception:
                 logger.exception("Batch ML Inference failed. Falling back to non-ML scan.")
                 fallback_active = True
-                system_warnings.append(f"ระบบ AI ขัดข้อง: {str(e)}")
+                system_warnings.append(ML_CRASH_WARNING)
                 duplicate_pairs = [
                     _build_internal_pair_dict(
                         valid_products,
@@ -599,10 +612,8 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
                 ]
         else:
             fallback_active = True
-            system_warnings.append("AI Model ยังไม่พร้อมใช้งาน กำลังใช้ระบบสำรอง (Cosine Similarity)")
+            system_warnings.extend(ml_not_ready_warnings(ml_system))
             load_error = getattr(getattr(ml_system, "model", None), "load_error", None)
-            if load_error:
-                system_warnings.append(load_error)
             if open_candidates:
                 logger.warning(f"สแกนตรวจซ้ำใช้ระบบสำรอง: {load_error or 'โมเดล ML ยังไม่ได้เทรน'}")
             duplicate_pairs = [
@@ -703,11 +714,15 @@ async def get_internal_scan_status(task_id: str):
     )
 
 
-@router.post("/import-dedup", response_model=List[ProductMatchResult])
+@router.post("/import-dedup", response_model=ImportDeduplicationResponse)
 async def deduplicate_imports(request: ImportDeduplicationRequest):
     """
     Deduplicate a list of imported product names against the existing approved database products
     using dedicated dedup embeddings coupled with numeric-identity top-K selection and ML badges.
+
+    `fallback_active` is true when the dedup ML model was not used (not trained, failed to load,
+    or crashed during inference) — every pair then carries cosine-only scores, and
+    `system_warnings` says why in Thai. The wizard shows it as a banner.
     """
     try:
         # 1. Get Supabase client and dependencies
@@ -720,14 +735,14 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
 
         input_products = request.products
         if not input_products:
-            return []
+            return ImportDeduplicationResponse(results=[])
 
         # 2. Fetch approved products from database (แบ่งหน้า — ดู fetch_all_approved_products)
         logger.info("Fetching approved products for import deduplication...")
         db_products = fetch_all_approved_products(supabase, "id, name_th, price, cost, barcode, metadata")
         db_products = [p for p in db_products if p.get("name_th")]
         if not db_products:
-            return []
+            return ImportDeduplicationResponse(results=[])
 
         # 2.5 Exact 8-14 digit numeric barcode lookup (primary + metadata.alt_barcodes) before embedding
         stock_by_barcode: Dict[str, int] = {}
@@ -798,7 +813,11 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
                 mlAutoNew=auto_new,
             )
 
-        if ml_system and ml_system.model.is_trained and candidates:
+        ml_ready = bool(ml_system and ml_system.model.is_trained)
+        fallback_active = not ml_ready
+        system_warnings: List[str] = [] if ml_ready else ml_not_ready_warnings(ml_system)
+
+        if ml_ready and candidates:
             try:
                 logger.info(f"Running ML inference on {len(candidates)} candidates...")
                 comparisons = [
@@ -838,8 +857,10 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
                         p_different=p_different,
                         auto_new=policy.enabled and p_different >= policy.min_proba,
                     )
-            except Exception as ml_err:
-                logger.exception(f"ML inference failed in batch import deduplication: {ml_err}")
+            except Exception:
+                logger.exception("ML inference failed in batch import deduplication")
+                fallback_active = True
+                system_warnings.append(ML_CRASH_WARNING)
                 embedding_match_by_input.clear()
                 for i, j, sim in candidates:
                     confidence = float(min(0.95, sim + 0.1))
@@ -853,7 +874,7 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
                         f"ความคล้าย {sim*100:.1f}% - {'อาจซ้ำกัน' if ml_pred == 'similar' else 'อาจแตกต่าง'}",
                     )
         else:
-            if candidates:
+            if candidates and not ml_ready:
                 load_error = getattr(getattr(ml_system, "model", None), "load_error", None)
                 logger.warning(
                     f"นำเข้าตรวจซ้ำใช้ระบบสำรอง (Cosine) ไม่มี ML: {load_error or 'โมเดลยังไม่ได้เทรน'}"
@@ -896,7 +917,11 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
             elif i in embedding_match_by_input:
                 matches.append(embedding_match_by_input[i])
 
-        return annotate_identity(matches, clean=processor.process)
+        return ImportDeduplicationResponse(
+            results=annotate_identity(matches, clean=processor.process),
+            fallback_active=fallback_active,
+            system_warnings=system_warnings,
+        )
 
     except HTTPException:
         raise

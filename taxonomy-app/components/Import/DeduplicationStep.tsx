@@ -6,12 +6,26 @@ import {
   CopyIcon, CheckCircleIcon, ArrowRightIcon, AlertTriangleIcon,
   ScaleIcon, WifiOffIcon, RefreshCwIcon
 } from 'lucide-react'
-import { isPriceMismatch, classifyDedupBucket, isMlAutoNew } from '@/utils/price'
+import { isPriceMismatch, classifyDedupBucket, isMlAutoNew, type IdentityVerdict } from '@/utils/price'
 import type { DedupBucket, DedupResults, WizardItem } from '@/types/import'
+import type { ImportDeduplicationResponse, ProductMatchResult } from '@/types'
 import { FOCUS_RING } from '@/components/ui/Modal'
 import { wizardItemOriginalName } from '@/utils/wizard-item-name'
 
 type DedupItem = WizardItem
+
+/** รับเฉพาะรูปแบบที่ตกลงไว้ — ผลที่ไม่มี results เป็น list (เช่น backend รุ่นเก่าที่คืน list เปล่า) ถือว่าพัง ไม่เดาเอง */
+function parseDedupResponse(body: unknown): ImportDeduplicationResponse {
+  const candidate = body as Partial<ImportDeduplicationResponse> | null
+  if (!candidate || typeof candidate !== 'object' || !Array.isArray(candidate.results)) {
+    throw new Error('ผลตรวจซ้ำจากระบบไม่อยู่ในรูปแบบที่ตกลงไว้')
+  }
+  return {
+    results: candidate.results,
+    fallback_active: candidate.fallback_active === true,
+    system_warnings: Array.isArray(candidate.system_warnings) ? candidate.system_warnings : [],
+  }
+}
 
 interface DeduplicationStepProps {
   cleanedData: WizardItem[]
@@ -29,6 +43,8 @@ export default function DeduplicationStep({
   const [statusMsg, setStatusMsg] = useState('กำลังเชื่อมต่อระบบแนะนำอัจฉริยะ...')
   const [isMock, setIsMock] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // backend ใช้ระบบสำรองแทนโมเดล ML ตรวจซ้ำ — null คือโมเดลทำงานปกติ
+  const [mlFallbackWarnings, setMlFallbackWarnings] = useState<string[] | null>(null)
   const [dedupResults, setDedupResults] = useState<DedupResults>({ 
     autoMerged: [], autoCreated: [], reviewZone: [] 
   })
@@ -46,6 +62,7 @@ export default function DeduplicationStep({
     setProgress(10)
     setStatusMsg('กำลังส่งข้อมูลไปยังระบบประมวลผลอัจฉริยะ...')
     setError(null)
+    setMlFallbackWarnings(null)
 
     try {
       const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/fastapi'
@@ -73,13 +90,13 @@ export default function DeduplicationStep({
         throw new Error(`Backend ตอบกลับ ${res.status}: ${await res.text()}`)
       }
 
-      const dbPairs: any[] = await res.json()
+      const dedup = parseDedupResponse(await res.json())
       setProgress(85)
 
       // Create lookup map from query name to matched result
-      const matchMap = new Map<string, any>()
-      dbPairs.forEach((match: any) => {
-        matchMap.set(match.newProduct?.toLowerCase(), match)
+      const matchMap = new Map<string, ProductMatchResult>()
+      dedup.results.forEach((match) => {
+        matchMap.set(match.newProduct.toLowerCase(), match)
       })
 
       const autoMerged: DedupItem[] = []
@@ -91,6 +108,7 @@ export default function DeduplicationStep({
         const match = matchMap.get(itemName)
 
         if (match) {
+          const identity = (match.identityVerdict ?? undefined) as IdentityVerdict | undefined
           const score = match.similarity || 0
           const priceMismatch = isPriceMismatch(item.price, match.oldPrice)
           const enriched: DedupItem = {
@@ -105,9 +123,9 @@ export default function DeduplicationStep({
             // ไม่ว่าจะ mismatch หรือไม่ (ราคาตรงกันก็ช่วยยืนยันว่าน่าจะเป็นของซ้ำจริง)
             _new_price: item.price,
             _old_price: match.oldPrice,
-            _old_barcode: match.oldBarcode ?? match.old_barcode ?? null,
-            _old_cost: match.oldCost ?? match.old_cost ?? null,
-            _matched_by: match.matchedBy ?? match.matched_by ?? 'embedding',
+            _old_barcode: match.oldBarcode ?? null,
+            _old_cost: match.oldCost ?? null,
+            _matched_by: match.matchedBy ?? 'embedding',
             _price_mismatch: priceMismatch
           }
 
@@ -117,7 +135,7 @@ export default function DeduplicationStep({
             match.mlPrediction,
             item.price,
             match.oldPrice,
-            match.identityVerdict,
+            identity,
             match.mlAutoNew
           )
           if (bucket === 'duplicate') {
@@ -128,7 +146,7 @@ export default function DeduplicationStep({
             autoCreated.push({
               ...enriched,
               _bucket: 'new',
-              _ml_auto_new: isMlAutoNew(score, match.identityVerdict, match.mlAutoNew),
+              _ml_auto_new: isMlAutoNew(score, identity, match.mlAutoNew),
             })
           }
         } else {
@@ -143,6 +161,7 @@ export default function DeduplicationStep({
       })
 
       setDedupResults({ autoMerged, autoCreated, reviewZone })
+      setMlFallbackWarnings(dedup.fallback_active ? dedup.system_warnings ?? [] : null)
       // ตรวจใหม่ทั้งชุด ต้องกลับไปเริ่มที่รายการแรกเสมอ
       setReviewIndex(0)
       setIsMock(false)
@@ -294,6 +313,32 @@ export default function DeduplicationStep({
           >
             <RefreshCwIcon className="w-4 h-4" aria-hidden="true" /> ลองใหม่
           </button>
+        </div>
+      )}
+
+      {/* โมเดล ML ตรวจซ้ำไม่ได้ทำงาน — ผลยังมาจากระบบจริง แต่คะแนนมาจากความคล้ายของชื่ออย่างเดียว */}
+      {mlFallbackWarnings && (
+        <div
+          role="alert"
+          aria-labelledby="dedup-ml-fallback-title"
+          className="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex items-start gap-3"
+        >
+          <AlertTriangleIcon className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="flex-1 min-w-0 space-y-1">
+            <p id="dedup-ml-fallback-title" className="font-bold text-amber-900 thai-text text-sm">
+              ตรวจซ้ำรอบนี้ไม่ได้ใช้โมเดล ML
+            </p>
+            <p className="text-amber-800 text-sm thai-text">
+              คะแนนทุกคู่มาจากความคล้ายของชื่ออย่างเดียว ไม่มี ML ช่วยคัด — ตรวจรายการที่ก้ำกึ่งให้ละเอียดกว่าปกติ
+            </p>
+            {mlFallbackWarnings.length > 0 && (
+              <ul className="list-disc list-inside text-amber-800 text-sm thai-text break-words">
+                {mlFallbackWarnings.map((message) => (
+                  <li key={message}>{message}</li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       )}
 

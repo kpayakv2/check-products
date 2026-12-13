@@ -192,7 +192,7 @@ def test_import_dedup_matches_exact_barcode_ean8_and_alt_barcodes(monkeypatch):
         },
     )
     assert res.status_code == 200
-    matches = res.json()
+    matches = res.json()["results"]
     assert len(matches) == 4
 
     m0, m1, m2, m3 = matches

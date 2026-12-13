@@ -32,7 +32,7 @@ def run_dedup(monkeypatch):
         )
         monkeypatch.setattr(internal_match, "get_ml_learning_system", lambda: ml_system)
         req = ImportDeduplicationRequest(products=[input_name], threshold=0.75)
-        return asyncio.run(internal_match.deduplicate_imports(req))
+        return asyncio.run(internal_match.deduplicate_imports(req)).results
 
     return run
 
