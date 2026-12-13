@@ -14,13 +14,20 @@
  */
 import { NextRequest } from 'next/server'
 
-type Call = { table: string; op: string; filters: Array<[string, unknown]> }
+type Call = { table: string; op: string; filters: Array<[string, unknown]>; range?: [number, number] }
 
 const calls: Call[] = []
 let results: Record<string, { data?: unknown; error?: unknown; count?: number | null }> = {}
 
-const resultFor = (table: string, op: string) =>
-  results[`${table}.${op}`] ?? { data: null, error: null, count: null }
+/** PostgREST คืนไม่เกิน max_rows (1000) ต่อคำขอ ไม่ว่าจะขอ range หรือไม่ — จำลองเพดานนั้นด้วย */
+const MAX_ROWS = 1000
+
+const resultFor = (call: Call) => {
+  const result = results[`${call.table}.${call.op}`] ?? { data: null, error: null, count: null }
+  if (!Array.isArray(result.data)) return result
+  const [from, to] = call.range ?? [0, MAX_ROWS - 1]
+  return { ...result, data: result.data.slice(from, Math.min(to + 1, from + MAX_ROWS)) }
+}
 
 const makeChain = (table: string, op: string) => {
   const call: Call = { table, op, filters: [] }
@@ -39,8 +46,13 @@ const makeChain = (table: string, op: string) => {
       call.filters.push(['or', expr])
       return chain
     },
+    order: () => chain,
+    range: (from: number, to: number) => {
+      call.range = [from, to]
+      return chain
+    },
     then: (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) =>
-      Promise.resolve(resultFor(table, op)).then(resolve, reject)
+      Promise.resolve(resultFor(call)).then(resolve, reject)
   }
   return chain
 }
@@ -115,6 +127,32 @@ describe('DELETE /api/taxonomy/[id] — หมวดที่ยังมีข�
     expect(productCount).toBeDefined()
     const [, ids] = productCount!.filters.find(([k]) => k === 'in:category_id')!
     expect(new Set(ids as string[])).toEqual(new Set([ROOT, CHILD, GRANDCHILD]))
+  })
+
+  it('ไล่หมวดย่อยครบแม้ taxonomy_nodes เกินหนึ่งหน้า (max_rows 1000)', async () => {
+    // หมวดอื่น 1,200 แถวมาก่อน หลานของ ROOT อยู่หน้าที่สอง — ถ้าดึงหน้าเดียวจะหล่นหาย
+    const filler = Array.from({ length: 1200 }, (_, i) => ({
+      id: `f${String(i).padStart(7, '0')}-0000-0000-0000-000000000000`,
+      parent_id: null
+    }))
+    results['taxonomy_nodes.select'] = {
+      data: [
+        { id: ROOT, parent_id: null },
+        { id: CHILD, parent_id: ROOT },
+        ...filler,
+        { id: GRANDCHILD, parent_id: CHILD }
+      ],
+      error: null
+    }
+    results['taxonomy_nodes.delete'] = { data: null, error: fkError('products') }
+    results['products.select'] = { data: null, error: null, count: 1 }
+
+    await del(ROOT)
+
+    const productCount = calls.find(c => c.table === 'products' && c.op === 'select')!
+    const [, ids] = productCount.filters.find(([k]) => k === 'in:category_id')!
+    expect(new Set(ids as string[])).toEqual(new Set([ROOT, CHILD, GRANDCHILD]))
+    expect(calls.filter(c => c.table === 'taxonomy_nodes' && c.op === 'select').length).toBeGreaterThan(1)
   })
 
   it('ตอบ 409 พร้อมข้อความเมื่อ regex_rules ยังผูกกับหมวดอยู่', async () => {

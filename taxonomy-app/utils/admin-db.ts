@@ -116,13 +116,27 @@ export async function readRowById<T = Row>(table: string, id: string): Promise<T
   return (data as T) ?? null
 }
 
+/** ขนาดหน้าเท่ากับ `max_rows` ของ API — export ไว้ให้เทสต์จำลองผลเกินหนึ่งหน้า */
+export const TAXONOMY_PAGE_SIZE = 1000
+
 /** id ของหมวดนั้นและหมวดลูกหลานทุกชั้น — ชุดที่ `parent_id ON DELETE CASCADE` จะลบไปด้วยกัน */
 export async function categorySubtreeIds(rootId: string): Promise<string[]> {
-  const { data, error } = await fromTable('taxonomy_nodes').select('id, parent_id')
-  if (error) throw error
+  type NodeLink = { id: string; parent_id: string | null }
+  // PostgREST คืนได้ไม่เกิน max_rows (1000 ใน supabase/config.toml) ต่อคำขอ — เกินนั้นหมวดย่อยจะหล่นหายเงียบ ๆ
+  const nodes: NodeLink[] = []
+  for (let from = 0; ; from += TAXONOMY_PAGE_SIZE) {
+    const { data, error } = await fromTable('taxonomy_nodes')
+      .select('id, parent_id')
+      .order('id', { ascending: true })
+      .range(from, from + TAXONOMY_PAGE_SIZE - 1)
+    if (error) throw error
+    const page = (data as NodeLink[]) ?? []
+    nodes.push(...page)
+    if (page.length < TAXONOMY_PAGE_SIZE) break
+  }
 
   const childrenOf = new Map<string, string[]>()
-  for (const node of (data as { id: string; parent_id: string | null }[]) ?? []) {
+  for (const node of nodes) {
     if (!node.parent_id) continue
     childrenOf.set(node.parent_id, [...(childrenOf.get(node.parent_id) ?? []), node.id])
   }

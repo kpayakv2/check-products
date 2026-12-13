@@ -124,14 +124,24 @@ export function formatErrorResponse(
  * กับเขียนแถวที่ชี้ไปหาแถวที่ไม่มีอยู่ ("is not present" → 400)
  * PostgREST ส่งรายละเอียดมาใน `details` ส่วน pg ตรง ๆ ใช้ `detail`
  */
-export function isStillReferenced(error: any): boolean {
-  const text = `${error?.message ?? ''} ${error?.details ?? ''} ${error?.detail ?? ''}`
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
+
+/** อ่านฟิลด์ของ error ที่ไม่รู้ชนิด เฉพาะเมื่อเป็นสตริงจริง */
+const stringField = (error: unknown, key: string): string => {
+  if (!isRecord(error)) return ''
+  const value = error[key]
+  return typeof value === 'string' ? value : ''
+}
+
+export function isStillReferenced(error: unknown): boolean {
+  const text = ['message', 'details', 'detail'].map((key) => stringField(error, key)).join(' ')
   return /still referenced|update or delete on table/i.test(text)
 }
 
-export function statusForError(error: any): number {
-  if (error?.status) return error.status
-  if (error?.code === '23503') return isStillReferenced(error) ? 409 : 400
+export function statusForError(error: unknown): number {
+  if (isRecord(error) && typeof error.status === 'number' && error.status > 0) return error.status
+  if (stringField(error, 'code') === '23503') return isStillReferenced(error) ? 409 : 400
   return 500
 }
 
