@@ -600,6 +600,11 @@ def run_scan_task_background(task_id: str, threshold: float, limit: int):
         else:
             fallback_active = True
             system_warnings.append("AI Model ยังไม่พร้อมใช้งาน กำลังใช้ระบบสำรอง (Cosine Similarity)")
+            load_error = getattr(getattr(ml_system, "model", None), "load_error", None)
+            if load_error:
+                system_warnings.append(load_error)
+            if open_candidates:
+                logger.warning(f"สแกนตรวจซ้ำใช้ระบบสำรอง: {load_error or 'โมเดล ML ยังไม่ได้เทรน'}")
             duplicate_pairs = [
                 _build_internal_pair_dict(
                     valid_products,
@@ -849,7 +854,10 @@ async def deduplicate_imports(request: ImportDeduplicationRequest):
                     )
         else:
             if candidates:
-                logger.info("ML system not active or trained for batch import. Using default Cosine similarity thresholds.")
+                load_error = getattr(getattr(ml_system, "model", None), "load_error", None)
+                logger.warning(
+                    f"นำเข้าตรวจซ้ำใช้ระบบสำรอง (Cosine) ไม่มี ML: {load_error or 'โมเดลยังไม่ได้เทรน'}"
+                )
             for i, j, sim in candidates:
                 confidence = float(min(0.95, sim + 0.1))
                 ml_pred = "similar" if sim > 0.8 else "different"
